@@ -26,6 +26,7 @@ from ..errors import DataError
 from ..http_util import error, error_response
 from ..redact import redact
 from ..responses import Orjson, OrjsonRoute
+from ..userdata import UserDataError
 from . import universe as U
 
 log = logging.getLogger("openterm.scan")
@@ -39,8 +40,15 @@ MRR_RANGE = {"1D": "1M", "1W": "1M", "1M": "3M", "3M": "6M", "YTD": "1Y", "1Y": 
 
 class ScanBody(BaseModel):
     universe: str = Field(..., max_length=200)
-    rule: str = Field(..., max_length=500)
+    rule: str | None = Field(None, max_length=500)
     symbols: list[str] | None = Field(None, max_length=U.MAX_SYMBOLS)  # an EQS result, sent by the panel
+    # Phase 25 part 2: `SCAN SPX SCRIPT=NAME(14,70) [COND="title"]` instead of a rule (exactly one of the two).
+    script: str | None = Field(None, max_length=40)
+    script_args: list[str] | None = Field(None, max_length=50)
+    cond: str | None = Field(None, max_length=80)
+
+
+SCRIPT_RANGE = "2Y"  # daily history a script scan runs on (spec decision 4: enough for a 200-bar average and its history)
 
 
 class SavedBody(BaseModel):
@@ -136,16 +144,41 @@ async def start_scan(app, universe_word: str, rule: str, symbols: list[str] | No
     return task
 
 
-async def _run_job(app, task: dict, kind: str, syms: list[str], range_: str, params: dict) -> None:
-    """The shared body of a SCAN and an indicator-columns task: bars (server) -> data file -> job (worker) -> result."""
+async def start_script_scan(app, universe_word: str, name: str, raw_args: list[str] | None, cond: str | None,
+                            symbols: list[str] | None = None) -> dict:
+    """SCAN with a script (Phase 25 part 2): the server compiles it and fetches its `request(...)` series first, so a bad
+    script, input, condition or timeframe is refused before any bars are fetched (raises UserDataError / DataError)."""
+    from .. import script_server
+
+    key, source = await script_server.load_source(app.state.userdata.db, name)
+    program, script = script_server.prepare(key, source, raw_args, "1D", cond)
+    requests, req_envs = await script_server.fetch_requests(app.state.service, program, SCRIPT_RANGE, "1D", per_timeframe=True)
+    syms, _, source_word = await resolve_universe(app, universe_word, symbols)
+    label = f"SCRIPT={key}" + (f'({",".join(raw_args)})' if raw_args else "") + (f' COND="{script["cond"]}"' if script["cond"] else "")
+    task = _new_task(app, "scan", universe=universe_word.upper(), rule=label, source=source_word)
+    stale = [e["symbol"] for e in req_envs if e.get("stale")]
+    extra_labels = {"script": f"SCRIPT {key}: A MATCH = {'CONDITION ' + repr(script['cond']) if script['cond'] else 'AN alert() CALL'} "
+                              "ON THE NEWEST DAILY BAR"}
+    if stale:
+        extra_labels["requests"] = f"STALE REQUEST DATA: {', '.join(stale)}"
+    task["runner"] = asyncio.create_task(_run_job(app, task, "scan.run", syms, SCRIPT_RANGE, {"rule": label, "script": script},
+                                                  payload_extra={"requests": requests}, extra_labels=extra_labels))
+    return task
+
+
+async def _run_job(app, task: dict, kind: str, syms: list[str], range_: str, params: dict,
+                   payload_extra: dict | None = None, extra_labels: dict | None = None) -> None:
+    """The shared body of a SCAN and an indicator-columns task: bars (server) -> data file -> job (worker) -> result.
+    `payload_extra` adds to the data file (a script scan's `request(...)` series); `extra_labels` to the labels."""
     try:
         _hook(app, kind)
         envs, errs = await _bars(app, task, syms, range_)
         from ..api import bt_of
 
-        sha, path = await asyncio.to_thread(bt_of(SimpleNamespace(app=app)).write_data, {"bars": {s: envs[s]["data"] for s in envs}})
+        payload = {"bars": {s: envs[s]["data"] for s in envs}, **(payload_extra or {})}
+        sha, path = await asyncio.to_thread(bt_of(SimpleNamespace(app=app)).write_data, payload)
         labels = {"prices": "RAW CLOSES", "bars": f"DAILY, {range_}", "source": task["source"],
-                  "fixtures": "RECORDED FIXTURE DATA" if app.state.settings.openterm_fixtures else ""}
+                  "fixtures": "RECORDED FIXTURE DATA" if app.state.settings.openterm_fixtures else "", **(extra_labels or {})}
         task["state"] = "running"
         job = await app.state.jobs.submit(kind, {"data_path": str(path), "data_sha": sha, **params,
                                                  "failed": {**(params.get("failed") or {}), **errs}, "labels": labels},
@@ -166,13 +199,20 @@ def _public(t: dict) -> dict:
 async def scan_start(request: Request, body: ScanBody):
     from ..bt.rules import RuleError
 
+    if (body.rule is None) == (body.script is None):
+        return _bad("SEND EXACTLY ONE OF RULE OR SCRIPT")
+    if body.rule is not None and (body.cond is not None or body.script_args is not None):
+        return _bad("COND= AND SCRIPT INPUTS GO WITH SCRIPT=NAME, NOT WITH A RULE")
     try:
-        task = await start_scan(request.app, body.universe, body.rule, body.symbols)
+        if body.script is not None:
+            task = await start_script_scan(request.app, body.universe, body.script, body.script_args, body.cond, body.symbols)
+        else:
+            task = await start_scan(request.app, body.universe, body.rule, body.symbols)
     except RuleError as e:
         return error_response(400, "bad_request", str(e))
     except U.UniverseError as e:
         return _bad(str(e))
-    except DataError as e:
+    except (DataError, UserDataError) as e:
         return error(e)
     return Orjson(_public(task))
 

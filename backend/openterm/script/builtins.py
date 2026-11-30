@@ -482,7 +482,8 @@ def make_pure(arrays: Tracker, maps: Tracker) -> dict[str, Callable]:
 
 
 # Constants read without a call: `math.pi`, `color.red`.
-VALUE_CONSTANTS: dict[str, object] = {"math.pi": math.pi, "math.e": math.e}
+# strategy.long / strategy.short are plain text values (Phase 25 part 2): strategy.entry checks for exactly these two.
+VALUE_CONSTANTS: dict[str, object] = {"math.pi": math.pi, "math.e": math.e, "strategy.long": "long", "strategy.short": "short"}
 for _k, _v in COLORS.items():
     VALUE_CONSTANTS[f"color.{_k}"] = _v
 

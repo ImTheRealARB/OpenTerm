@@ -23,6 +23,7 @@ export type Ret =
   | "line"
   | "box"
   | "table"
+  | "polyline"
   | "array"
   | "map"
   | "any"
@@ -111,6 +112,15 @@ export const BUILTINS: Builtin[] = [
   f("indicator", [p("title"), p("overlay", "false"), p("max_labels", "500")], "void", "Names the script; must be the first line.", {
     topLevel: true,
   }),
+  // Phase 25 part 2: the header of a strategy script (instead of indicator). The four numbers are BT defaults; the BT command's
+  // STOP= / TARGET= / FEES= / SLIP= win. All arguments are constants.
+  f(
+    "strategy",
+    [p("title"), p("overlay", "true"), p("stop_pct", "na"), p("target_pct", "na"), p("fees_bps", "na"), p("slip_bps", "na")],
+    "void",
+    "Names a strategy script (BT runs it); must be the first line. stop_pct / target_pct / fees_bps / slip_bps are BT defaults.",
+    { topLevel: true },
+  ),
 
   // ---- bar series
   v("open", "number", "Open price of the bar."),
@@ -246,12 +256,27 @@ export const BUILTINS: Builtin[] = [
     "void",
     "Set one table cell.",
   ),
+  f(
+    "polyline.new",
+    [p("xs"), p("ys"), p("closed", "false"), p("color", "na"), p("fill_color", "na"), p("width", "1")],
+    "polyline",
+    "A path through the points (xs[i] = bar_index, ys[i] = price); the lists are copied, na points are skipped.",
+  ),
+  f("polyline.delete", [p("id")], "void", "Remove a polyline."),
 
   // ---- alerts
   f("alert", [p("message")], "void", "Fire an alert (the chart fires it for the newest bar only)."),
   f("alertcondition", [p("cond"), p("title"), p("message", '""')], "void", "A named condition you can attach an alert to.", {
     topLevel: true,
   }),
+
+  // ---- strategies (Phase 25 part 2): the script sets a target position; BT fills it at the next bar's open
+  v("strategy.long", "string", "Direction for strategy.entry: buy."),
+  v("strategy.short", "string", "Direction for strategy.entry: sell short."),
+  v("strategy.position_size", "number", "The position at the start of this bar: 1 long, -1 short, 0 flat."),
+  f("strategy.entry", [p("id"), p("direction")], "void", "Go long or short from the next bar's open (an entry already held does nothing)."),
+  f("strategy.close", [p("id")], "void", "Go flat from the next bar's open, if the position came from entry id."),
+  f("strategy.close_all", [], "void", "Go flat from the next bar's open."),
 
   // ---- colours
   ...Object.keys(COLORS).map((k) => v(`color.${k}`, "color", `The colour ${k}.`)),
@@ -298,7 +323,7 @@ export const BUILTINS: Builtin[] = [
 export const BY_NAME: Map<string, Builtin> = new Map(BUILTINS.map((b) => [b.name, b]));
 
 /** Methods: `a.push(x)` = `array.push(a, x)`; `m.put(k, v)` = `map.put(m, k, v)`; `h.delete()` = `label|line|box.delete(h)`. */
-export const METHOD_NAMESPACES = ["array", "map", "label", "line", "box", "table"] as const;
+export const METHOD_NAMESPACES = ["array", "map", "label", "line", "box", "table", "polyline"] as const;
 
 /** Caps (spec 1.7). Both engines use these numbers; the Python port mirrors them (checked by test_ts_mirrors.py). */
 export const LIMITS = {
@@ -312,4 +337,7 @@ export const LIMITS = {
   outputs: 64,
   drawingsPerKind: 500,
   alerts: 500,
+  /** Phase 25 part 2: points in one polyline, and the newest strategy order events kept in a result. */
+  polylinePoints: 10_000,
+  strategyEvents: 500,
 } as const;

@@ -23,6 +23,7 @@ NAN = float("nan")
 # Parameters that must be constants (literals), per built-in. They end up in the result as plain metadata.
 CONST_PARAMS: dict[str, tuple[str, ...]] = {
     "indicator": ("title", "overlay", "max_labels"),
+    "strategy": ("title", "overlay", "stop_pct", "target_pct", "fees_bps", "slip_bps"),
     "alertcondition": ("title", "message"),
     "plot": ("title", "linewidth", "style"),
     "hline": ("title", "linestyle"),
@@ -33,6 +34,8 @@ SERIES_NAMES = frozenset(["open", "high", "low", "close", "volume", "time", "hl2
 METHOD_NAMES = frozenset(b.name.split(".", 1)[1] for b in BY_NAME.values() if b.name.split(".")[0] in METHOD_NAMESPACES and "." in b.name)
 # What `request(...)` may call inside its expression.
 REQUEST_FN_PREFIXES = ("math.", "ta.", "lib.")
+# The end of the error for `lib.*` (TypeScript only in v1). Server-side alerts read it to send such a script to the browser.
+LIB_ONLY = "RUNS ONLY ON THE CHART IN V1"
 REQUEST_FNS = frozenset(["na", "nz"])
 
 
@@ -375,12 +378,10 @@ class Checker:
         b = BY_NAME.get(joined)
         if b is not None and b.kind == "var" and self.scope.lookup(path[0]) is None:
             m.ref = ("builtin", b)
+            self.need_strategy(b, m)
             return
         if self.scope.lookup(path[0]) is not None:
             self.error(f"UNKNOWN FIELD {m.name.upper()}", m)
-        elif path[0] == "strategy":
-            self.error("STRATEGIES COME IN PART 2 (NOT BUILT YET)", m)
-            self.strategy_seen = True
         else:
             self.error(f"UNKNOWN NAME {joined.upper()}", m)
 
@@ -448,10 +449,6 @@ class Checker:
         # --- which function is it?
         if isinstance(callee, A.Name):
             n = callee.name
-            if n == "strategy":
-                self.error("STRATEGIES COME IN PART 2 (NOT BUILT YET)", at)
-                self.strategy_seen = True
-                return
             if n in self.funcs:
                 self.user_call(c, self.funcs[n])
                 return
@@ -468,12 +465,8 @@ class Checker:
             head = path[0]
             joined = ".".join(path)
             if self.scope.lookup(head) is None:
-                if head == "strategy":
-                    self.error("STRATEGIES COME IN PART 2 (NOT BUILT YET)", at)
-                    self.strategy_seen = True
-                    return
                 if head == "lib":
-                    self.error(f"{joined.upper()} RUNS ONLY ON THE CHART IN V1", at)
+                    self.error(f"{joined.upper()} {LIB_ONLY}", at)
                     return
                 b = BY_NAME.get(joined)
                 if b is not None and b.kind == "fn":
@@ -521,10 +514,14 @@ class Checker:
         c.bound = bound
         if b.top_level and not self.at_top_level():
             self.error(f"{name} CAN ONLY BE USED AT THE TOP LEVEL", c.callee)
-        if b.name == "indicator":
+        if b.name in ("indicator", "strategy"):
+            # The header: indicator(...) OR strategy(...), once, as the first statement (same wording as checker.ts).
             if not self.allow_indicator or self.indicator_seen:
-                self.error("INDICATOR MUST BE THE FIRST STATEMENT", c.callee)
+                self.error(f"{name} MUST BE THE FIRST STATEMENT", c.callee)
+            else:
+                self.strategy_seen = b.name == "strategy"
             self.indicator_seen = True
+        self.need_strategy(b, c.callee)
         if b.stateful:
             if self.loops > 0:
                 self.error("TA CALLS CANNOT RUN INSIDE A LOOP", c.callee)
@@ -554,6 +551,11 @@ class Checker:
             self.alert_titles.add(title)
         elif b.name == "request":
             self.request_call(c, bound)
+
+    def need_strategy(self, b: Builtin, node) -> None:
+        """strategy.entry / close / position_size ... only mean something in a strategy script (Phase 25 part 2)."""
+        if b.name.startswith("strategy.") and not self.strategy_seen:
+            self.error(f"{b.name.upper()} NEEDS A STRATEGY(...) FIRST LINE", node)
 
     def input_call(self, c: A.Call, b: Builtin, bound: list) -> None:
         for i, x in enumerate(bound):

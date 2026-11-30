@@ -10,7 +10,7 @@ import { usePanelRefresh } from "./panelRefresh";
 import type { Alert, NewsAlert, SmartAlert } from "../net/types";
 import type { ScriptAlert } from "../net/scriptsApi";
 import { deleteScriptAlert, refreshScriptAlerts } from "../script/liveAlertSync";
-import { RUNS_WHILE_OPEN, scriptAlertRuns, scriptAlerts, scriptAlertsError, scriptAlertText, type ScriptAlertRun } from "../script/liveAlertState";
+import { RUNS_ON_SERVER, RUNS_WHILE_OPEN, scriptAlertRuns, scriptAlerts, scriptAlertsError, scriptAlertText, type ScriptAlertRun } from "../script/liveAlertState";
 import { smartAlertsApi } from "../net/smartAlertsApi";
 import { errText } from "../net/errText";
 import { useStore } from "../state/store";
@@ -29,7 +29,8 @@ import { gridCsv, useCsvExport } from "./tableExport";
 
 /**
  * A price / percent alert (`a`), a news keyword alert (`n`, shown with the id N<id>) or a live script alert (`s`, id SC<id>).
- * A script alert is checked by THIS browser while OpenTerm is open (`script/liveAlerts.ts`), so its state is the tab's own `run`.
+ * A script alert runs on one SIDE (Phase 25 part 2): `server` = the backend checks it on complete daily bars (its state is the
+ * list's `server` record), `browser` = THIS tab runs it on live ticks while OpenTerm is open (its state is the tab's own `run`).
  */
 interface ARow {
   a: Alert | null;
@@ -40,17 +41,32 @@ interface ARow {
 }
 const rid = (r: ARow) => (r.a ? String(r.a.id) : r.n ? `N${r.n.id}` : `SC${r.s!.id}`);
 const rsym = (r: ARow) => r.a?.symbol ?? (r.n ? (r.n.symbol ?? "MARKET") : r.s!.symbol);
-/** Price / news: the server's status. Script: `error` when its run stopped, else `running` (a script alert fires many times, it never "triggers" once). */
-const rstatus = (r: ARow) => (r.s ? (r.run?.state === "error" ? "error" : r.run?.state === "loading" || !r.run ? "loading" : "running") : (r.a ?? r.n!).status);
-const rtriggered = (r: ARow) => (r.s ? r.run?.firedAt : (r.a ?? r.n!).triggered_at);
+const onServer = (r: ARow) => r.s?.side === "server";
+/** A server check that could not run says so in its note ("NOT CHECKED: ...", "CHECK FAILED: ..."). */
+const serverFailed = (r: ARow) => /^(NOT CHECKED|CHECK FAILED)/.test(r.s?.server?.note ?? "");
+/** Price / news: the server's status. Script: `error` when its run (or the server's last check) failed, `loading` before the
+ * first run or check, else `running` (a script alert fires on every bar that matches, it never "triggers" once). */
+const rstatus = (r: ARow) => {
+  if (!r.s) return (r.a ?? r.n!).status;
+  if (onServer(r)) return serverFailed(r) ? "error" : r.s.server ? "running" : "loading";
+  return r.run?.state === "error" ? "error" : r.run?.state === "loading" || !r.run ? "loading" : "running";
+};
+const rtriggered = (r: ARow) => (r.s ? (onServer(r) ? r.s.server?.fired_at : r.run?.firedAt) : (r.a ?? r.n!).triggered_at);
 const rcreated = (r: ARow) => (r.s ? r.s.created_at : (r.a ?? r.n!).created_at);
 const statusColor = (r: ARow) => (rstatus(r) === "error" ? "err" : rstatus(r) === "triggered" || rstatus(r) === "loading" ? "warn" : "up");
-/** What the long last column says: a script alert's reach and last firing or error; a news alert's headline. */
-const rdetail = (r: ARow) =>
-  r.s ? [RUNS_WHILE_OPEN, r.run?.error, r.run?.message && `LAST FIRED: ${r.run.message}`].filter(Boolean).join(" · ") : (r.n?.headline ?? "");
+/** What the long last column says: a script alert's reach and its last firing, check or error; a news alert's headline. */
+const rdetail = (r: ARow) => {
+  if (!r.s) return r.n?.headline ?? "";
+  if (onServer(r)) {
+    const sv = r.s.server;
+    return [RUNS_ON_SERVER, sv?.note ?? "FIRST CHECK PENDING", sv?.checked && `LAST CHECK ${fmtTime(sv.checked * 1000)}`].filter(Boolean).join(" · ");
+  }
+  return [RUNS_WHILE_OPEN, r.run?.error, r.run?.message && `LAST FIRED: ${r.run.message}`].filter(Boolean).join(" · ");
+};
 /** The GUI sentence for a script alert. */
 const scriptPlain = (s: ScriptAlert) =>
-  `Alert when script ${s.script} ${s.cond === null ? "calls alert()" : `says "${s.cond}"`} on ${s.symbol} (runs while OpenTerm is open)`;
+  `Alert when script ${s.script} ${s.cond === null ? "calls alert()" : `says "${s.cond}"`} on ${s.symbol} ` +
+  (s.side === "server" ? "(checked by the server on each daily close, even with OpenTerm closed)" : "(runs while OpenTerm is open)");
 
 const NOTIFY_TEXT: Record<NotifyState, [string, string]> = {
   granted: ["DESKTOP NOTIFICATIONS ON", "up"],
@@ -66,12 +82,13 @@ const COLUMNS: Column<ARow>[] = [
   { title: "LAST", width: 11, align: "right", text: (r) => fmtPrice(r.q ? price(r.q) : null), color: (r) => (r.q ? lastColor(r.q) : "fg"), flash: (r, f) => (r.q ? lastFlash(r.q, f) : null) },
   { title: "%CHG", width: 8, align: "right", text: (r) => fmtPct(r.q ? pct(r.q) : null), color: (r) => dirColor(r.q ? pct(r.q) : null) },
   { title: "STATUS", width: 10, text: (r) => rstatus(r).toUpperCase(), color: statusColor },
-  // the alert's own `VIA` channels; blank = it uses every channel switched on in DELIVERY (a script alert has none: it fires in this tab)
-  { title: "DELIVERY", width: 16, text: (r) => (r.s ? "THIS TAB" : viaText((r.a ?? r.n!).channels)), color: () => "dim" },
+  // the alert's own `VIA` channels; blank = it uses every channel switched on in DELIVERY. A script alert has no VIA: a server one
+  // sends through every DELIVERY channel, a browser one fires in this tab. This column is where ALRT shows a script alert's side.
+  { title: "DELIVERY", width: 16, text: (r) => (r.s ? (onServer(r) ? "SERVER" : "THIS TAB") : viaText((r.a ?? r.n!).channels)), color: () => "dim" },
   { title: "HIT AT", width: 11, align: "right", text: (r) => (r.a?.trigger_price == null ? "" : fmtPrice(r.a.trigger_price)) },
   { title: "HIT TIME", width: 9, align: "right", text: (r) => (rtriggered(r) ? fmtTime(rtriggered(r)! * 1000) : "") },
   { title: "CREATED", width: 9, align: "right", text: (r) => fmtTime(rcreated(r) * 1000), color: () => "dim" },
-  { title: "HEADLINE THAT FIRED IT", width: 90, text: rdetail, color: (r) => (r.run?.error ? "err" : "fg") },
+  { title: "HEADLINE THAT FIRED IT", width: 90, text: rdetail, color: (r) => (r.run?.error || serverFailed(r) ? "err" : "fg") },
 ];
 
 /** GUI columns: one plain sentence per alert instead of SECURITY + CONDITION codes; no CREATED column. */

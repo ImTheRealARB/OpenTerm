@@ -99,6 +99,10 @@ def check(case: dict, result: dict) -> None:
         found = [c for c in result["conditions"] if c["title"] == title]
         assert found, f"no condition titled {title!r}"
         assert found[0]["values"] == values
+    if "strategy" in exp:  # Phase 25 part 2: a strategy script's per-bar target position and its order events
+        assert "strategy" in result, "expected a strategy result (the script has no strategy(...) first line?)"
+        bad = matches(exp["strategy"], result["strategy"], "strategy")
+        assert bad is None, bad
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])

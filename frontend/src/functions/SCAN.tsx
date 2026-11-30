@@ -17,7 +17,7 @@ import { scanApi } from "../net/scanApi";
 import type { ScanResult, ScanRow, ScanSaved } from "../net/types";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
-import { gpStudies, parseScanArgs, SCAN_USAGE, UNIVERSES } from "./scanArgs";
+import { gpStudies, parseScanArgs, SCAN_USAGE, UNIVERSES, type ScanArgs } from "./scanArgs";
 import { gridCsv, useCsvExport } from "./tableExport";
 import { useTaskPoll } from "./useTaskPoll";
 
@@ -39,6 +39,13 @@ const SAVED_COLS: Column<ScanSaved>[] = [
   { title: "RULE", width: 60, text: (s) => s.rule },
 ];
 
+/** The request for a scan: a rule, or (Phase 25 part 2) a saved script with its raw inputs and condition title. */
+function scanBody(p: Extract<ScanArgs, { act: "scan" }>) {
+  if (!p.script) return { universe: p.universe, rule: p.rule };
+  return { universe: p.universe, script: p.script.name, ...(p.script.inputs.length ? { script_args: p.script.inputs } : {}),
+    ...(p.cond ? { cond: p.cond } : {}) };
+}
+
 export default function SCAN({ panelId, args }: FunctionProps) {
   const parsed = useMemo(() => parseScanArgs(args), [args]);
   const [saved, setSaved] = useState<ScanSaved[] | null>(null);
@@ -47,7 +54,7 @@ export default function SCAN({ panelId, args }: FunctionProps) {
   const grid = useRef<GridHandle>(null);
   const isScan = parsed.ok && parsed.act === "scan";
   const { task, error } = useTaskPoll<ScanResult>(
-    isScan ? () => scanApi.start({ universe: parsed.universe, rule: parsed.rule }) : null, scanApi.task, parsed);
+    isScan ? () => scanApi.start(scanBody(parsed)) : null, scanApi.task, parsed);
 
   useEffect(() => {
     if (!parsed.ok || parsed.act === "scan") return;

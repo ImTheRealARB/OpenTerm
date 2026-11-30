@@ -14,8 +14,10 @@ import {
   LabelH,
   LineH,
   MapVal,
+  PolylineH,
   ScriptRuntimeError,
   TableH,
+  truth,
   colorNew,
   colorOrNull,
   colorRgb,
@@ -32,6 +34,62 @@ export interface BuiltinCtx {
   lines: LineH[];
   boxes: BoxH[];
   tables: TableH[];
+  polylines: PolylineH[];
+  /** The bar being run, and the strategy record (null unless the script starts with `strategy(...)`). Phase 25 part 2. */
+  bar: number;
+  strat: StratRec | null;
+}
+
+/**
+ * What a strategy script decided, bar by bar (Phase 25 part 2; the Python port's `interp.Strat` has the same layout).
+ * The script only sets a TARGET position (+1 long, -1 short, 0 flat); the BT engine fills it at the next bar's open.
+ * The target is kept PER BAR (`pos`, `ids`), so the start of a bar is always what the previous bar ended with: a live tick
+ * that re-runs the newest bar needs no snapshot of it.
+ */
+export class StratRec {
+  /** Target position at the END of each bar (NaN = the bar did not run). */
+  pos: Float64Array;
+  /** The entry id behind the position held at the end of each bar. */
+  ids: (string | null)[];
+  cur = 0;
+  curId: string | null = null;
+  /** The position at the START of the bar being run (`strategy.position_size`). */
+  start = 0;
+  events: { bar: number; action: "entry" | "close"; id: string; direction: "long" | "short" }[] = [];
+
+  constructor(cap: number) {
+    this.pos = new Float64Array(cap).fill(NaN);
+    this.ids = new Array<string | null>(cap).fill(null);
+  }
+
+  grow(cap: number): void {
+    const p = new Float64Array(cap).fill(NaN);
+    p.set(this.pos);
+    this.pos = p;
+    while (this.ids.length < cap) this.ids.push(null);
+  }
+
+  begin(bar: number): void {
+    const prev = bar > 0 ? this.pos[bar - 1] : NaN;
+    if (prev === prev) {
+      this.cur = prev;
+      this.curId = this.ids[bar - 1];
+    } else {
+      this.cur = 0;
+      this.curId = null;
+    }
+    this.start = this.cur;
+  }
+
+  end(bar: number): void {
+    this.pos[bar] = this.cur;
+    this.ids[bar] = this.curId;
+  }
+
+  event(bar: number, action: "entry" | "close", id: string, direction: "long" | "short"): void {
+    this.events.push({ bar, action, id, direction });
+    if (this.events.length > LIMITS.strategyEvents) this.events.shift(); // keep the newest, like alerts
+  }
 }
 
 export type Impl = (c: BuiltinCtx, a: unknown[]) => unknown;
@@ -64,6 +122,9 @@ function box(v: unknown): BoxH {
 }
 function table(v: unknown): TableH {
   return v instanceof TableH ? v : bad("A TABLE", v);
+}
+function polyline(v: unknown): PolylineH {
+  return v instanceof PolylineH ? v : bad("A POLYLINE", v);
 }
 /** A whole number that is a valid index into a list of `len` items. */
 function index(v: unknown, len: number): number {
@@ -332,6 +393,56 @@ export const FN: Record<string, Impl> = {
     drop(c.boxes, box(a[0]));
     return NaN;
   },
+  "polyline.new": (c, a) => {
+    const xs = arr(a[0]).a;
+    const ys = arr(a[1]).a;
+    if (xs.length !== ys.length) throw new ScriptRuntimeError("POLYLINE NEEDS X AND Y LISTS OF THE SAME LENGTH");
+    if (xs.length > LIMITS.polylinePoints) throw new ScriptRuntimeError(`TOO MANY POLYLINE POINTS (MAX ${LIMITS.polylinePoints})`);
+    // A copy of the points: pushing to xs / ys later does not move the polyline. A point with an na coordinate is skipped.
+    const pts: [number, number][] = [];
+    for (let i = 0; i < xs.length; i++) {
+      const x = xs[i];
+      const y = ys[i];
+      if (typeof x !== "number" || typeof y !== "number") throw new ScriptRuntimeError("POLYLINE POINTS MUST BE NUMBERS");
+      if (x === x && y === y) pts.push([x, y]);
+    }
+    return keep(c.polylines, new PolylineH(pts, truth(a[2]), colorOrNull(a[3]), colorOrNull(a[4]), num(a[5])), c.maxLabels);
+  },
+  "polyline.delete": (c, a) => {
+    drop(c.polylines, polyline(a[0]));
+    return NaN;
+  },
+
+  // ---- strategies (Phase 25 part 2): change the TARGET of the bar being run; an event only when the target changes
+  "strategy.entry": (c, a) => {
+    const st = c.strat as StratRec; // the checker allows strategy.* only in a strategy script
+    const dir = a[1];
+    if (dir !== "long" && dir !== "short") throw new ScriptRuntimeError("DIRECTION MUST BE STRATEGY.LONG OR STRATEGY.SHORT");
+    const want = dir === "long" ? 1 : -1;
+    if (st.cur === want) return NaN; // already held in that direction: no pyramiding in v1
+    st.cur = want; // the other direction is a reversal: one event, the BT engine flips the position
+    st.curId = textOf(a[0]);
+    st.event(c.bar, "entry", st.curId, dir);
+    return NaN;
+  },
+  "strategy.close": (c, a) => {
+    const st = c.strat as StratRec;
+    if (st.cur !== 0 && st.curId === textOf(a[0])) {
+      st.event(c.bar, "close", st.curId, st.cur > 0 ? "long" : "short");
+      st.cur = 0;
+      st.curId = null;
+    }
+    return NaN;
+  },
+  "strategy.close_all": (c) => {
+    const st = c.strat as StratRec;
+    if (st.cur !== 0) {
+      st.event(c.bar, "close", st.curId ?? "", st.cur > 0 ? "long" : "short");
+      st.cur = 0;
+      st.curId = null;
+    }
+    return NaN;
+  },
   "table.new": (c, a) => {
     const cols = num(a[1]);
     const rows = num(a[2]);
@@ -360,7 +471,7 @@ export const FN: Record<string, Impl> = {
 
 /** The namespace a method call on this value belongs to: `arr.push(x)` is `array.push`, `h.delete()` on a label is `label.delete`. */
 export function methodNs(recv: unknown): string {
-  return recv instanceof ArrVal ? "array" : recv instanceof MapVal ? "map" : recv instanceof LabelH ? "label" : recv instanceof LineH ? "line" : recv instanceof BoxH ? "box" : recv instanceof TableH ? "table" : "";
+  return recv instanceof ArrVal ? "array" : recv instanceof MapVal ? "map" : recv instanceof LabelH ? "label" : recv instanceof LineH ? "line" : recv instanceof BoxH ? "box" : recv instanceof TableH ? "table" : recv instanceof PolylineH ? "polyline" : "";
 }
 
 /** `recv.name(args)`: find the implementation by the receiver's kind (array, map, label, line, box, table). */

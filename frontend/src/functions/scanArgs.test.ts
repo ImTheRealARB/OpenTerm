@@ -24,3 +24,23 @@ describe("SCAN / MRR / smart ALRT arguments (Phase 27)", () => {
     expect(parseAlrt(["AAPL", ">", "200"]).kind).toBe("create"); // price alerts unchanged
   });
 });
+
+describe("SCAN SCRIPT= (Phase 25 part 2)", () => {
+  it("reads a script with inputs and a quoted condition, keeping the title's case", () => {
+    const p = parseScanArgs(["spx", "SCRIPT=above(20)", 'COND="Above', 'avg"']);
+    expect(p).toEqual({ ok: true, act: "scan", universe: "SPX", rule: 'SCRIPT=ABOVE(20) COND="Above avg"',
+      script: { name: "ABOVE", inputs: ["20"] }, cond: "Above avg" });
+    expect(parseScanArgs(["WL:TECH", "SCRIPT=X"])).toMatchObject({ rule: "SCRIPT=X", script: { name: "X", inputs: [] }, cond: null });
+  });
+
+  it("refuses two scripts, extra words, a lone COND and a saved script scan", () => {
+    expect(parseScanArgs(["SPX", "SCRIPT=A,B"])).toMatchObject({ ok: false, error: expect.stringContaining("ONE SCRIPT") });
+    expect(parseScanArgs(["SPX", "SCRIPT=A", "RSI14<30"])).toMatchObject({ ok: false, error: expect.stringContaining("NOTHING ELSE") });
+    expect(parseScanArgs(["SPX", "COND=x"])).toMatchObject({ ok: false, error: expect.stringContaining("NOTHING ELSE") });
+    expect(parseScanArgs(["SAVE", "MINE", "SPX", "SCRIPT=A"])).toMatchObject({ ok: false, error: expect.stringContaining("RULE IN V1") });
+  });
+
+  it("leaves rule scans as they were", () => {
+    expect(parseScanArgs(["SPX", "RSI14<30"])).toEqual({ ok: true, act: "scan", universe: "SPX", rule: "RSI14<30" });
+  });
+});

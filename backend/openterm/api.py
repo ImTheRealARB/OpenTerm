@@ -857,6 +857,22 @@ async def _intraday_for(s, symbols: list[str]) -> dict:
     return {"intraday": bars, "intraday_note": note}
 
 
+async def _bt_script(request: Request, body: dict, interval: str):
+    """BT `SCRIPT=NAME`: the saved script, compiled here (pure Python, no pandas) so a bad script, input or an indicator
+    script is refused before any job -> (program, the job's `script` dict)."""
+    from . import script_server
+    from .bt.store import BtError
+
+    try:
+        name, source = await script_server.load_source(user(request).db, str(body["script"]))
+        program, script = script_server.prepare(name, source, body.get("script_args"), interval)
+    except UserDataError as e:
+        raise BtError(e.kind, str(e)) from None
+    if program.meta["strategy"] is None:
+        raise BtError("bad_request", f"SCRIPT {name} IS AN INDICATOR: BT NEEDS A SCRIPT THAT STARTS WITH strategy(...)")
+    return program, script
+
+
 async def _bt_params(request: Request, body: dict) -> dict:
     import hashlib
 
@@ -874,6 +890,14 @@ async def _bt_params(request: Request, body: dict) -> dict:
     opts = body.get("options") or {}
     if not isinstance(opts, dict):
         raise BtError("bad_request", "OPTIONS MUST BE AN OBJECT")
+    # Phase 25 part 2: `BT AAPL SCRIPT=NAME(14,70)` runs a saved script that starts with `strategy(...)`. The script only
+    # decides the target position per bar; fills, fees, slippage and stops stay in this engine (same labels as a rule).
+    script_prog, script = None, None
+    if body.get("script"):
+        script_prog, script = await _bt_script(request, body, interval)
+        # The header's numbers (stop_pct, target_pct, fees_bps, slip_bps) are DEFAULTS: an option typed on BT wins.
+        header = script_prog.meta["strategy"]
+        opts = {**{k: v for k, v in header.items() if v is not None}, **opts}
     cash = _opt_num(opts, "cash", 1, 1e12, 100_000)
     fees = _opt_num(opts, "fees_bps", 0, 1000, 0)
     slip = _opt_num(opts, "slip_bps", 0, 1000)
@@ -894,7 +918,7 @@ async def _bt_params(request: Request, body: dict) -> dict:
 
     is_opt = str(opts.get("engine") or "").lower() == "options"
     structure = None
-    sources = [k for k in ("rule", "code", "strategy") if body.get(k)]
+    sources = [k for k in ("rule", "code", "strategy", "script") if body.get(k)]
     if is_opt:  # MKT=options: an OSA structure replaces the rule (decision N)
         structure = body.get("structure")
         miss = catalog.options_missing(structure)
@@ -910,11 +934,14 @@ async def _bt_params(request: Request, body: dict) -> dict:
                                                "exercise_style") if structure.get(k) not in (None, "")}
         sources = ["structure"]
     elif len(sources) != 1:
-        raise BtError("bad_request", "SEND EXACTLY ONE OF RULE, CODE OR STRATEGY")
+        raise BtError("bad_request", "SEND EXACTLY ONE OF RULE, CODE, STRATEGY OR SCRIPT")
     rule = code = None
     strategy = None
     if is_opt:
         pass
+    elif script is not None:
+        if short:
+            raise BtError("bad_request", "SHORT DOES NOT APPLY TO A SCRIPT: IT SHORTS WITH strategy.entry(id, strategy.short)")
     elif body.get("rule"):
         rule = str(body["rule"])
         rules.parse(rule)
@@ -952,6 +979,14 @@ async def _bt_params(request: Request, body: dict) -> dict:
                "bench_symbol": wanted[-1] if bench else None}
     if fill == "intrabar":
         payload.update(await _intraday_for(s, symbols))
+    script_envs: list[dict] = []
+    if script_prog is not None:
+        from . import script_server
+
+        try:
+            payload["requests"], script_envs = await script_server.fetch_requests(s, script_prog, range_, interval)
+        except UserDataError as e:
+            raise BtError(e.kind, str(e)) from None
     store = bt_of(request)
     sha, path = await asyncio.to_thread(store.write_data, payload)
 
@@ -975,7 +1010,8 @@ async def _bt_params(request: Request, body: dict) -> dict:
         "slip_bps": slip if slip is not None else catalog.DEFAULT_SLIP_BPS.get(engine, 0), "costs": catalog.COSTS.get(engine, ""),
         "warmup_bars": int(warmup or 0), "short": short, "prices": "ADJ" if adjusted else "RAW",
         "sources": [{"symbol": x, "name": envs[x].get("source"), "as_of": envs[x].get("as_of"),
-                     "age_s": envs[x].get("age_s"), "stale": envs[x].get("stale", False)} for x in wanted],
+                     "age_s": envs[x].get("age_s"), "stale": envs[x].get("stale", False)} for x in wanted] + script_envs,
+        **({"script": f"SCRIPT {script['name']}: SIGNALS FROM THE SCRIPT, FILLED AT THE NEXT BAR'S OPEN"} if script else {}),
         "benchmark": wanted[-1] if bench else "EQUAL-WEIGHT BUY AND HOLD OF THE TRADED SYMBOLS",
         **({"model": catalog.OPTIONS_LABEL, "commission": f"FEES= {fees or 0:g} BPS OF PREMIUM", "slippage": "NONE MODELLED",
             "default_iv": 0.3, "iv_note": "HISTORICAL VOL (30 BARS); 0.30 UNTIL A FULL WINDOW EXISTS"} if is_opt else {}),
@@ -987,12 +1023,15 @@ async def _bt_params(request: Request, body: dict) -> dict:
     stops = {"stop": stop, "target": target, "intrabar": fill == "intrabar"} if (stop or target) else None
     meta = {"rule": rule, "strategy": strategy, "code": code, "symbols": symbols, "interval": interval,
             "range": range_, "engine": engine, "short": short, "bench": wanted[-1] if bench else None,
-            **({"structure": structure} if is_opt else {}), **({"stops": stops} if stops else {})}
+            **({"structure": structure} if is_opt else {}), **({"stops": stops} if stops else {}),
+            **({"script": script["name"], "script_args": list(body.get("script_args") or [])} if script else {})}
+    # The source: an options structure, a rule, a script (its text is in the params, so an edited script is a new run) or code.
+    source = ({"structure": structure} if is_opt else {"rule": rule} if rule else {"script": script} if script
+              else {"code": code})
     params = {"data_path": str(path), "data_sha": sha, "short": short, "engine": engine, "config": config,
               "bars_per_year": catalog.bars_per_year(engine, interval),
               "adjusted": adjusted, "time_limit_s": limit_s, "memory_limit_mb": int(mem_mb), "labels": labels,
-              "meta": meta, **({"structure": structure} if is_opt else {"rule": rule} if rule else {"code": code}),
-              **({"stops": stops} if stops else {})}
+              "meta": meta, **source, **({"stops": stops} if stops else {})}
     stable = {k: v for k, v in params.items() if k != "labels"}  # labels carry data age: not part of the identity
     params["run_id"] = hashlib.sha256(orjson.dumps(stable, option=orjson.OPT_SORT_KEYS)).hexdigest()[:16]
     return params

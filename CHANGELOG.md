@@ -2,6 +2,13 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## OpenTerm Script part 2: strategies, server alerts, script scans (2026-11-30)
+- A script can start with `strategy(...)` instead of `indicator(...)`. `strategy.entry`, `strategy.close` and `strategy.close_all` set the position; `strategy.position_size` reads it.
+- `BT AAPL SCRIPT=CROSS(20,50) 1D 10Y` backtests a saved strategy script. Orders fill at the next bar's open in the normal BT engine, with the same fees, slippage, stops and labels as a rule (`HISTORICAL SIMULATION, NOT A FORECAST`). The header's `stop_pct`, `target_pct`, `fees_bps` and `slip_bps` are defaults that `STOP=`, `TARGET=`, `FEES=` and `SLIP=` override.
+- Script alerts now run on the server by default: `ALRT AAPL SCRIPT=NAME` is checked every 15 minutes on complete daily bars, also with OpenTerm closed, and sends through your DLVR channels. Add `ON=BROWSER` for the old live-tick alert in the open tab. ALRT shows `SERVER` or `THIS TAB` for each script alert.
+- `SCAN SPX SCRIPT=NAME COND="title"` scans a universe with a saved script. A match is the condition (or an `alert(...)` call) on the newest daily bar.
+- `polyline.new(xs, ys, closed, color, fill_color, width)` draws a line through many points.
+
 ## OpenTerm Script (2026-11-28)
 A small language for your own chart indicators and alerts (strategies come in part 2):
 - `SCRIPT` opens the editor with 20 starter examples. Ctrl+Enter checks and saves; errors show the line and column.

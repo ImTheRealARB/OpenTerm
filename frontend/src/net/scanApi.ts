@@ -3,7 +3,9 @@ import { send } from "./core";
 import type { ColsResult, MrrResult, ScanResult, ScanSaved, ScanTask } from "./types";
 
 export const scanApi = {
-  start: (body: { universe: string; rule: string; symbols?: string[] }) => send<ScanTask<ScanResult>>("POST", "/api/scan", body),
+  /** Exactly one of `rule` or `script` (Phase 25 part 2: a saved script, its raw inputs and an optional condition title). */
+  start: (body: { universe: string; rule?: string; script?: string; script_args?: string[]; cond?: string; symbols?: string[] }) =>
+    send<ScanTask<ScanResult>>("POST", "/api/scan", body),
   task: (id: string) => send<ScanTask<ScanResult>>("GET", `/api/scan/task/${encodeURIComponent(id)}`),
   saved: () => send<{ saved: ScanSaved[] }>("GET", "/api/scan/saved"),
   save: (name: string, body: { universe: string; rule: string; daily: string | null }) =>

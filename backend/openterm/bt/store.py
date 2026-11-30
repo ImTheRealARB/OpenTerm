@@ -142,7 +142,9 @@ class BtStore:
     def _card(rid, metrics, meta, created_at) -> dict:
         m = orjson.loads(metrics)
         meta = orjson.loads(meta)
-        return {"id": rid, **{k: meta.get(k) for k in ("rule", "strategy", "symbols", "interval", "range", "engine")},
+        # script / script_args: Phase 25 part 2 (`BT ... SCRIPT=NAME(...)`); None for rule, code and strategy runs.
+        return {"id": rid, **{k: meta.get(k) for k in ("rule", "strategy", "symbols", "interval", "range", "engine",
+                                                       "script", "script_args")},
                 "labels": meta.get("labels"), "created_at": created_at,
                 "metrics": {k: m.get(k) for k in CARD_METRICS if k in m}}
 

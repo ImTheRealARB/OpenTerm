@@ -21,7 +21,7 @@ import { Ctx, type OutRec } from "./ctx";
 import { LIMITS } from "./names";
 import { bucketEnd, normTimeframe, resample, tfSeconds, type TCols } from "./resample";
 import { restoreState, snapState } from "./ta";
-import { ScriptRuntimeError, cloneValue, type BoxH, type LabelH, type LineH, type TableH } from "./values";
+import { ScriptRuntimeError, cloneValue, type BoxH, type LabelH, type LineH, type PolylineH, type TableH } from "./values";
 import { findIndicator, resolveParams } from "../chart/library/catalog";
 import type { Cols } from "../chart/library/types";
 
@@ -101,6 +101,14 @@ export interface BoxOut {
   color: string | null;
   bgcolor: string | null;
 }
+/** Phase 25 part 2: `polyline.new(xs, ys, ...)`. points = [bar_index, price] pairs (na points left out). */
+export interface PolylineOut {
+  points: [number, number][];
+  closed: boolean;
+  color: string | null;
+  fill_color: string | null;
+  width: number;
+}
 export interface TableOut {
   position: string;
   columns: number;
@@ -112,6 +120,15 @@ export interface DrawingsOut {
   lines: LineOut[];
   boxes: BoxOut[];
   tables: TableOut[];
+  polylines: PolylineOut[];
+}
+
+/** Phase 25 part 2: what a strategy script decided (present only when the script starts with `strategy(...)`). */
+export interface StrategyOut {
+  /** Target position at the end of each bar: 1 long, -1 short, 0 flat (NaN = the bar did not run). BT fills it at the next open. */
+  position: Float64Array;
+  /** Order events, newest LIMITS.strategyEvents kept. A reversal is one "entry" event. */
+  events: { bar: number; action: "entry" | "close"; id: string; direction: "long" | "short" }[];
 }
 
 export interface ScriptResult {
@@ -120,6 +137,7 @@ export interface ScriptResult {
   /** Newest 500 alerts: `alert(...)` calls with the bar they fired on. */
   alerts: { bar: number; message: string }[];
   conditions: { title: string; message: string; values: Uint8Array }[];
+  strategy?: StrategyOut;
   error?: ScriptError;
   stats: { steps: number; ms: number };
 }
@@ -221,6 +239,7 @@ interface Snap {
   lines: unknown[];
   boxes: unknown[];
   tables: unknown[];
+  polylines: unknown[];
   states: unknown[];
   memArr: number;
   memMap: number;
@@ -377,6 +396,7 @@ export class RunState {
     const S = ctx.slots;
     const resets = ctx.resets;
     for (let i = 0; i < resets.length; i++) S[resets[i]] = NaN;
+    ctx.strat?.begin(bar); // a strategy starts the bar from the target the previous bar ended with
     try {
       main();
     } catch (e) {
@@ -385,6 +405,7 @@ export class RunState {
       return false;
     }
     ctx.steps += ctx.sb;
+    ctx.strat?.end(bar);
     // keep this bar's value of every variable that is read as `x[n]`
     const hist = ctx.hist;
     for (let s = 0; s < hist.length; s++) {
@@ -403,6 +424,11 @@ export class RunState {
     }
     for (const c of ctx.conditions) c.values[bar] = 0;
     while (ctx.alerts.length > 0 && ctx.alerts[ctx.alerts.length - 1].bar >= bar) ctx.alerts.pop();
+    const st = ctx.strat;
+    if (st) {
+      st.pos[bar] = NaN;
+      while (st.events.length > 0 && st.events[st.events.length - 1].bar >= bar) st.events.pop();
+    }
   }
 
   // ---------------------------------------------------------------- snapshot
@@ -418,6 +444,7 @@ export class RunState {
       lines: ctx.lines.map(cl),
       boxes: ctx.boxes.map(cl),
       tables: ctx.tables.map(cl),
+      polylines: ctx.polylines.map(cl),
       states: ctx.states.map((s) => snapState(s)),
       memArr: ctx.memArr,
       memMap: ctx.memMap,
@@ -439,6 +466,7 @@ export class RunState {
     ctx.lines = snap.lines.map(cl) as LineH[];
     ctx.boxes = snap.boxes.map(cl) as BoxH[];
     ctx.tables = snap.tables.map(cl) as TableH[];
+    ctx.polylines = snap.polylines.map(cl) as PolylineH[];
     for (let i = 0; i < ctx.states.length; i++) restoreState(ctx.states[i], snap.states[i]);
     ctx.memArr = snap.memArr;
     ctx.memMap = snap.memMap;
@@ -527,6 +555,8 @@ export class RunState {
       conditions: ctx.conditions.map((c) => ({ title: c.title, message: c.message, values: c.values.slice(0, n) })),
       stats: { steps: ctx.steps, ms: this.ms },
     };
+    const st = ctx.strat;
+    if (st) res.strategy = { position: st.pos.slice(0, n), events: st.events.map((e) => ({ ...e })) };
     if (this.error) res.error = this.error;
     return res;
   }
@@ -563,6 +593,7 @@ export class RunState {
       lines: ctx.lines.map((l) => ({ x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2, color: l.color, width: l.width })),
       boxes: ctx.boxes.map((b) => ({ left: b.left, top: b.top, right: b.right, bottom: b.bottom, color: b.color, bgcolor: b.bgcolor })),
       tables: ctx.tables.map((t) => ({ position: t.position, columns: t.columns, rows: t.rows, cells: [...t.cells.values()].map((c) => ({ ...c })) })),
+      polylines: ctx.polylines.map((p) => ({ points: p.points.map(([x, y]) => [x, y] as [number, number]), closed: p.closed, color: p.color, fill_color: p.fill_color, width: p.width })),
     };
   }
 

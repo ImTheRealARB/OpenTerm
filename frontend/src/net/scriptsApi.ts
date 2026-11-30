@@ -27,15 +27,34 @@ export interface ScriptExample {
 }
 
 /**
- * A live script alert (`ALRT AAPL SCRIPT=NAME [COND="title"]`): stored on the server, run by the browser while OpenTerm is open.
+ * A script alert (`ALRT AAPL SCRIPT=NAME [COND="title"] [ON=BROWSER]`), stored on the server.
  * `cond` = the title of one of the script's `alertcondition(...)` calls, or null = fire on the script's own `alert(...)` calls.
+ * `side` (Phase 25 part 2): `server` = checked by the backend on complete daily bars, also with OpenTerm closed
+ * (`backend/openterm/script_alerts.py`); `browser` = run on live ticks in this tab while OpenTerm is open (`script/liveAlerts.ts`).
  */
 export interface ScriptAlert {
   id: number;
   symbol: string;
   script: string;
   cond: string | null;
+  side: ScriptAlertSide;
   created_at: number;
+  /** The server's last check of a `server` alert (absent until its first check). */
+  server?: ScriptAlertServer;
+  /** Only on the create answer: why the alert went to the browser (a script that uses `lib.*`). */
+  side_note?: string;
+}
+export type ScriptAlertSide = "server" | "browser";
+export interface ScriptAlertServer {
+  /** Epoch seconds of the last check. */
+  checked?: number;
+  /** The newest complete daily bar it checked (YYYY-MM-DD). */
+  bar?: string;
+  /** What happened, in words ("WATCHING FROM ...", "FIRED ON ...", "NOT CHECKED: ..."). */
+  note?: string;
+  fired_at?: number;
+  fired_bar?: string;
+  values?: Record<string, number | null>;
 }
 
 export const scriptsApi = {
@@ -45,7 +64,10 @@ export const scriptsApi = {
   /** Creates or replaces. The name is stored in capitals. */
   put: (name: string, source: string) => send<ScriptCard>("PUT", `/api/scripts/${encodeURIComponent(name)}`, { source }),
   remove: (name: string) => send<{ deleted: string }>("DELETE", `/api/scripts/${encodeURIComponent(name)}`),
-  alerts: () => send<{ alerts: ScriptAlert[] }>("GET", "/api/scripts/alerts"),
-  addAlert: (a: { symbol: string; script: string; cond: string | null }) => send<ScriptAlert>("POST", "/api/scripts/alerts", a),
+  /** `every_min`: how often the server checks its side's alerts. */
+  alerts: () => send<{ alerts: ScriptAlert[]; every_min: number }>("GET", "/api/scripts/alerts"),
+  /** `side` left out = the server picks (server, or browser for a script that uses `lib.*`). */
+  addAlert: (a: { symbol: string; script: string; cond: string | null; side?: ScriptAlertSide }) =>
+    send<ScriptAlert>("POST", "/api/scripts/alerts", a),
   removeAlert: (id: number) => send<{ deleted: number }>("DELETE", `/api/scripts/alerts/${id}`),
 };

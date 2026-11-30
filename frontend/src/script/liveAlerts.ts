@@ -1,7 +1,7 @@
 /**
- * Live script alerts (Phase 25): runs the scripts behind `ALRT AAPL SCRIPT=NAME [COND="title"]` in THIS browser, on live ticks.
- * It RUNS WHILE OPENTERM IS OPEN: the server only stores the alert list (`/api/scripts/alerts`); nothing checks them with the
- * tab closed (server-side script alerts are part 2).
+ * Live script alerts (Phase 25): runs the scripts behind `ALRT AAPL SCRIPT=NAME [COND="title"] ON=BROWSER` in THIS browser, on
+ * live ticks. It RUNS WHILE OPENTERM IS OPEN. Only alerts whose `side` is `browser` run here; `server` alerts (Phase 25 part 2,
+ * the default) are checked by the backend on complete daily bars, also with the tab closed (`backend/openterm/script_alerts.py`).
  *
  * Loaded with `import()` by `liveAlertSync.ts` and only when at least one script alert exists, so it (and the script engine it
  * pulls in) never touches the startup bundle.
@@ -19,13 +19,13 @@ import { fail, info } from "../command/status";
 import { ApiError } from "../net/core";
 import { errMessage } from "../net/errText";
 import { marketApi } from "../net/marketApi";
-import { scriptsApi, type ScriptAlert } from "../net/scriptsApi";
+import { scriptsApi, type ScriptAlert, type ScriptAlertSide } from "../net/scriptsApi";
 import { subscribe } from "../net/socket";
 import { symId } from "../state/symbols";
 import { onRawTicks, type RawTicks } from "../state/ticks";
 import { compile, type BarCols, type Program, type RunState } from "./index";
 import { refreshScriptAlerts } from "./liveAlertSync";
-import { RUNS_WHILE_OPEN, scriptAlertRuns, scriptAlertText, setRun } from "./liveAlertState";
+import { RUNS_ON_SERVER, RUNS_WHILE_OPEN, scriptAlertRuns, scriptAlertText, setRun } from "./liveAlertState";
 import {
   addPrice, applyFold, compileErrorText, findCondition, foldOf, messagesToFire, noConditionText, requestRange, runErrorText, seedKey, toCols,
   type Fold, type LastBar,
@@ -242,7 +242,7 @@ function runOnce(r: Runner): void {
  * `ALRT AAPL SCRIPT=NAME [COND="title"]`: check the script and condition NOW (so a typo fails at the command line, not later),
  * save the alert on the server, then let the runner pick it up. Every failure is said on the status line.
  */
-export async function createScriptAlert(spec: { symbol: string; script: string; cond: string | null }): Promise<boolean> {
+export async function createScriptAlert(spec: { symbol: string; script: string; cond: string | null; side: ScriptAlertSide | null }): Promise<boolean> {
   let source: string;
   try {
     source = (await scriptsApi.get(spec.script)).source;
@@ -259,11 +259,12 @@ export async function createScriptAlert(spec: { symbol: string; script: string; 
   }
   let saved: ScriptAlert;
   try {
-    saved = await scriptsApi.addAlert({ symbol: spec.symbol, script: spec.script, cond });
+    saved = await scriptsApi.addAlert({ symbol: spec.symbol, script: spec.script, cond, ...(spec.side ? { side: spec.side } : {}) });
   } catch (e) {
     return fail(`SCRIPT ALERT NOT SAVED: ${errMessage(e)}`);
   }
-  info(`SCRIPT ALERT SC${saved.id} SET: ${scriptAlertText(saved)} (${RUNS_WHILE_OPEN})`);
+  const where = saved.side === "server" ? RUNS_ON_SERVER : saved.side_note ?? RUNS_WHILE_OPEN;
+  info(`SCRIPT ALERT SC${saved.id} SET: ${scriptAlertText(saved)} (${where})`);
   await refreshScriptAlerts();
   return true;
 }

@@ -26,7 +26,8 @@ export async function refreshScriptAlerts(): Promise<void> {
     scriptAlertsError.set(() => errMessage(e));
     return;
   }
-  const list = scriptAlerts.get() ?? [];
+  // Only `browser` alerts run in this tab; `server` ones are checked by the backend (Phase 25 part 2).
+  const list = (scriptAlerts.get() ?? []).filter((a) => a.side !== "server");
   if (!runner && list.length) {
     try {
       runner = await import("./liveAlerts");

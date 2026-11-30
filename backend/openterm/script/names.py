@@ -85,11 +85,14 @@ LIMITS = {
     'outputs': 64,
     'drawingsPerKind': 500,
     'alerts': 500,
+    'polylinePoints': 10000,
+    'strategyEvents': 500,
 }
 
 # Every built-in, in the same order as names.ts.
 _ROWS = [
     ('indicator', 'fn', (('title', None), ('overlay', 'false'), ('max_labels', '500')), False, 'void', False, True),
+    ('strategy', 'fn', (('title', None), ('overlay', 'true'), ('stop_pct', 'na'), ('target_pct', 'na'), ('fees_bps', 'na'), ('slip_bps', 'na')), False, 'void', False, True),
     ('open', 'var', (), False, 'number', False, False),
     ('high', 'var', (), False, 'number', False, False),
     ('low', 'var', (), False, 'number', False, False),
@@ -172,8 +175,16 @@ _ROWS = [
     ('box.delete', 'fn', (('id', None),), False, 'void', False, False),
     ('table.new', 'fn', (('position', None), ('columns', None), ('rows', None)), False, 'table', False, False),
     ('table.cell', 'fn', (('id', None), ('column', None), ('row', None), ('text', '""'), ('color', 'na'), ('bgcolor', 'na')), False, 'void', False, False),
+    ('polyline.new', 'fn', (('xs', None), ('ys', None), ('closed', 'false'), ('color', 'na'), ('fill_color', 'na'), ('width', '1')), False, 'polyline', False, False),
+    ('polyline.delete', 'fn', (('id', None),), False, 'void', False, False),
     ('alert', 'fn', (('message', None),), False, 'void', False, False),
     ('alertcondition', 'fn', (('cond', None), ('title', None), ('message', '""')), False, 'void', False, True),
+    ('strategy.long', 'var', (), False, 'string', False, False),
+    ('strategy.short', 'var', (), False, 'string', False, False),
+    ('strategy.position_size', 'var', (), False, 'number', False, False),
+    ('strategy.entry', 'fn', (('id', None), ('direction', None)), False, 'void', False, False),
+    ('strategy.close', 'fn', (('id', None),), False, 'void', False, False),
+    ('strategy.close_all', 'fn', (), False, 'void', False, False),
     ('color.red', 'var', (), False, 'color', False, False),
     ('color.green', 'var', (), False, 'color', False, False),
     ('color.blue', 'var', (), False, 'color', False, False),
@@ -230,7 +241,7 @@ BUILTINS: list[Builtin] = [Builtin(*row) for row in _ROWS]
 BY_NAME: dict[str, Builtin] = {b.name: b for b in BUILTINS}
 
 # Names a method call may use after a value: `a.push(x)` is `array.push(a, x)`.
-METHOD_NAMESPACES = ("array", "map", "label", "line", "box", "table")
+METHOD_NAMESPACES = ("array", "map", "label", "line", "box", "table", "polyline")
 
 # The first part of every dotted built-in (`ta`, `math`, ...). A variable may not take one of these names.
 NAMESPACES = frozenset(b.name.split(".")[0] for b in BUILTINS if "." in b.name) | {"lib", "strategy"}
