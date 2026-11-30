@@ -25,6 +25,7 @@ TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
 SUBS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 FRAMES_URL = "https://data.sec.gov/api/xbrl/frames/us-gaap/{tag}/{unit}/{period}.json"  # Phase 29
+XBRL_IDX_URL = "https://www.sec.gov/Archives/edgar/full-index/{year}/QTR{qtr}/xbrl.idx"  # filing dates for frames accessions
 TICKERS_TTL_S = 86400.0
 SUBS_MEMO_S = 120.0
 FORM4_LIMIT = 20
@@ -175,12 +176,45 @@ class SecProvider(Provider):
 
     async def frame(self, tag: str, unit: str, period: str) -> dict:
         """Phase 29: one us-gaap concept for every filer in one calendar period (raw body; fund/frames.py parses it)."""
-        if not re.fullmatch(r"[A-Za-z]{2,120}", tag) or not re.fullmatch(r"[A-Za-z/]{1,20}", unit) or not re.fullmatch(r"CY\d{4}(Q[1-4]I?)?", period):
-            raise ProviderError("bad_request", "BAD FRAME: TAG LETTERS ONLY, UNIT USD|SHARES|USD/SHARES, PERIOD CY2023|CY2023Q4|CY2023Q4I")
+        # Tag: a letter then letters or digits (us-gaap has ConcentrationRiskPercentage1); never a slash, dot or other path character.
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]{1,119}", tag) or not re.fullmatch(r"[A-Za-z/]{1,20}", unit) or not re.fullmatch(r"CY\d{4}(Q[1-4]I?)?", period):
+            raise ProviderError("bad_request", "BAD FRAME: TAG IS LETTERS AND DIGITS, UNIT USD|SHARES|USD/SHARES, PERIOD CY2023|CY2023Q4|CY2023Q4I")
         body = await self._json(FRAMES_URL.format(tag=tag, unit=unit, period=period))
         if not isinstance(body, dict) or "data" not in body:
             raise ProviderError("not_found", f"no frame {tag} {period}")
         return body
+
+    async def company_facts(self, symbol: str) -> dict:
+        """The raw companyfacts answer for one filer ({cik, name, body}); CUST reads concepts FA's parser does not keep."""
+        cik = await self.cik(symbol)
+        body = await self._json(FACTS_URL.format(cik=cik))
+        if not isinstance(body, dict) or "facts" not in body:
+            raise ProviderError("not_found", f"no company facts for {symbol}")
+        return {"cik": cik, "name": body.get("entityName"), "body": body}
+
+    async def latest_10k_instance(self, symbol: str) -> dict:
+        """The latest 10-K's extracted XBRL instance (`*_htm.xml`) as raw bytes, with its accession, filing date and folder URL.
+        CUST parses the dimensional customer facts out of it (fund/custdim.py). Raises not_found when there is no 10-K or no instance."""
+        from ..fund.custdim import pick_instance
+
+        cik = await self.cik(symbol)
+        subs = await self.submissions(cik)
+        tenk = next((f for f in subs["filings"] if f["form"] == "10-K"), None)
+        if tenk is None:
+            raise ProviderError("not_found", f"no 10-K in {symbol}'s recent filings")
+        folder = f"https://www.sec.gov/Archives/edgar/data/{cik}/{tenk['accession'].replace('-', '')}"
+        doc = pick_instance(await self._json(f"{folder}/index.json"))
+        if doc is None:
+            raise ProviderError("not_found", f"the 10-K {tenk['accession']} has no extracted XBRL instance")
+        raw = await self.get_bytes(f"{folder}/{doc}", timeout=60.0)  # Microsoft's is about 11 MB
+        return {"cik": cik, "accn": tenk["accession"], "filed": tenk["filed"], "form": tenk["form"], "folder": folder + "/", "raw": raw}
+
+    async def xbrl_index(self, year: int, qtr: int) -> str:
+        """EDGAR's quarterly list of XBRL filings with their filing dates (raw text; fund/xbrlidx.py parses it).
+        Used to date the accession numbers that frames values carry (the frames API has no filing date)."""
+        if not (1993 <= year <= 2100 and 1 <= qtr <= 4):
+            raise ProviderError("bad_request", f"BAD INDEX QUARTER {year} Q{qtr}")
+        return (await self.get_bytes(XBRL_IDX_URL.format(year=year, qtr=qtr), timeout=60.0)).decode("utf-8", "replace")
 
     async def tickers_by_cik(self) -> dict[int, list[str]]:
         """CIK -> every SEC ticker of that filer (loads the ticker file through cik())."""

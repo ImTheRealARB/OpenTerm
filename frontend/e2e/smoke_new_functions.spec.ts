@@ -90,6 +90,13 @@ const CASES: Case[] = [
   { cmd: "IBQ 2024", want: /IQR = 75TH MINUS 25TH/ },
   { cmd: "IBQ 2024 SIC", want: /SIC MAP|SIC CODE = THE INDUSTRY CODE/, timeout: 30_000 },
   { cmd: "EQS ROE>0 MARGIN>0", want: /SEC FIGURES CY20\d\d/, timeout: 30_000 },
+  // Phase 29 gaps: the live screener's SEC rows carry real filing dates (EDGAR xbrl.idx), and the note says what FILED means
+  { cmd: "EQS ROE>0", want: /FILED = DATE OF THE LATEST FILING/, timeout: 30_000 },
+  // CUST: Apple's SEC company facts have no customer-concentration fact, and the panel says so
+  { cmd: "AAPL CUST", want: /NO CUSTOMER-CONCENTRATION FACT/ },
+  // CUST option B: AMD's 10-K XBRL tags Customer A's share of revenue (PARSED); Microsoft's tags none
+  { cmd: "AMD CUST", want: /CUSTOMER SHARE OF REVENUE PARSED FROM THE 10-K/ },
+  { cmd: "MSFT CUST", want: /NOT DISCLOSED IN XBRL/ },
   { cmd: "EQS BT MARGIN>0.1 UNIV=LIST:AAPL,MSFT FROM=2023", want: /SURVIVORSHIP BIAS/, timeout: 60_000 },
   // Phase 29: filings (the SEC search is replayed only for the exact recorded query, so these carry the recorded dates)
   { cmd: 'FTS "going concern" FORM=10-K FROM=2024-01-01 TO=2024-12-31', want: /SEC EDGAR FULL-TEXT SEARCH: THE SEC'S OWN INDEX/ },

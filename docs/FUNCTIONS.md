@@ -244,6 +244,7 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 | `DDIS` | Debt maturity ladder from the 10-K | yes |  | `AAPL DDIS` |
 | `SCORE` | Formula scores: Altman, Piotroski, Beneish, Ohlson, Merton | yes |  | `AAPL SCORE` |
 | `REVS` | Estimate revision score (inputs shown) | yes |  | `AAPL REVS` |
+| `CUST` | Customer concentration from SEC company facts | yes |  | `AAPL CUST` |
 | `FRM` | One XBRL concept for every filer, point in time |  | `<TAG> [CY2024] [ASOF=YYYY-MM-DD]` | `FRM` |
 | `IBQ` | Industry roll-ups: median margins, growth, valuation |  | `[YEAR] [SECTOR\|INDUSTRY\|SIC\|DIV]` | `IBQ` |
 

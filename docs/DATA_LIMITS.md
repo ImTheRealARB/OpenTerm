@@ -317,6 +317,11 @@ No key is needed for any of them. Each table header shows the source, its age an
 
 - **Alert delivery (Phase 17).** Alerts are evaluated in the browser on live ticks, so email, Telegram and webhook messages go out only while an OpenTerm tab is open (the tab reports the firing to the backend, which then sends). Nothing is sent when the app is closed. Each firing is delivered once; every attempt is logged (last 500) in `deliveries`.
 
+## Phase 29 gaps (2026-11-30)
+
+- **EQS FILED is the latest filing a value comes from, not always the first.** The frames API keeps the LAST filing that reported a value, and a 10-K re-reports three years of income statement: Apple's CY2024 revenue frame value carries its FY2026 10-K (filed 2026-11-03). The panel note says so. A row whose filing is outside the loaded indexes (12 quarters from the year's Q3) shows a blank FILED and the note counts them. A failed index quarter is named in the notes; its rows stay undated.
+- **Customer concentration is mostly NOT in SEC structured data.** Companies tag each customer's share with XBRL dimensions (which customer, which benchmark), and the companyfacts and frames APIs drop every dimensional fact. Checked 2026-11-30: Apple, Microsoft, Nvidia, Coca-Cola, P&G and Tesla have no fact; the CY2025 `ConcentrationRiskPercentage1` frame has 25 filers and every value is 1.0 (a 100% total row). The old `EntityWideRevenueMajorCustomerPercentage` tag has real values only for years before 2018 (AMD: 22%, 2010-2012). CUST says this on screen. CUST's PARSED section reads those dimensional facts from the latest 10-K's own XBRL instance (`*_htm.xml`, 2 to 11 MB, fetched once a day per name): only `ConcentrationRiskPercentage1` facts with a `MajorCustomersAxis` member or a customer-concentration risk type. Limits: only the LATEST 10-K (older years only as the comparatives it carries); customer names are the filer's own tags ("Customer A", not a company name); a share the 10-K states only in prose (Microsoft: no customer above 10%) shows NOT DISCLOSED IN XBRL; receivable and credit-risk shares are shown as such (Apple tags only those), never as share of revenue.
+
 ## Token unlocks
 
 Re-checked 2026-11-10. Verdict: **no legitimate free source exists, so `UNLK` is still not built.**

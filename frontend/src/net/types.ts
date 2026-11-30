@@ -462,6 +462,10 @@ export interface EqsFundPayload {
   year: number;
   fields: string[];
   rows: Record<string, (number | null)[]>;
+  /** Per symbol: the period end of the row's figures (YYYY-MM-DD). */
+  end: Record<string, string | null>;
+  /** Per symbol: the date the row's figures were filed with the SEC (EDGAR xbrl.idx); null when it is not in the loaded indexes. */
+  filed: Record<string, string | null>;
   notes: string[];
   source: string;
 }

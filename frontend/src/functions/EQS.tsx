@@ -57,6 +57,9 @@ function EqsScreen({ panelId, args }: FunctionProps) {
   const filter = useMemo(() => parseFilter(english ? english.args : args), [args, english]);
   const wantsFund = usesFund(filter);
   const fund = useMemo<FundMap | null>(() => fundEnv?.data.rows ?? null, [fundEnv]);
+  // Point in time: the period the SEC figures cover and the date they were filed (both per symbol, from the same answer).
+  const fundEnd = fundEnv?.data.end;
+  const fundFiled = fundEnv?.data.filed;
   const result = useMemo(() => (env ? screen(env.data, filter, fund) : null), [env, filter, fund]);
   const rows = useMemo(() => result?.rows ?? [], [result]);
 
@@ -98,8 +101,16 @@ function EqsScreen({ panelId, args }: FunctionProps) {
             },
           }))
         : []),
+      // When the SEC figures were public: PERIOD END of the figures and the date their filing reached EDGAR.
+      // A blank FILED means the filing is not in the loaded EDGAR indexes (the panel note says how many rows).
+      ...(wantsFund && fund
+        ? [
+            { title: "PERIOD END", width: 10, text: (r: UniverseRow) => fundEnd?.[r[0]] ?? "", color: () => "dim" },
+            { title: "FILED", width: 10, text: (r: UniverseRow) => fundFiled?.[r[0]] ?? "", color: () => "dim" },
+          ] satisfies Column<UniverseRow>[]
+        : []),
     ];
-  }, [env, wantsFund, fund]);
+  }, [env, wantsFund, fund, fundEnd, fundFiled]);
 
   useCsvExport(panelId, () => (result ? gridCsv(`EQS_${args.join("_") || "ALL"}`, columns, rows) : null));
 
