@@ -16,7 +16,7 @@
  */
 import type { Ast, Expr, Pos, Stmt } from "./ast";
 import { defaultValue, matchArgs, type ParamLike } from "./args";
-import { FN, MATH1, methodImpl, methodNs, textOf } from "./builtins";
+import { FN, MATH1, StratRec, methodImpl, methodNs, textOf } from "./builtins";
 import type { Checked, InputDef } from "./checker";
 import { Ctx, type LibSite, type OutRec, type ReqSite } from "./ctx";
 import { BY_NAME, COLORS, LIMITS, TIMEFRAMES } from "./names";
@@ -153,6 +153,8 @@ export class Builder {
   /** Compile the top-level statements into one function that runs a whole bar. */
   program(ast: Ast): St {
     this.c.maxLabels = this.checked.meta.maxLabels;
+    // Phase 25 part 2: a strategy script records its target position per bar (runtime.ts calls begin / end around each bar).
+    if (this.checked.meta.strategy) this.c.strat = new StratRec(this.c.cap);
     const body = ast.body.map((s) => this.stmt(s));
     return this.seq(body);
   }
@@ -447,6 +449,10 @@ export class Builder {
     if (name === "math.e") return () => Math.E;
     if (name === "barstate.isfirst") return () => (c.bar === 0 ? 1 : 0);
     if (name === "barstate.islast") return () => (c.bar === c.n - 1 ? 1 : 0);
+    // Phase 25 part 2 (the checker allows these only in a strategy script, so `c.strat` exists)
+    if (name === "strategy.long") return () => "long";
+    if (name === "strategy.short") return () => "short";
+    if (name === "strategy.position_size") return () => (c.strat as StratRec).start;
     if (name.startsWith("color.")) {
       const col = COLORS[name.slice(6)];
       if (col) return () => col;
@@ -614,6 +620,7 @@ export class Builder {
   private builtin(name: string, e: Extract<Expr, { t: "call" }>): Ev {
     const c = this.c;
     const pos = e.pos;
+    if (name === "strategy") return () => NaN; // the header: the checker read its constants into meta.strategy
     if (name === "indicator" || OUTPUT_NAMES.has(name)) {
       const o = this.output(name, e);
       if (o) return o;

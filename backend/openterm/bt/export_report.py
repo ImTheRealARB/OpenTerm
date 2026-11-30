@@ -42,7 +42,7 @@ def parameter_rows(run: dict) -> list[tuple[str, str]]:
     rows: list[tuple[str, str]] = [("run id (content hash)", run["id"]), ("engine", run.get("engine") or lab.get("engine")),
                                    ("rule", run.get("rule")), ("python strategy", run.get("strategy")),
                                    ("symbols", ", ".join(run.get("symbols") or [])), ("interval", run.get("interval")),
-                                   ("range", run.get("range")), ("short selling", lab.get("short")),
+                                   ("range", run.get("range")), ("short selling", lab.get("short_rule") or lab.get("short")),
                                    ("prices", lab.get("prices")), ("fees (bps)", lab.get("fees_bps")),
                                    ("slippage (bps)", lab.get("slip_bps")), ("cost model", lab.get("costs")),
                                    ("warmup bars", lab.get("warmup_bars")), ("benchmark", lab.get("benchmark")),

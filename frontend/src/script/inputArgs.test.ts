@@ -10,6 +10,19 @@ const defs: InputDef[] = [
   { title: "Name", kind: "string", defval: "a" },
 ];
 
+// The shared contract with the Python copy (backend/openterm/script/host.py inputs_from_raw); vitest has no @types/node,
+// so Node's fs is reached through process.getBuiltinModule (same trick as conformance.test.ts).
+interface InputCases { defs: InputDef[]; cases: { raw: string[]; values: Record<string, unknown>; errors: string[] }[] }
+const nodeFs = (globalThis as unknown as { process: { getBuiltinModule(id: string): { readFileSync(p: URL, enc: string): string } } })
+  .process.getBuiltinModule("node:fs");
+const shared: InputCases = JSON.parse(nodeFs.readFileSync(new URL("../../../backend/tests/fixtures/script_inputs_cases.json", import.meta.url), "utf8"));
+
+describe("inputsFromRaw: shared cases with the Python host", () => {
+  for (const c of shared.cases) {
+    it(JSON.stringify(c.raw), () => expect(inputsFromRaw(shared.defs, c.raw)).toEqual({ values: c.values, errors: c.errors }));
+  }
+});
+
 describe("inputsFromRaw", () => {
   it("types each value by the input's kind; empty slots keep the default", () => {
     expect(inputsFromRaw(defs, ["20", "", "false", "b"])).toEqual({ values: { Length: 20, Smooth: false, Name: "b" }, errors: [] });

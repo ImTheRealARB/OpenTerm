@@ -273,6 +273,16 @@ let started = false;
 export const refreshScriptAlerts = (): Promise<void> => import("../script/liveAlertSync").then((m) => m.refreshScriptAlerts());
 const scriptAlertsFailed = (e: unknown): void => void fail(`SCRIPT ALERTS: ${errMessage(e)}`); // a chunk that did not load: said, not swallowed
 
+/** The server fired script alert `id`: reload the list (both modules are small lazy chunks) and announce what its note says. */
+async function announceServerScript(id: number): Promise<void> {
+  await refreshScriptAlerts();
+  const { scriptAlerts } = await import("../script/liveAlertState");
+  const a = scriptAlerts.get()?.find((x) => x.id === id);
+  const sv = a?.server;
+  if (!a || !sv?.fired_at || !sv.note) return; // deleted meanwhile, or an older list: nothing to announce
+  fireScriptAlert({ symbol: a.symbol, script: a.script, message: `${sv.note} (SERVER)`, barTime: sv.fired_at });
+}
+
 /** Boot: load alerts, subscribe their symbols, watch ticks. Re-syncs every minute (other tabs, restarts). */
 export function startAlerts(): void {
   if (started) return;
@@ -281,7 +291,10 @@ export function startAlerts(): void {
   onAlertFrame((kind, id) => {
     // The server fired an alert: show the new state here, and flash / notify as the browser did when it fired alerts itself.
     // (Desktop notifications carry a tag per alert, so several open tabs show one pop-up, not one each.)
-    if (kind === "news") {
+    if (kind === "script") {
+      // A server-side script alert fired (Phase 25 part 2): refresh the list, then flash / notify like a browser-run one.
+      void announceServerScript(id).catch(scriptAlertsFailed);
+    } else if (kind === "news") {
       void refreshNewsAlerts().then((list) => {
         const n = list.find((x) => x.id === id);
         if (n?.status === "triggered") announceNews(n, n.headline ?? "");

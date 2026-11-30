@@ -12,7 +12,9 @@ from pathlib import Path
 
 import msgpack
 
-KEYS = {"data_path", "data_sha", "rule", "failed", "labels", "alert_id"}  # alert_id: the same evaluator checks indicator alerts
+# alert_id: the same evaluator checks indicator alerts. script: Phase 25 part 2, `SCAN SPX SCRIPT=NAME` (then `rule` is
+# only the label shown, e.g. "SCRIPT=NAME", and `script/jobs.py` does the work).
+KEYS = {"data_path", "data_sha", "rule", "failed", "labels", "alert_id", "script"}
 
 
 def validate(params: dict) -> dict:
@@ -32,6 +34,11 @@ def _num(v) -> float | None:
 
 
 def run(params: dict, progress: Callable[[float, str], None]) -> dict:
+    if params.get("script"):  # a script condition: the pure script engine, no rule grammar
+        from ..script import jobs as script_jobs
+
+        return script_jobs.scan(params, progress)
+
     from ..bt import frames, rules
 
     payload = msgpack.unpackb(Path(params["data_path"]).read_bytes(), raw=False)

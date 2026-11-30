@@ -534,6 +534,8 @@ export interface BtLabels {
   costs?: string;
   warmup_bars: number;
   short?: boolean;
+  /** Script runs: who decides shorts and where they are not filled (replaces the LONG ONLY / SHORTS ALLOWED text). */
+  short_rule?: string;
   sources: BtSource[];
   benchmark?: string;
   data_note?: string;
@@ -732,6 +734,9 @@ export interface BtRunCard {
   id: string;
   rule: string | null;
   strategy: string | null;
+  /** Phase 25 part 2: the strategy script's name and raw inputs (`BT ... SCRIPT=NAME(14,70)`); null for other runs. */
+  script?: string | null;
+  script_args?: string[] | null;
   symbols: string[];
   interval: string;
   range: string;
@@ -753,6 +758,9 @@ export interface BtRunRequest {
   rule?: string;
   code?: string;
   strategy?: string;
+  /** Phase 25 part 2: a saved strategy script and its raw positional inputs. */
+  script?: string;
+  script_args?: string[];
   symbols: string[];
   interval: string;
   range: string;

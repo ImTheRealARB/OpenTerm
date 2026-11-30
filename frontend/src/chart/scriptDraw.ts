@@ -223,7 +223,7 @@ export function allMarks(m: ScriptModel): MarkSpec[] {
 /** How many outputs the script drew: every plot / hline / shape / fill / bgcolor, plus labels, lines, boxes and tables. (gauge `chart.scripts`) */
 export function countOutputs(m: ScriptModel): number {
   const d = m.drawings;
-  return m.plots.length + d.labels.length + d.lines.length + d.boxes.length + d.tables.length;
+  return m.plots.length + d.labels.length + d.lines.length + d.boxes.length + d.tables.length + d.polylines.length;
 }
 
 // ---------------------------------------------------------------- live ticks
@@ -410,6 +410,31 @@ export function paintScript(ctx: Ctx2D, m: ScriptModel, env: PaintEnv): number {
     ctx.beginPath();
     ctx.moveTo(x0, y0);
     ctx.lineTo(x1, y1);
+    ctx.stroke();
+    painted++;
+  }
+  // Phase 25 part 2: polylines, one path through their points (x = bar index, y = price). A point the chart cannot place
+  // (off the bar range) breaks the path there; a closed polyline is closed and, with a fill_color, filled.
+  for (const pl of d.polylines) {
+    const xy: [number, number][] = [];
+    for (const [px, py] of pl.points) {
+      const x = env.xOf(px);
+      const y = env.yMain(py);
+      if (x !== null && y !== null) xy.push([x, y]);
+    }
+    if (xy.length < 2) continue;
+    ctx.beginPath();
+    xy.forEach(([x, y], j) => (j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    if (pl.closed) ctx.closePath();
+    const bg = cssColor(pl.fill_color);
+    if (pl.closed && bg) {
+      ctx.globalAlpha = hasAlpha(bg) ? 1 : FILL_ALPHA;
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = cssColor(pl.color) ?? env.theme.fg;
+    ctx.lineWidth = Math.max(1, Math.min(6, pl.width));
     ctx.stroke();
     painted++;
   }

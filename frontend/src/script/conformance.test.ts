@@ -35,6 +35,8 @@ interface Case {
     drawings?: Record<string, unknown[]>;
     alerts?: { bar: number; message: string }[];
     conditions?: Record<string, number[]>;
+    /** Phase 25 part 2: a strategy script's per-bar target position and order events. */
+    strategy?: Record<string, unknown>;
     compile_error?: string;
     runtime_error?: string;
     error_bar?: number;
@@ -99,6 +101,7 @@ function check(c: Case, raw: ScriptResult): void {
     drawings: Record<string, unknown[]>;
     alerts: unknown[];
     conditions: { title: string; values: unknown[] }[];
+    strategy?: Record<string, unknown>;
     error?: { msg: string; bar: number };
   };
   if (exp.runtime_error !== undefined) {
@@ -128,6 +131,10 @@ function check(c: Case, raw: ScriptResult): void {
     const found = r.conditions.find((x) => x.title === title);
     expect(found, `no condition titled ${title}`).toBeDefined();
     expect(found!.values).toEqual(values);
+  }
+  if (exp.strategy) {
+    expect(r.strategy, "expected a strategy result (no strategy(...) first line?)").toBeDefined();
+    expect(matches(exp.strategy, r.strategy, "strategy")).toBeNull();
   }
 }
 

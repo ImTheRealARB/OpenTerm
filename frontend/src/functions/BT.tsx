@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { btStructure, lastOsa, NO_OSA } from "../bt/optionsStructure";
 import { fmtMetric,METRIC_ROWS, type MetricRow } from "../bt/metricsFormat";
-import { BT_USAGE, isBtRun, parseBtArgs, parseRule, type BtRun } from "../bt/ruleParse";
+import { BT_USAGE, isBtRun, parseBtArgs, parseRule, runSource, type BtRun } from "../bt/ruleParse";
 import { fmtP, histogram, MC_NOTE } from "../bt/validationFormat";
 import { ChartView, type BarData, type ChartHandle } from "../chart/ChartView";
 import { Grid, type CellColor, type Column, type GridHandle } from "../components/Grid";
@@ -106,7 +106,10 @@ const TRADE_COLS: Column<BtTrade>[] = [
 function request(a: BtRun, structure?: Record<string, unknown>) {
   return {
     ...(structure ? { structure } : {}),
-    ...(a.strategy ? { strategy: a.strategy } : structure ? {} : { rule: a.rule }), symbols: a.symbols, interval: a.interval, range: a.range,
+    // Phase 25 part 2: a strategy script is sent by name with its raw positional inputs; the server types and checks them.
+    ...(a.script ? { script: a.script.name, ...(a.script.inputs.length ? { script_args: a.script.inputs } : {}) }
+      : a.strategy ? { strategy: a.strategy } : structure ? {} : { rule: a.rule }),
+    symbols: a.symbols, interval: a.interval, range: a.range,
     options: {
       ...(a.short ? { short: true } : {}), ...(a.fees !== undefined ? { fees_bps: a.fees } : {}),
       ...(a.slip !== undefined ? { slip_bps: a.slip } : {}), ...(a.cash !== 100_000 ? { cash: a.cash } : {}),
@@ -522,7 +525,7 @@ export default function BT({ panelId, args }: FunctionProps) {
           )}
           {shown === "METRICS" && <Grid ref={grid} columns={METRIC_COLS} rows={metricRows} />}
           {shown === "TRADES" && (trades.length ? <Grid ref={grid} columns={TRADE_COLS} rows={trades} /> : <PanelNote kind="empty" hint="The rule never fired in this window. Try a longer range or a looser rule, e.g. BT AAPL SMA20>SMA50 1D 10Y.">NO TRADES IN THIS RUN</PanelNote>)}
-          {shown === "CODE" && <pre className="desc">{run.rule ?? run.code ?? (run.strategy ? `STRATEGY ${run.strategy}` : "—")}</pre>}
+          {shown === "CODE" && <pre className="desc">{run.script ? runSource(run) : (run.rule ?? run.code ?? (run.strategy ? `STRATEGY ${run.strategy}` : "—"))}</pre>}
           {shown === "MC" && mc && <McView mc={mc} />}
           {shown === "WF" && wf && (
             <>
@@ -595,7 +598,7 @@ function Head({ parsed, run }: { parsed: BtRun | null; run: BtRunFull | null }) 
   const gui = useStore(settingsStore, (st) => st.mode === "gui");
   const syms = run?.symbols ?? parsed?.symbols;
   if (!syms) return <div className="line"><span className="acc">BT</span> <span className="dim">BACKTEST</span></div>;
-  const rule = run ? (run.rule ?? (run.strategy ? `STRATEGY ${run.strategy}` : "PYTHON STRATEGY")) : parsed?.rule;
+  const rule = run ? runSource(run) : parsed?.rule;
   const sentence = gui && rule ? ruleToSentence(rule) : null;
   return (
     <>
@@ -647,14 +650,14 @@ function Labels({ run }: { run: BtRunFull }) {
               <span {...termProps("ADJUSTED CLOSE", true)}>{l.prices} closes</span> · fees {fmtNum(l.fees_bps, 0)} <span {...termProps("BPS", true)}>bps</span> ·{" "}
               <span {...termProps("SLIPPAGE", true)}>slippage</span> {fmtNum(l.slip_bps, 0)} bps ·{" "}
               <span {...termProps("WARM-UP BARS", true)}>{l.warmup_bars} warm-up bars</span>
-              {l.short ? " · shorts allowed" : " · long only"}
+              {l.short_rule ? ` · ${l.short_rule.toLowerCase()}` : l.short ? " · shorts allowed" : " · long only"}
             </div>
           </details>
         </>
       ) : (
         <div className="line warn bt-sim">
           {l.headline} · {l.prices} CLOSES · FEES {fmtNum(l.fees_bps, 0)} BPS · SLIP {fmtNum(l.slip_bps, 0)} BPS · WARM-UP {l.warmup_bars} BARS
-          {l.short ? " · SHORTS ALLOWED" : " · LONG ONLY"}
+          {l.short_rule ? ` · ${l.short_rule}` : l.short ? " · SHORTS ALLOWED" : " · LONG ONLY"}
         </div>
       )}
       {l.stops ? <div className="line dim bt-stops">EXITS: {l.stops}</div> : null}

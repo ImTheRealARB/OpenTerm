@@ -2,8 +2,8 @@
 
 A script is plain text kept in the `scripts` table (migration 22). These routes only store, list and read it. They do NOT
 run or compile the script: the editor checks it in the browser with the TypeScript engine, and the Python port (another
-module) runs it on the server in part 2. The only thing read from the text here is the title in the first
-`indicator("...")` line, so the list can show a readable name.
+module) runs it on the server (part 2: BT, SCAN, server-side alerts). The only thing read from the text by the storage
+routes is the title in the first `indicator("...")` or `strategy("...")` line, so the list can show a readable name.
 
   GET    /api/scripts            -> {"scripts": [{name, title, updated_at}]}
   GET    /api/scripts/examples   -> {"examples": [{name, title, about, source}]}   (the starter library, read-only)
@@ -11,14 +11,16 @@ module) runs it on the server in part 2. The only thing read from the text here 
   PUT    /api/scripts/{name}     body {"source": "..."} -> {name, title, updated_at}
   DELETE /api/scripts/{name}     -> {"deleted": name}
 
-  GET    /api/scripts/alerts     -> {"alerts": [{id, symbol, script, cond, created_at}]}   (live script alerts, see below)
-  POST   /api/scripts/alerts     body {symbol, script, cond?} -> the new alert
+  GET    /api/scripts/alerts     -> {"alerts": [{id, symbol, script, cond, side, created_at, server?}], "every_min": n}
+  POST   /api/scripts/alerts     body {symbol, script, cond?, side?} -> the new alert (+ side_note)
   DELETE /api/scripts/alerts/{id} -> {"deleted": id}
 
-Script alerts (`ALRT AAPL SCRIPT=NAME [COND="title"]`) are only STORED here (kv key `scriptalerts`: `{"v": 1, "next": n,
-"alerts": [...]}`). They run in the browser while OpenTerm is open (`frontend/src/script/liveAlerts.ts`); nothing on the
-server evaluates them yet (part 2). `cond` is the title of one of the script's `alertcondition(...)` calls, or null = fire
-on the script's own `alert(...)` calls.
+Script alerts (`ALRT AAPL SCRIPT=NAME [COND="title"] [ON=BROWSER]`) are STORED here (kv key `scriptalerts`: `{"v": 1,
+"next": n, "alerts": [...]}`). `side` says who runs one (Phase 25 part 2): `server` = `script_alerts.py`, with the browser
+closed (its state is merged into the list as `server`); `browser` = the part 1 runner in an open tab
+(`frontend/src/script/liveAlerts.ts`). A new alert is `server` unless the user asks for the browser or the script uses
+`lib.*` (TypeScript only in v1); an alert stored before part 2 has no side and is `browser`. `cond` is the title of one of
+the script's `alertcondition(...)` calls, or null = fire on the script's own `alert(...)` calls.
 
 The `examples` route is declared BEFORE `{name}` on purpose: a path is matched in declaration order, so otherwise the word
 "examples" would be taken as a script name.
@@ -51,12 +53,12 @@ ALERTS_KEY = "scriptalerts"  # kv key of the whole alert list
 # names could be saved but never read back.
 RESERVED_NAMES = ("ALERTS", "EXAMPLES")
 # `indicator("Title", ...)` or `indicator('Title', ...)`: group 2 is the title. Only the first match counts.
-_TITLE_RE = re.compile(r"""\bindicator\(\s*(["'])(.*?)\1""")
+_TITLE_RE = re.compile(r"""\b(?:indicator|strategy)\(\s*(["'])(.*?)\1""")
 EXAMPLES_DIR = Path(__file__).parent / "script" / "examples"
 
 
 def title_of(source: str) -> str:
-    """The title written in the script's `indicator(...)` line, or "" when there is none (a script that does not compile yet)."""
+    """The title in the script's `indicator(...)` or `strategy(...)` line, or "" when there is none (a script that does not compile yet)."""
     m = _TITLE_RE.search(source)
     return m.group(2) if m else ""
 
@@ -105,7 +107,7 @@ async def examples():
 # --- live script alerts (declared BEFORE `/{name}`: see the module docstring) ---------------------------------------------
 
 
-async def _read_alerts(db) -> dict:
+async def read_alerts(db) -> dict:
     """The stored document, or an empty one. A damaged value is an error, never silently replaced (the user would lose alerts)."""
     async with db.execute("SELECT value FROM kv WHERE key=?", (ALERTS_KEY,)) as cur:
         row = await cur.fetchone()
@@ -131,8 +133,8 @@ def _alerts_lock(request: Request) -> asyncio.Lock:
     return lock
 
 
-def _check_alert(body: dict) -> tuple[str, str, str | None]:
-    """symbol, script name and condition title of a new alert, or UserDataError saying which part is wrong."""
+def _check_alert(body: dict) -> tuple[str, str, str | None, str | None]:
+    """symbol, script name, condition title and asked side of a new alert, or UserDataError saying which part is wrong."""
     symbol = body.get("symbol")
     if not isinstance(symbol, str) or not STORED_SYMBOL_RE.match(symbol.strip().upper()):
         raise UserDataError(K.BAD_REQUEST, "BODY NEEDS symbol: THE SECURITY (A-Z 0-9 ^ = . & -, UP TO 24)")
@@ -146,48 +148,89 @@ def _check_alert(body: dict) -> tuple[str, str, str | None]:
         if not isinstance(cond, str) or not cond.strip() or len(cond.strip()) > MAX_COND or not cond.isprintable():
             raise UserDataError(K.BAD_REQUEST, f"cond MUST BE A CONDITION TITLE OF 1-{MAX_COND} PRINTABLE CHARACTERS (OR null)")
         cond = cond.strip()
-    return symbol.strip().upper(), name, cond
+    side = body.get("side")
+    if side not in (None, "server", "browser"):
+        raise UserDataError(K.BAD_REQUEST, "side MUST BE server OR browser (OR LEFT OUT)")
+    return symbol.strip().upper(), name, cond, side
+
+
+def _server_side(name: str, source: str, cond: str | None, asked: str | None) -> tuple[str, str]:
+    """Which side runs a new alert -> (side, note for the user). The server compiles the script (pure Python) to refuse a
+    script, condition or timeframe it cannot run. A script that uses `lib.*` runs only in the browser in v1: with no side
+    asked it goes there and the note says why; asked for the server, it is an error."""
+    from . import script_server
+    from .script.checker import LIB_ONLY
+
+    if asked == "browser":
+        return "browser", ""
+    try:
+        program, _ = script_server.prepare(name, source, None, "1D", cond)
+        script_server.server_requests(program, "1D")
+    except UserDataError as e:
+        if not str(e).endswith(LIB_ONLY):
+            raise
+        if asked == "server":
+            raise UserDataError(K.BAD_REQUEST, f"{e}: USE ON=BROWSER (IT THEN RUNS WHILE OPENTERM IS OPEN)") from None
+        return "browser", f"{name} USES lib.*, WHICH RUNS ONLY IN THE BROWSER: THIS ALERT RUNS WHILE OPENTERM IS OPEN"
+    return "server", ""
 
 
 @router.get("/alerts")
 async def list_script_alerts(request: Request):
-    return {"alerts": (await _read_alerts(user(request).db))["alerts"]}
+    from . import script_alerts
+
+    db = user(request).db
+    server = await script_alerts.states(db)
+    alerts = [{**a, "side": a.get("side") or "browser", **({"server": server[a["id"]]} if a["id"] in server else {})}
+              for a in (await read_alerts(db))["alerts"]]
+    return {"alerts": alerts, "every_min": script_alerts.CHECK_EVERY_MIN}
 
 
 @router.post("/alerts")
 async def add_script_alert(request: Request):
     try:
-        symbol, script, cond = _check_alert(await json_object(request))
+        symbol, script, cond, asked = _check_alert(await json_object(request))
     except UserDataError as e:
         return error(e)
+    from . import script_alerts, script_server
+
     db = user(request).db
-    async with db.execute("SELECT 1 FROM scripts WHERE name=?", (script,)) as cur:
-        if await cur.fetchone() is None:
-            return error(UserDataError(K.NOT_FOUND, f"NO SCRIPT {script}"))
+    try:
+        _, source = await script_server.load_source(db, script)
+        side, side_note = _server_side(script, source, cond, asked)
+    except UserDataError as e:
+        return error(e)
     async with _alerts_lock(request):
-        doc = await _read_alerts(db)
+        doc = await read_alerts(db)
         alerts = doc["alerts"]
         if any(a["symbol"] == symbol and a["script"] == script and a["cond"] == cond for a in alerts):
             return error(UserDataError(K.BAD_REQUEST, "THAT SCRIPT ALERT ALREADY EXISTS"))
         if len(alerts) >= MAX_ALERTS:
             return error(UserDataError(K.TOO_LARGE, f"AT MOST {MAX_ALERTS} SCRIPT ALERTS: DELETE ONE FIRST (ALRT DEL SC<ID>)"))
-        alert = {"id": doc["next"], "symbol": symbol, "script": script, "cond": cond, "created_at": time.time()}
+        alert = {"id": doc["next"], "symbol": symbol, "script": script, "cond": cond, "side": side, "created_at": time.time()}
         alerts.append(alert)
         doc["next"] += 1  # ids are never reused, so a stale ALRT DEL can not delete a newer alert
         await _write_alerts(db, doc)
-    return alert
+    if side == "server":
+        # The first check records the newest complete bar ("already true when made" never fires). Its result, or the
+        # reason it could not run, shows in ALRT.
+        await script_alerts.check_noted(request.app, alert)
+    return {**alert, **({"side_note": side_note} if side_note else {})}
 
 
 @router.delete("/alerts/{alert_id}")
 async def delete_script_alert(request: Request, alert_id: int):
     db = user(request).db
     async with _alerts_lock(request):
-        doc = await _read_alerts(db)
+        doc = await read_alerts(db)
         kept = [a for a in doc["alerts"] if a["id"] != alert_id]
         if len(kept) == len(doc["alerts"]):
             return error(UserDataError(K.NOT_FOUND, f"NO SCRIPT ALERT SC{alert_id}"))
         doc["alerts"] = kept
         await _write_alerts(db, doc)
+    from . import script_alerts
+
+    await script_alerts.forget(db, alert_id)
     return {"deleted": alert_id}
 
 

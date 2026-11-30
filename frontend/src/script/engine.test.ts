@@ -591,3 +591,30 @@ describe("limits", () => {
     expect(res.plots[0].values?.length).toBe(4);
   });
 });
+
+describe("strategies (Phase 25 part 2)", () => {
+  const SRC = 'strategy("s")\nif close > close[1]\n    strategy.entry("L", strategy.long)\nif close < close[1]\n    strategy.close("L")\n';
+  it("a live tick re-runs the newest bar without doubling its order event", () => {
+    const c = compile(SRC);
+    expect(c.ok).toBe(true);
+    if (!c.ok) return;
+    const run = c.program.run(barsFromCloses([10, 11, 12, 11]));
+    // bar 3 fell: the position closed there
+    expect(Array.from(run.result().strategy!.position)).toEqual([0, 1, 1, 0]);
+    // the newest bar ticks UP instead: no close, still long, and the close event of the first try is gone
+    run.updateLast({ o: 12, h: 14, l: 12, c: 13, v: 1 });
+    const r = run.result().strategy!;
+    expect(Array.from(r.position)).toEqual([0, 1, 1, 1]);
+    expect(r.events).toEqual([{ bar: 1, action: "entry", id: "L", direction: "long" }]);
+    // and back down: one close event again
+    run.updateLast({ o: 12, h: 12, l: 10, c: 11, v: 1 });
+    expect(run.result().strategy!.events.filter((e) => e.action === "close")).toHaveLength(1);
+  });
+  it("append carries the position into the new bar", () => {
+    const c = compile(SRC);
+    if (!c.ok) throw new Error("compile");
+    const run = c.program.run(barsFromCloses([10, 11, 12]));
+    run.append({ o: 12, h: 13, l: 12, c: 12.5, v: 1, t: 1_700_006_400 + 3 * 86400 });
+    expect(Array.from(run.result().strategy!.position)).toEqual([0, 1, 1, 1]);
+  });
+});

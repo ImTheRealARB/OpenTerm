@@ -1,0 +1,22 @@
+{
+  "_": "ONE contract for inputs_from_raw (backend/openterm/script/host.py) and inputsFromRaw (frontend/src/script/inputArgs.ts): run by backend/tests/test_phase25_part2.py and frontend/src/script/inputArgs.test.ts. A value that is not plainly a number or a boolean is an error, never guessed (review 2026-11-30: TS read 0x10 as 16 and blank as 0).",
+  "defs": [
+    {"title": "Length", "kind": "int"},
+    {"title": "Mult", "kind": "float"},
+    {"title": "Show", "kind": "bool"},
+    {"title": "Label", "kind": "string"}
+  ],
+  "cases": [
+    {"raw": ["14", "2.5", "true", "hi"], "values": {"Length": 14, "Mult": 2.5, "Show": true, "Label": "hi"}, "errors": []},
+    {"raw": ["", "", "", ""], "values": {}, "errors": []},
+    {"raw": [" 7 ", ".5", "OFF"], "values": {"Length": 7, "Mult": 0.5, "Show": false}, "errors": []},
+    {"raw": ["1e2", "-3"], "values": {"Length": 100, "Mult": -3}, "errors": []},
+    {"raw": ["0x10"], "values": {}, "errors": ["LENGTH NEEDS A NUMBER"]},
+    {"raw": ["  "], "values": {}, "errors": ["LENGTH NEEDS A NUMBER"]},
+    {"raw": ["Infinity"], "values": {}, "errors": ["LENGTH NEEDS A NUMBER"]},
+    {"raw": ["0b1", "abc"], "values": {}, "errors": ["LENGTH NEEDS A NUMBER", "MULT NEEDS A NUMBER"]},
+    {"raw": ["", "", "maybe"], "values": {}, "errors": ["SHOW NEEDS TRUE OR FALSE"]},
+    {"raw": ["1", "2", "yes", "x", "extra"], "values": {"Length": 1, "Mult": 2, "Show": true, "Label": "x"},
+     "errors": ["TOO MANY INPUTS: THE SCRIPT HAS 4, YOU GAVE 5"]}
+  ]
+}

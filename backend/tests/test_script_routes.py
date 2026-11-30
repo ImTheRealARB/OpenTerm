@@ -115,13 +115,17 @@ def test_ts_name_rule_mirrors_the_stored_name_rule():
 # --- live script alerts (ALRT AAPL SCRIPT=NAME [COND="..."]) ------------------------------------------------------------
 
 
+# Phase 25 part 2: a new alert's condition is checked against the script on the server, so the saved script has one.
+ALERT_SRC = SRC + 'alertcondition(close < open, "RSI down")\n'
+
+
 def _save(client, name="RSI-CROSS"):
-    assert client.put(f"/api/scripts/{name}", json={"source": SRC}).status_code == 200
+    assert client.put(f"/api/scripts/{name}", json={"source": ALERT_SRC}).status_code == 200
 
 
 def test_alerts_empty_then_add_list_delete(client):
     _save(client)
-    assert client.get("/api/scripts/alerts").json() == {"alerts": []}
+    assert client.get("/api/scripts/alerts").json()["alerts"] == []
     r = client.post("/api/scripts/alerts", json={"symbol": "aapl", "script": "rsi-cross", "cond": "RSI down"})
     assert r.status_code == 200
     a = r.json()
@@ -160,7 +164,7 @@ def test_alert_needs_an_existing_script_and_valid_fields(client):
         {"symbol": "AAPL", "script": "RSI-CROSS", "cond": 5},
     ):
         assert client.post("/api/scripts/alerts", json=body).status_code == 400, body
-    assert client.get("/api/scripts/alerts").json() == {"alerts": []}
+    assert client.get("/api/scripts/alerts").json()["alerts"] == []
 
 
 def test_alert_duplicates_and_the_cap_are_refused(client):
@@ -171,8 +175,9 @@ def test_alert_duplicates_and_the_cap_are_refused(client):
     assert dup.status_code == 400 and "ALREADY" in dup.json()["error"]
     # same script on the same symbol without a condition is a different alert
     assert client.post("/api/scripts/alerts", json={**body, "cond": None}).status_code == 200
-    for i in range(script_routes.MAX_ALERTS - 2):
-        assert client.post("/api/scripts/alerts", json={"symbol": f"SYN{i:04d}", "script": "RSI-CROSS"}).status_code == 200
+    for i in range(script_routes.MAX_ALERTS - 2):  # browser side: no server check per alert (this test is about the cap)
+        body_i = {"symbol": f"SYN{i:04d}", "script": "RSI-CROSS", "side": "browser"}
+        assert client.post("/api/scripts/alerts", json=body_i).status_code == 200
     full = client.post("/api/scripts/alerts", json={"symbol": "ZZZ", "script": "RSI-CROSS"})
     assert full.status_code == 413 and str(script_routes.MAX_ALERTS) in full.json()["error"]
 

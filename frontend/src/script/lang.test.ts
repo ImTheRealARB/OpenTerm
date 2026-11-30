@@ -177,8 +177,19 @@ alertcondition(ta.crossunder(r, 70), "RSI down", "RSI fell below 70")
     expect(msgs("a = ta.sma(close, 2)[1]\n")).toEqual(expect.arrayContaining([expect.stringContaining("ASSIGN TO A VARIABLE FIRST")]));
     expect(compile("a = close[1]\n").ok).toBe(true);
   });
-  it("strategies are part 2", () => {
-    expect(msgs('strategy("x")\n')).toContain("STRATEGIES COME IN PART 2 (NOT BUILT YET)");
+  it("strategy(...) is a header with BT defaults (Phase 25 part 2)", () => {
+    const c = compile('strategy("Cross", stop_pct=5, fees_bps=2)\nstrategy.entry("L", strategy.long)\n');
+    expect(c.ok).toBe(true);
+    if (!c.ok) return;
+    expect(c.program.meta.title).toBe("Cross");
+    expect(c.program.meta.overlay).toBe(true); // a strategy draws on the price chart unless it says otherwise
+    expect(c.program.meta.strategy).toEqual({ stop_pct: 5, target_pct: null, fees_bps: 2, slip_bps: null });
+    // an indicator has no strategy meta
+    const i = compile('indicator("x")\nplot(close)\n');
+    expect(i.ok && i.program.meta.strategy).toBe(null);
+    // the header comes first, and its arguments must be constants
+    expect(msgs('n = 5\nstrategy("x")\n')).toContain("STRATEGY MUST BE THE FIRST STATEMENT");
+    expect(msgs('strategy("x", stop_pct=close)\n')).toContain("STOP_PCT OF STRATEGY MUST BE A CONSTANT");
   });
   it("indicator must come first", () => {
     expect(msgs('a = 1\nindicator("x")\n')).toContain("INDICATOR MUST BE THE FIRST STATEMENT");

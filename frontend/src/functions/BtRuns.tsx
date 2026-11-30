@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtMetric, METRIC_ROWS, type MetricRow } from "../bt/metricsFormat";
+import { runSource } from "../bt/ruleParse";
 import { ChartView, type BarData, type ChartHandle } from "../chart/ChartView";
 import { Grid, type CellColor, type Column, type GridHandle } from "../components/Grid";
 import { PanelNote } from "../components/PanelNote";
@@ -20,7 +21,7 @@ import { gridCsv, useCsvExport, type CsvTable } from "./tableExport";
 import { errText } from "../net/errText";
 
 const signColor = (v: number | null | undefined): CellColor => (v == null || v === 0 ? "fg" : v > 0 ? "up" : "down");
-const label = (r: BtRunCard) => r.rule ?? (r.strategy ? `STRATEGY ${r.strategy}` : "PYTHON STRATEGY");
+const label = (r: BtRunCard) => runSource(r);
 
 interface Row extends BtRunCard {
   marked: string;

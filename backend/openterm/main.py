@@ -253,6 +253,11 @@ async def lifespan(app: FastAPI):
 
     sched.add_job(smart_alerts.check_all, "interval", minutes=smart_alerts.CHECK_EVERY_MIN, args=[app], id="smart_alerts",
                   max_instances=1, coalesce=True)
+    # Phase 25 part 2: server-side script alerts, the same pace and the same complete-daily-bar rule.
+    from . import script_alerts
+
+    sched.add_job(script_alerts.check_all, "interval", minutes=script_alerts.CHECK_EVERY_MIN, args=[app],
+                  id="script_alerts", max_instances=1, coalesce=True)
     # Phase 28: the chain recorder snapshots its watchlist once per weekday after the US close; never in fixture mode.
     if not settings.openterm_fixtures:
         scheduler.schedule_chain_recorder(sched, app)
