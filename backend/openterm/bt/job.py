@@ -154,6 +154,41 @@ def stops_config(params: dict, payload: dict) -> dict | None:
             "intraday": intraday_days(payload.get("intraday")) if st.get("intrabar") else None}
 
 
+def _frame_cols(f) -> dict:
+    """A bar frame -> the script engine's columns. `t` is the frame's (exchange-local) day as epoch seconds, the same for the
+    traded symbol and every requested series, so `request(...)` lines bars up by day."""
+    import pandas as pd
+
+    t = ((f.index - pd.Timestamp(0)) // pd.Timedelta(seconds=1)).tolist()  # unit-safe (the index may not be in ns)
+    return {"o": f["open"].tolist(), "h": f["high"].tolist(), "l": f["low"].tolist(), "c": f["close"].tolist(),
+            "v": f["volume"].tolist(), "t": t}
+
+
+def script_signals(script: dict, data_map: dict, request_bars: dict | None, adjusted: bool) -> dict:
+    """Phase 25 part 2: {symbol: target position Series} from a strategy script, run on the SAME (adjusted or raw) bars the
+    engine fills on. The script's position for bar i (+1 / -1 / 0, set while bar i runs) acts at bar i+1's open, exactly
+    like a rule's signal. A run error stops the whole run with the script's own error text: never a partial signal."""
+    import pandas as pd
+
+    from ..script.jobs import ScriptJobError, run_on_cols
+    from . import frames
+
+    requests = {}
+    for key, b in (request_bars or {}).items():  # requested series get the same price treatment as the traded bars
+        f = frames.from_bars(b)
+        has_adj = "adj_close" in f.columns and f["adj_close"].notna().any()
+        requests[key] = _frame_cols(frames.adjusted(f) if adjusted and has_adj else f)
+    out = {}
+    for sym, f in data_map.items():
+        try:
+            result = run_on_cols(script, _frame_cols(f), requests)
+        except ScriptJobError as e:
+            raise ValueError(f"{sym}: {e}") from None
+        pos = [0.0 if p is None else float(p) for p in result["strategy"]["position"]]
+        out[sym] = pd.Series(pos, index=f.index, dtype=float)
+    return out
+
+
 def signals_for(rule: str | None, code: str | None, data_map: dict, short: bool) -> dict:
     """{symbol: signal Series} from a rule or from Python strategy code (run in the sandbox). Raises with a readable
     message when the strategy returns nothing usable."""
@@ -161,6 +196,8 @@ def signals_for(rule: str | None, code: str | None, data_map: dict, short: bool)
 
     from . import rules, sandbox
 
+    if not rule and not code:  # a script run (Phase 25 part 2) has neither: only bt.run knows how to run its script
+        raise ValueError("THIS RUN USES A SCRIPT: RUN IT AGAIN WITH BT ... SCRIPT=NAME (FORWARD TESTS AND OPT TAKE RULES OR CODE)")
     if rule:
         return rules.signals(rules.parse(rule), data_map, short=short)
     engine_obj = sandbox.load(code)
@@ -185,7 +222,10 @@ def run(params: dict, progress: Callable[[float, str], None]) -> dict:
 
     progress(0.15, "SIGNALS")
     with limits.memory_cap(int(params.get("memory_limit_mb", 1024))):
-        signal_map = signals_for(params.get("rule"), params.get("code"), data_map, bool(params.get("short")))
+        if params.get("script"):
+            signal_map = script_signals(params["script"], data_map, payload.get("requests"), adjusted)
+        else:
+            signal_map = signals_for(params.get("rule"), params.get("code"), data_map, bool(params.get("short")))
 
         progress(0.35, "SIMULATING")
         bench_ret, bench_meta = None, None

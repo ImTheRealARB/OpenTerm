@@ -384,6 +384,74 @@ class Table:
         return {"position": self.position, "columns": self.columns, "rows": self.rows, "cells": cells}
 
 
+class Polyline:
+    """Phase 25 part 2: a path through points. The points are a COPY of the script's lists, taken when it was made."""
+
+    kind = "polyline"
+
+    def __init__(self, points, closed, color, fill_color, width):
+        self.points, self.closed, self.color, self.fill_color, self.width = points, closed, color, fill_color, width
+        self.alive = False
+        self.owner: DrawList | None = None
+
+    def out(self) -> dict:
+        return {"points": [[x, y] for x, y in self.points], "closed": self.closed, "color": self.color,
+                "fill_color": self.fill_color, "width": self.width}
+
+
+def _point(v) -> float:
+    """One polyline coordinate: a number (a bool counts as 1 / 0, like everywhere else). na is allowed: the point is skipped."""
+    c = v.__class__
+    if c is float:
+        return v
+    if c is bool or c is int:
+        return float(v)
+    return fail("POLYLINE POINTS MUST BE NUMBERS")
+
+
+# Ranges of the strategy header's numbers: the same as the BT command's STOP= / TARGET= / FEES= / SLIP= (api._bt_params).
+STRATEGY_RANGES = {"stop_pct": (0.1, 99.0), "target_pct": (0.1, 1000.0), "fees_bps": (0.0, 1000.0), "slip_bps": (0.0, 1000.0)}
+
+
+class Strat:
+    """Phase 25 part 2: what a strategy script decided, bar by bar.
+
+    The script never fills orders: it only sets a TARGET position (+1 long, -1 short, 0 flat). The BT engine fills that
+    target at the next bar's open, with its own fees, slippage and stops. The target is kept PER BAR (`pos`, `ids`) instead
+    of as one running value, so the start of a bar is always "what the previous bar ended with". The TS engine re-runs its
+    newest bar on every live tick, and this layout means it needs no snapshot for strategies. Both engines use it.
+    """
+
+    def __init__(self, n: int):
+        self.pos: list = [NA] * n  # target position at the END of each bar (na = the bar did not run)
+        self.ids: list = [None] * n  # the entry id behind the position held at the end of each bar
+        self.cur = 0.0  # the target while the current bar runs
+        self.cur_id: str | None = None
+        self.start = 0.0  # the position at the START of the current bar (what `strategy.position_size` reads)
+        self.events: list[dict] = []
+        self.cap = LIMITS["strategyEvents"]
+
+    def begin(self, i: int) -> None:
+        """Before bar i runs: carry over what bar i-1 ended with (flat on the first bar)."""
+        prev = self.pos[i - 1] if i > 0 else NA
+        if prev == prev:  # not na
+            self.cur, self.cur_id = prev, self.ids[i - 1]
+        else:
+            self.cur, self.cur_id = 0.0, None
+        self.start = self.cur
+
+    def end(self, i: int) -> None:
+        self.pos[i], self.ids[i] = self.cur, self.cur_id
+
+    def event(self, bar: int, action: str, id_: str, direction: str) -> None:
+        self.events.append({"bar": bar, "action": action, "id": id_, "direction": direction})
+        if len(self.events) > self.cap:
+            del self.events[0]  # keep the newest `strategyEvents`, like alerts
+
+    def result(self) -> dict:
+        return {"position": [_clean(x) for x in self.pos], "events": [dict(e) for e in self.events]}
+
+
 def _drawing(v, cls, what: str):
     """Check that `v` is a drawing of the right kind. na is allowed (and means "do nothing")."""
     if v.__class__ is cls:
@@ -433,9 +501,15 @@ class Builder:
         self.lines = DrawList(self.max_labels)
         self.boxes = DrawList(self.max_labels)
         self.tables = DrawList(self.max_labels)
+        self.polylines = DrawList(self.max_labels)
+        # Phase 25 part 2: both set by `strategy(...)`. `strategy_cfg` = the header's BT defaults (None = not given).
+        self.strat: Strat | None = None
+        self.strategy_cfg: dict | None = None
         self._install_drawing_ops()
+        self._install_strategy_ops()
         self.special: dict[str, Callable] = {
             "indicator": self.c_indicator,
+            "strategy": self.c_strategy,
             "request": self.c_request,
             "plot": self.c_plot,
             "hline": self.c_hline,
@@ -713,6 +787,11 @@ class Builder:
             return lambda: ds.i == 0
         if b.name == "barstate.islast":
             return lambda: ds.i == ds.n - 1
+        if b.name == "strategy.position_size":
+            # The checker allows strategy.* only after a strategy(...) first line, which already made `self.strat`
+            # (the header is compiled first).
+            strat = self.strat
+            return lambda: strat.start
         val = B.VALUE_CONSTANTS[b.name]
         return lambda: val
 
@@ -937,8 +1016,25 @@ class Builder:
                 self.cerr("MAX_LABELS MUST BE 0 OR MORE", b[2])
             cap = int(min(m, LIMITS["drawingsPerKind"]))
             self.max_labels = cap
-            for dl in (self.labels, self.lines, self.boxes, self.tables):
+            for dl in (self.labels, self.lines, self.boxes, self.tables, self.polylines):
                 dl.cap = cap
+        return lambda: None
+
+    def c_strategy(self, n: A.Call, env: Env) -> Callable:
+        """`strategy(title, overlay=true, stop_pct, target_pct, fees_bps, slip_bps)`: the header of a strategy script.
+        The checker already proved every argument constant; here we read them and range-check the four BT defaults."""
+        b = n.bound
+        self.title = str(const_eval(b[0]))
+        self.overlay = bool(const_eval(b[1])) if b[1] is not None else True
+        cfg: dict = {}
+        for i, key in enumerate(("stop_pct", "target_pct", "fees_bps", "slip_bps"), start=2):
+            v = num(const_eval(b[i])) if b[i] is not None else NA
+            lo, hi = STRATEGY_RANGES[key]
+            if v == v and not lo <= v <= hi:
+                self.cerr(f"{key.upper()} MUST BE {lo:g}-{hi:g}", b[i])
+            cfg[key] = None if v != v else v
+        self.strategy_cfg = cfg
+        self.strat = Strat(self.n)
         return lambda: None
 
     def c_input(self, n: A.Call, env: Env) -> Callable:
@@ -1247,6 +1343,22 @@ class Builder:
                 d.x2, d.y2 = num(x), num(y)
             return NA
 
+        def polyline_new(xs, ys, closed=False, color=NA, fill_color=NA, width=1.0):
+            if xs.__class__ is not Arr or ys.__class__ is not Arr:
+                fail("POLYLINE NEEDS TWO ARRAYS (X AND Y)")
+            if len(xs) != len(ys):
+                fail("POLYLINE NEEDS X AND Y LISTS OF THE SAME LENGTH")
+            if len(xs) > LIMITS["polylinePoints"]:
+                fail(f"TOO MANY POLYLINE POINTS (MAX {LIMITS['polylinePoints']})")
+            pts = []
+            for x, y in zip(xs, ys, strict=True):  # a copy: later pushes to xs / ys do not move the polyline
+                px, py = _point(x), _point(y)
+                if px == px and py == py:  # a point with an na coordinate is skipped
+                    pts.append((px, py))
+            h = Polyline(pts, truthy(closed), _colour(color), _colour(fill_color), num(width))
+            self.polylines.add(h)
+            return h
+
         def table_cell(t, column, row, txt="", color=NA, bgcolor=NA):
             d = _drawing(t, Table, "TABLE")
             if d is None:
@@ -1271,9 +1383,45 @@ class Builder:
                 "line.set_xy2": line_set_xy2,
                 "box.new": box_new,
                 "box.delete": deleter(Box, "BOX"),
+                "polyline.new": polyline_new,
+                "polyline.delete": deleter(Polyline, "POLYLINE"),
                 "table.cell": table_cell,
             }
         )
+
+
+    def _install_strategy_ops(self) -> None:
+        """strategy.entry / close / close_all: they change the TARGET position of the bar being run (see `Strat`).
+        Each one records an event only when the target really changes, so the event list reads like an order log."""
+        fns = self.fns
+        ds = self.main_ds
+
+        def entry(id_, direction):
+            st = self.strat
+            if direction not in ("long", "short"):
+                fail("DIRECTION MUST BE STRATEGY.LONG OR STRATEGY.SHORT")
+            want = 1.0 if direction == "long" else -1.0
+            if st.cur == want:
+                return NA  # already held in that direction: no pyramiding in v1
+            st.cur, st.cur_id = want, text(id_)  # the other direction is a reversal: one event, the BT engine flips
+            st.event(ds.i, "entry", st.cur_id, direction)
+            return NA
+
+        def close(id_):
+            st = self.strat
+            if st.cur != 0.0 and st.cur_id == text(id_):  # only the entry that opened the position can close it
+                st.event(ds.i, "close", st.cur_id, "long" if st.cur > 0 else "short")
+                st.cur, st.cur_id = 0.0, None
+            return NA
+
+        def close_all():
+            st = self.strat
+            if st.cur != 0.0:
+                st.event(ds.i, "close", st.cur_id or "", "long" if st.cur > 0 else "short")
+                st.cur, st.cur_id = 0.0, None
+            return NA
+
+        fns.update({"strategy.entry": entry, "strategy.close": close, "strategy.close_all": close_all})
 
 
 class SourceName:
@@ -1375,6 +1523,7 @@ def execute(stmts: list, cols: dict, overrides: dict | None, requests: dict | No
         raise ScriptCompileError([err("EXPRESSION IS TOO DEEP", 1, 1)]) from None
     rt = b.rt
     done = 0
+    strat = b.strat  # None unless the script starts with strategy(...)
     try:
         prepare_requests(b, cols, requests, chart_timeframe)
         reset, hist = b.reset_vars, b.hist_vars
@@ -1383,6 +1532,8 @@ def execute(stmts: list, cols: dict, overrides: dict | None, requests: dict | No
             for v in reset:
                 v.cur = NA
             rt.cap = min(RUN_STEP_CAP, rt.steps + BAR_STEP_CAP)
+            if strat is not None:
+                strat.begin(i)
             try:
                 main()
             except ScriptRuntimeError as e:
@@ -1396,6 +1547,8 @@ def execute(stmts: list, cols: dict, overrides: dict | None, requests: dict | No
                 break
             for v in hist:
                 v.hist.append(v.cur)
+            if strat is not None:
+                strat.end(i)
             done = i + 1
     except ScriptRuntimeError as e:  # a request failed before the first bar
         error = {"msg": e.msg, "line": e.line or 0, "col": e.col or 0, "bar": 0}
@@ -1407,11 +1560,14 @@ def execute(stmts: list, cols: dict, overrides: dict | None, requests: dict | No
             "lines": [h.out() for h in b.lines.live()],
             "boxes": [h.out() for h in b.boxes.live()],
             "tables": [h.out() for h in b.tables.live()],
+            "polylines": [h.out() for h in b.polylines.live()],
         },
         "alerts": list(b.alerts),
         "conditions": [dict(c) for c in b.conds],
         "stats": {"steps": rt.steps, "ms": (_time.perf_counter() - started) * 1000.0, "bars": done},
     }
+    if strat is not None:
+        result["strategy"] = strat.result()
     if error is not None:
         result["error"] = error
     return result
@@ -1429,6 +1585,9 @@ def _undo_bar(b: Builder, i: int) -> None:
             c["values"][i] = 0
     while b.alerts and b.alerts[-1]["bar"] == i:
         b.alerts.pop()
+    if b.strat is not None:
+        while b.strat.events and b.strat.events[-1]["bar"] == i:
+            b.strat.events.pop()
 
 
 def validate(stmts: list) -> Builder:

@@ -104,7 +104,8 @@ ALRT AAPL > 250                price alert (ALRT MSFT -5% = percent move)
 ALRT                           list; ALRT DEL id, ALRT REARM id, ALRT CLEAR (triggered ones)
 ALRT AAPL > 250 VIA TG,EMAIL   send this alert only to Telegram and email (TG = Telegram; also EMAIL, WEBHOOK; ALRT NEWS RECALL VIA WEBHOOK works too). No VIA = every channel switched on in DELIVERY. A chosen channel that is switched off is logged as skipped: CHANNEL OFF
 ALRT alerts are checked by the OpenTerm server, so they fire with the browser closed (only while OpenTerm runs); the panel shows the engine state and why an alert was skipped (stale, synthetic or fixture data)
-ALRT AAPL SCRIPT=RSI_BANDS COND="RSI down"   script alert: fires when the script's alertcondition titled "RSI down" turns true on the newest daily bar (no COND = fire on the script's own alert(...) calls); listed as SC<id>, delete with ALRT DEL SC<id>. Script alerts RUN WHILE OPENTERM IS OPEN in the browser (server-side script alerts come later)
+ALRT AAPL SCRIPT=RSI_BANDS COND="RSI down"   script alert: fires when the script's alertcondition titled "RSI down" turns true on the newest daily bar (no COND = fire on the script's own alert(...) calls); listed as SC<id>, delete with ALRT DEL SC<id>. The SERVER checks it every 15 minutes on complete daily bars, also with OpenTerm closed, and sends through DLVR (it never fires for the bar that was newest when you made it, and fires once per bar)
+ALRT AAPL SCRIPT=RSI_BANDS ON=BROWSER      the same alert run in THIS TAB on live ticks while OpenTerm is open (a script that uses lib.* always runs here). ALRT's DELIVERY column says SERVER or THIS TAB
 ```
 Clean up: `PORT DEL MAIN`, `WL DEL TECH`, `ALRT DEL <id>`, `LAYOUT DEL <name>`.
 
@@ -120,6 +121,7 @@ BT RUNS                                   stored runs (last 200): Enter opens, C
 BT OPEN <runid>   BT EXPORT <runid> PINE  open a run; export Pine Script (rule runs) or TRADES / EQUITY / METRICS as CSV (P, E in a run)
 BT EXPORT <runid> MQL5|PDF|XLSX           MetaTrader 5 Expert Advisor (rule runs only, Q), PDF report (D) or Excel workbook (B) of a stored run
 BT SAVE golden SMA20>SMA50                save a rule;  BT AAPL @golden 1D 5Y  runs it;  BT DEL golden removes it
+BT AAPL SCRIPT=CROSS(20,50) 1D 10Y        a saved strategy script (it starts with strategy(...)): its entries fill at the next bar's open in the same engine, with the same fees, slippage, stops and labels as a rule. The header's stop_pct / target_pct / fees_bps / slip_bps are defaults; STOP= TARGET= FEES= SLIP= win. No SHORT (the script shorts with strategy.short)
 BT EDIT mysma                             Python strategy editor (SignalEngine): a new name first offers templates (SMA cross, RSI mean reversion, breakout); T after Esc reopens them; sandbox errors show under the line; Ctrl+S save, Ctrl+Enter save and run; BT EDIT lists them
 IMPORT MYBARS                             paste daily bars (date,open,high,low,close[,volume]); then GP MYBARS or BT MYBARS CLOSE>SMA20
 IMPORT                                    list imported symbols (D twice removes; IMPORT DEL MYBARS)

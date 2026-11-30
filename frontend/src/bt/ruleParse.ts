@@ -6,6 +6,13 @@
  *   rule := and_expr ("OR" and_expr)* ; and_expr := cmp ("AND" cmp)* ; cmp := term op term
  *   term := CLOSE | OPEN | HIGH | LOW | VOLUME | SMA<n> | EMA<n> | RSI<n> | ATR<n> | HIGH<n> | LOW<n> | RET<n> | number
  */
+import { parseScriptToken, serializeScripts, type ScriptRef } from "../script/scriptToken";
+
+/** What a stored run was made from, as the user would type it: the rule, `STRATEGY name`, `SCRIPT=NAME(14,70)` or code. */
+export function runSource(r: { rule: string | null; strategy: string | null; script?: string | null; script_args?: string[] | null }): string {
+  if (r.script) return serializeScripts([{ name: r.script, inputs: r.script_args ?? [] }]);
+  return r.rule ?? (r.strategy ? `STRATEGY ${r.strategy}` : "PYTHON STRATEGY");
+}
 
 export const MAX_PERIOD = 1000;
 const FIELDS = new Set(["CLOSE", "OPEN", "HIGH", "LOW", "VOLUME"]);
@@ -136,6 +143,9 @@ export interface BtRun {
   style?: string;
   /** Name of a saved strategy (`@name` in the rule position); `rule` then holds `@name`. */
   strategy?: string;
+  /** Phase 25 part 2: a saved strategy SCRIPT (`SCRIPT=NAME(14,70)` in the rule position); `rule` then holds that token.
+   * `inputs` are the raw positional input texts (the server types them with the script's own input definitions). */
+  script?: ScriptRef;
   /** Validate the finished run: Monte Carlo (MC) or walk-forward (WF). */
   val?: "MC" | "WF";
   /** Phase 26: exits at a percentage from the entry price; FILL=INTRABAR settles a bar that reached both from 60-minute bars. */
@@ -239,6 +249,13 @@ export function parseBtArgs(args: string[]): BtArgs {
       return out;
     }
     if (out.open !== undefined || out.close !== undefined || out.style !== undefined) throw new RuleError("OPEN= CLOSE= STYLE= NEED MKT=options");
+    if (/^SCRIPT=/i.test(out.rule)) {
+      const refs = parseScriptToken(out.rule);
+      if (!refs || refs.length !== 1) return { ok: false, error: "BT TAKES ONE SCRIPT: SCRIPT=NAME OR SCRIPT=NAME(14,70)" };
+      if (out.short) return { ok: false, error: "SHORT DOES NOT APPLY TO A SCRIPT: IT SHORTS WITH strategy.entry(id, strategy.short)" };
+      out.script = refs[0];
+      return out;
+    }
     const named = STRATEGY_RE.exec(out.rule);
     if (named) {
       out.strategy = named[1].toLowerCase();

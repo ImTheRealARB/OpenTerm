@@ -52,6 +52,18 @@ export class BoxH {
     public bgcolor: string | null,
   ) {}
 }
+/** Phase 25 part 2: a path through points ([x = bar_index, y = price] pairs, copied from the script's lists when made).
+ * The points never change after that, so a snapshot copy may share the array. */
+export class PolylineH {
+  dead = false;
+  constructor(
+    public points: [number, number][],
+    public closed: boolean,
+    public color: string | null,
+    public fill_color: string | null,
+    public width: number,
+  ) {}
+}
 export interface TableCell {
   column: number;
   row: number;
@@ -96,6 +108,7 @@ export function typeName(v: unknown): string {
   if (v instanceof LineH) return "LINE";
   if (v instanceof BoxH) return "BOX";
   if (v instanceof TableH) return "TABLE";
+  if (v instanceof PolylineH) return "POLYLINE";
   if (v instanceof PlotH) return "PLOT";
   return "NOTHING";
 }
@@ -165,7 +178,7 @@ export function cloneValue(v: unknown, seen: Map<object, object>): unknown {
     for (const [k, cell] of v.cells) c.cells.set(k, { ...cell });
     return c;
   }
-  if (v instanceof LabelH || v instanceof LineH || v instanceof BoxH || v instanceof PlotH) {
+  if (v instanceof LabelH || v instanceof LineH || v instanceof BoxH || v instanceof PolylineH || v instanceof PlotH) {
     const c = Object.assign(Object.create(Object.getPrototypeOf(v)), v) as object;
     seen.set(v, c);
     return c;

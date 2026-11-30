@@ -27,8 +27,10 @@ function send(msg: unknown): void {
 }
 
 /** Callbacks run when the backend pushes an "A" frame: its alert engine fired an alert (Phase 20), so lists should refresh. */
-const alertFrameListeners = new Set<(kind: "price" | "news", id: number) => void>();
-export function onAlertFrame(cb: (kind: "price" | "news", id: number) => void): void {
+/** The kinds the server's alert engines fire: price and news (Phase 20), smart (Phase 27), script (Phase 25 part 2). */
+export type AlertFrameKind = "price" | "news" | "smart" | "script";
+const alertFrameListeners = new Set<(kind: AlertFrameKind, id: number) => void>();
+export function onAlertFrame(cb: (kind: AlertFrameKind, id: number) => void): void {
   alertFrameListeners.add(cb);
 }
 
@@ -129,7 +131,7 @@ export function connect(): void {
       if (msg[0] === "T") {
         ingest(msg[1] as Parameters<typeof ingest>[0], recv);
       } else if (msg[0] === "A") {
-        for (const cb of alertFrameListeners) cb(msg[1] as "price" | "news", msg[2] as number); // Phase 20: the server fired an alert; this tab only shows the new state
+        for (const cb of alertFrameListeners) cb(msg[1] as AlertFrameKind, msg[2] as number); // Phase 20: the server fired an alert; this tab only shows the new state
       } else if (msg[0] === "J") {
         ingestJobFrame(msg); // Phase 11 job progress
       } else if (msg[0] === "pong") {

@@ -259,6 +259,20 @@ Keys in a chart:
 
 `SCRIPT` opens the list of your scripts and 20 starter examples. Press Enter on an example to open a copy, give it your own name and save it with Ctrl+S. Press Ctrl+Enter to save the script and show it on a chart. The editor marks mistakes on the line where they are and suggests built-in names as you type. Press N for a new script, I to import text written in common chart-script syntax, and E to save the script as a `.ots` file. To show a saved script on any chart, type `AAPL GP SCRIPT=<NAME>`. Press Shift+I on the chart to change the script's inputs. A mistake in the script shows on the chart as `SCRIPT <NAME>:` with the line and column.
 
+A script can also trade. Start it with `strategy("Name")` instead of `indicator(...)`. Call `strategy.entry("L", strategy.long)` to go long, `strategy.entry("S", strategy.short)` to go short and `strategy.close("L")` or `strategy.close_all()` to go flat. Then type `BT AAPL SCRIPT=<NAME> 1D 10Y` to backtest it. Orders fill at the next bar's open with the same fees, slippage and labels as any other backtest. You can put defaults in the first line, for example `strategy("Cross", stop_pct=8, fees_bps=5)`. `STOP=` and `FEES=` on the BT command win over them.
+
+```
+strategy("Cross", stop_pct=8)
+fast = ta.sma(close, input.int(20, "Fast"))
+slow = ta.sma(close, input.int(50, "Slow"))
+if fast > slow
+    strategy.entry("L", strategy.long)
+else
+    strategy.close_all()
+```
+
+To find the stocks where a script's condition is true today, type `SCAN SPX SCRIPT=<NAME> COND="<title>"`. Without `COND=` a stock matches when the script calls `alert(...)` on the newest daily bar.
+
 ### Watch the markets
 
 | Type | You get |
@@ -343,7 +357,8 @@ in rupees.
 | `ALRT MSFT -5%` | Alerts you when Microsoft falls 5% from the previous close |
 | `ALRT` | Lists your alerts |
 | `ALRT DEL 3` | Deletes alert number 3 |
-| `ALRT AAPL SCRIPT=RSI_BANDS COND="RSI down"` | Alerts you when the condition "RSI down" in your script RSI_BANDS turns true. It runs only while OpenTerm is open in the browser. |
+| `ALRT AAPL SCRIPT=RSI_BANDS COND="RSI down"` | Alerts you when the condition "RSI down" in your script RSI_BANDS turns true on a daily close. The server checks it every 15 minutes, also when OpenTerm is closed, and sends it through your DLVR channels. |
+| `ALRT AAPL SCRIPT=RSI_BANDS ON=BROWSER` | Runs the same alert in this browser tab on live prices. It works only while OpenTerm is open. |
 
 The OpenTerm server checks alerts, so they work while the browser is closed. They do not work while OpenTerm is
 stopped. `DLVR` sends alerts to Telegram, email or a webhook.

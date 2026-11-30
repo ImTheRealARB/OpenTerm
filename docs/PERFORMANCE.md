@@ -950,3 +950,12 @@ strips key env vars from the spawned servers): **39/39 PASS**. Hot-path changes 
 5 (exchange-tz day bucketing in quant jobs) and 6 (router half-open check, shielded quote batch). BT 10-year daily rule run
 255.3 ms (budget 300; the audit's 348 ms reading was not reproduced), tick to pixel 41.6 ms (50), cached quote / history /
 screener 0.6 / 0.9 / 0.7 ms server-side (20).
+
+## Phase 25 part 2 (2026-11-30, Windows 11, 20 threads, branch `claude/phase25-part2-d50a32`, uncommitted)
+Three runs of the same tree, the first right after the full gate (pytest + vitest + e2e) on a machine shared with another session's
+gate: 38/41, then 36/41, then rested **39/41**. Misses in run 1: tick to pixel 60.6 ms (50), layout load 113.7 ms (100), 50k-bar pan
+33.3 ms (20). Run 2 added BT 10-year 371.1 ms (300) and IMAP 5,000 tiles 19.7 ms (16). Rested run 3 missed only the 50k-bar pan
+(33.3 ms) and BT 10-year (340.1 ms). Neither path changed: the chart change (`chart/scriptDraw.ts`) loads only for `SCRIPT=` charts,
+and the rule path in `bt/job.py` gained one `if`; BT 10-year passed in run 1 with the same code. The base commit was NOT benched in
+the same sitting, so treat these as likely machine noise, not proven. Script lines: 40 lines over 10,000 bars 16.9 ms (30), 5 studies
+one live tick 0.2 ms (4).

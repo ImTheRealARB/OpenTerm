@@ -5,10 +5,10 @@
  * Why one object: the compiled closures capture the Ctx once, so a variable read is `ctx.slots[3]` and a bar read is
  * `ctx.c[ctx.bar]`. Nothing is looked up by name while the script runs.
  */
-import type { BuiltinCtx } from "./builtins";
+import type { BuiltinCtx, StratRec } from "./builtins";
 import type { TaEnv } from "./ta";
 import { LIMITS } from "./names";
-import type { BoxH, LabelH, LineH, TableH } from "./values";
+import type { BoxH, LabelH, LineH, PolylineH, TableH } from "./values";
 
 export interface Alert {
   bar: number;
@@ -102,6 +102,9 @@ export class Ctx implements BuiltinCtx, TaEnv {
   lines: LineH[] = [];
   boxes: BoxH[] = [];
   tables: TableH[] = [];
+  polylines: PolylineH[] = [];
+  /** Phase 25 part 2: made by the compiler when the script starts with `strategy(...)`. */
+  strat: StratRec | null = null;
   alerts: Alert[] = [];
 
   outputs: OutRec[] = [];
@@ -139,6 +142,7 @@ export class Ctx implements BuiltinCtx, TaEnv {
       b.set(c.values);
       c.values = b;
     }
+    this.strat?.grow(cap);
     this.cap = cap;
   }
 

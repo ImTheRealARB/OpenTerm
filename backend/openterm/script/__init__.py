@@ -58,5 +58,8 @@ def compile_script(src: str) -> Program:
         "requests": requests,
         "conditions": [{"title": c["title"], "message": c["message"]} for c in built.conds],
         "usesLib": False,
+        # Phase 25 part 2: None for an indicator; for a strategy its header's BT defaults
+        # {"stop_pct", "target_pct", "fees_bps", "slip_bps"} (each None when the header leaves it out).
+        "strategy": built.strategy_cfg,
     }
     return Program(stmts, meta)

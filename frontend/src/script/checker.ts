@@ -41,7 +41,25 @@ export interface ProgramMeta {
   requests: { symbol: string; timeframe: string }[];
   conditions: { title: string; message: string }[];
   usesLib: boolean;
+  /** Phase 25 part 2: null for an indicator. For a `strategy(...)` script, its header's BT defaults (null = not given). */
+  strategy: StrategyMeta | null;
 }
+
+/** The numbers of a `strategy(...)` header. BT uses them when its command gives no STOP= / TARGET= / FEES= / SLIP=. */
+export interface StrategyMeta {
+  stop_pct: number | null;
+  target_pct: number | null;
+  fees_bps: number | null;
+  slip_bps: number | null;
+}
+
+/** Allowed ranges of the strategy header's numbers: the same as the BT command's options (backend `api._bt_params`). */
+const STRATEGY_RANGES: Record<keyof StrategyMeta, [number, number]> = {
+  stop_pct: [0.1, 99],
+  target_pct: [0.1, 1000],
+  fees_bps: [0, 1000],
+  slip_bps: [0, 1000],
+};
 
 export interface Checked {
   errors: ScriptError[];
@@ -110,6 +128,7 @@ for (const b of BUILTINS) {
 /** Which arguments must be constants (decided when the script is compiled, not per bar). */
 const CONST_PARAMS: Record<string, string[] | "all"> = {
   indicator: "all",
+  strategy: "all",
   hline: "all",
   plot: ["title", "linewidth", "style"],
   plotshape: ["title", "style", "location", "text"],
@@ -145,7 +164,7 @@ export function check(ast: Ast): Checked {
 
 class Checker {
   errors: ScriptError[] = [];
-  meta: ProgramMeta = { title: "", overlay: false, maxLabels: 500, inputs: [], requests: [], conditions: [], usesLib: false };
+  meta: ProgramMeta = { title: "", overlay: false, maxLabels: 500, inputs: [], requests: [], conditions: [], usesLib: false, strategy: null };
   inputDefs = new Map<Expr, InputDef>();
   private funcs = new Map<string, FuncInfo>();
   private scope = new Scope(null);
@@ -242,8 +261,9 @@ class Checker {
       }
       case "expr": {
         const e = s.e;
-        if (e.t === "call" && e.callee.t === "id" && e.callee.name === "indicator" && !first) {
-          this.err("INDICATOR MUST BE THE FIRST STATEMENT", e.pos);
+        // The header is indicator(...) OR strategy(...), once, as the first statement (wording shared with the Python port).
+        if (e.t === "call" && e.callee.t === "id" && (e.callee.name === "indicator" || e.callee.name === "strategy") && !first) {
+          this.err(`${up(e.callee.name)} MUST BE THE FIRST STATEMENT`, e.pos);
           return;
         }
         this.expr(e, { statement: true });
@@ -429,7 +449,10 @@ class Checker {
     if (path && !this.scope.lookup(path[0])) {
       const name = path.join(".");
       const b = BY_NAME.get(name);
-      if (b && b.kind === "var") return retTy(b.ret);
+      if (b && b.kind === "var") {
+        this.needStrategy(name, e.pos);
+        return retTy(b.ret);
+      }
       if (b) {
         this.err(`${up(name)} IS A FUNCTION: CALL IT WITH ()`, e.pos);
         return "any";
@@ -453,10 +476,6 @@ class Checker {
     // 1. plain name: user function or built-in function
     if (callee.t === "id") {
       const name = callee.name;
-      if (name === "strategy") {
-        this.err("STRATEGIES COME IN PART 2 (NOT BUILT YET)", e.pos);
-        return "void";
-      }
       const f = this.funcs.get(name);
       if (f && !this.scope.lookup(name)) return this.userCall(f, e);
       if (this.fn && this.fn.name === name) {
@@ -546,11 +565,13 @@ class Checker {
       return retTy(b.ret);
     }
     if (b.topLevel && !this.topLevel) this.err(`${display} CAN ONLY BE USED AT THE TOP LEVEL`, e.pos);
-    if (name === "indicator") {
-      if (ok) this.indicatorMeta(m.slots, e);
-      else this.err(m.msg, m.arg?.pos ?? e.pos);
+    if (name === "indicator" || name === "strategy") {
+      if (!ok) this.err(m.msg, m.arg?.pos ?? e.pos);
+      else if (name === "indicator") this.indicatorMeta(m.slots, e);
+      else this.strategyMeta(m.slots, e);
       return "void";
     }
+    this.needStrategy(name, e.pos);
     if (b.stateful) {
       if (this.inRequest) {
         // inside request(...): evaluated on the other series, not per chart bar: fine
@@ -637,6 +658,40 @@ class Checker {
     if (ov && (ov.t === "bool" || ov.t === "num")) this.meta.overlay = ov.t === "bool" ? ov.v : ov.v !== 0;
     const ml = slots[2];
     if (ml && ml.t === "num") this.meta.maxLabels = Math.min(LIMITS.drawingsPerKind, Math.max(1, Math.floor(ml.v)));
+  }
+
+  /**
+   * `strategy(title, overlay=true, stop_pct, target_pct, fees_bps, slip_bps)` (Phase 25 part 2). Every argument must be a
+   * constant (CONST_PARAMS); the four numbers are range-checked like the BT command's options. A strategy draws on the price
+   * chart unless it says `overlay=false`.
+   */
+  private strategyMeta(slots: (Expr | undefined)[], e: Extract<Expr, { t: "call" }>): void {
+    // The header returns before builtinCall's CONST_PARAMS loop, so the "must be a constant" rule is checked here.
+    const pnames = (BY_NAME.get("strategy")?.params ?? []).map((p) => p.name);
+    slots.forEach((x, k) => {
+      if (x && this.literalValue(x) === undefined) this.err(`${up(pnames[k] ?? "ARGUMENT")} OF STRATEGY MUST BE A CONSTANT`, x.pos);
+    });
+    const title = slots[0];
+    if (title && title.t === "str") this.meta.title = title.v;
+    else this.err("STRATEGY TITLE MUST BE TEXT", e.pos);
+    const ov = slots[1];
+    this.meta.overlay = ov && (ov.t === "bool" || ov.t === "num") ? (ov.t === "bool" ? ov.v : ov.v !== 0) : true;
+    const cfg: StrategyMeta = { stop_pct: null, target_pct: null, fees_bps: null, slip_bps: null };
+    (["stop_pct", "target_pct", "fees_bps", "slip_bps"] as const).forEach((key, k) => {
+      const x = slots[2 + k];
+      if (!x) return;
+      const v = this.literalValue(x);
+      if (typeof v !== "number" || v !== v) return; // na (or a non-constant, already reported) = not given
+      const [lo, hi] = STRATEGY_RANGES[key];
+      if (v < lo || v > hi) this.err(`${up(key)} MUST BE ${lo}-${hi}`, x.pos);
+      else cfg[key] = v;
+    });
+    this.meta.strategy = cfg;
+  }
+
+  /** strategy.entry / close / position_size ... only mean something after a `strategy(...)` first line. */
+  private needStrategy(name: string, pos: Pos): void {
+    if (name.startsWith("strategy.") && this.meta.strategy === null) this.err(`${up(name)} NEEDS A STRATEGY(...) FIRST LINE`, pos);
   }
 
   // ---------------------------------------------------------------- inputs

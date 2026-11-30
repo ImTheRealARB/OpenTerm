@@ -9,6 +9,8 @@ import type { ScriptAlert } from "../net/scriptsApi";
 
 /** The words every script-alert surface carries: the alert is not checked while OpenTerm is closed. */
 export const RUNS_WHILE_OPEN = "RUNS WHILE OPENTERM IS OPEN";
+/** A `server` script alert (Phase 25 part 2): checked by the backend, so it keeps working with every tab closed. */
+export const RUNS_ON_SERVER = "CHECKED BY THE SERVER ON COMPLETE DAILY BARS, ALSO WITH OPENTERM CLOSED";
 
 /** The stored alerts (null = not loaded yet). Written by `liveAlertSync.refreshScriptAlerts`. */
 export const scriptAlerts = createStore<ScriptAlert[] | null>(null);

@@ -54,6 +54,13 @@ const NAMESPACES = new Set([
   "currency", "font", "adjustment", "backadjustment", "barmerge", "dayofweek", "earnings", "dividends", "splits",
 ]);
 
+/**
+ * Namespaces OpenTerm Script HAS (Phase 25 part 2) but the importer still drops: the source language's `strategy.*` calls take
+ * quantities, stop and limit prices, and its `polyline.new` takes a list of point objects, none of which maps one to one onto
+ * ours. A line using them is dropped with a reason instead of being half translated.
+ */
+const NOT_IMPORTED = new Set(["strategy", "polyline"]);
+
 /** Constants of the source script that become a plain text value in OpenTerm Script. */
 const CONST_MAP: Record<string, string> = {
   "plot.style_line": "line",
@@ -480,10 +487,14 @@ function handleCall(toks: Tok[], i: number, afterName: number, open: number, nam
       mark(ctx, `old name ${name} is now ${canonical}`);
     }
   }
-  const info = BY_NAME.get(canonical);
+  const info = NOT_IMPORTED.has(dotted ? firstSeg : name) && !userOwned ? undefined : BY_NAME.get(canonical);
 
-  // ----- 2. calls that are not OpenTerm built-ins
+  // ----- 2. calls that are not OpenTerm built-ins (or that the importer does not translate)
   if (!info) {
+    if (!userOwned && NOT_IMPORTED.has(dotted ? firstSeg : name)) {
+      setDrop(ctx, "other", `${name} is not supported`);
+      return raw();
+    }
     if (!userOwned && dotted && NAMESPACES.has(firstSeg)) {
       setDrop(ctx, "other", `${name} is not supported`);
       return raw();
@@ -674,6 +685,10 @@ function rewriteName(name: string, t: Tok, ctx: Ctx): Tok[] {
   if (name === "ta.tr" || (name === "tr" && !userOwned)) {
     mark(ctx, `${name} is now ta.tr()`);
     return [id("ta.tr"), op("("), op(")")];
+  }
+  if (!userOwned && NOT_IMPORTED.has(first)) {
+    setDrop(ctx, "other", `${name} is not supported`); // see NOT_IMPORTED
+    return [t];
   }
   if (BY_NAME.has(name)) return [t];
   if (!userOwned && dotted && NAMESPACES.has(first)) {

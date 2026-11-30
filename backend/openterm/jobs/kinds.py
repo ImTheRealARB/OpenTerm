@@ -84,7 +84,8 @@ def sleep_job(params: dict, progress: Callable[[float, str], None]) -> dict:
 # --- bt.run: one backtest (Phase 12). Params are built by /api/bt/run; the data file hash is the fingerprint. ----
 
 BT_KEYS = {"data_path", "data_sha", "rule", "code", "short", "engine", "config", "bars_per_year", "adjusted",
-           "time_limit_s", "memory_limit_mb", "labels", "meta", "run_id", "structure", "stops"}
+           "time_limit_s", "memory_limit_mb", "labels", "meta", "run_id", "structure", "stops",
+           "script"}  # script: Phase 25 part 2, a strategy script (see bt/job.py script_signals)
 
 
 def validate_bt(params: dict) -> dict:
@@ -92,10 +93,10 @@ def validate_bt(params: dict) -> dict:
                                                                      "run_id"} <= set(params):
         raise BadParams("BT.RUN PARAMS ARE BUILT BY /api/bt/run")
     if params["engine"] == "options":
-        if params.get("rule") or params.get("code") or not params.get("structure"):
-            raise BadParams("BT.RUN OPTIONS NEEDS A STRUCTURE AND NO RULE OR CODE")
-    elif bool(params.get("rule")) == bool(params.get("code")):
-        raise BadParams("BT.RUN NEEDS EXACTLY ONE OF RULE OR CODE")
+        if params.get("rule") or params.get("code") or params.get("script") or not params.get("structure"):
+            raise BadParams("BT.RUN OPTIONS NEEDS A STRUCTURE AND NO RULE, CODE OR SCRIPT")
+    elif sum(bool(params.get(k)) for k in ("rule", "code", "script")) != 1:
+        raise BadParams("BT.RUN NEEDS EXACTLY ONE OF RULE, CODE OR SCRIPT")
     return params
 
 
@@ -219,6 +220,23 @@ KINDS["scan.cols"] = Kind("scan.cols", "1", "INDICATOR COLUMNS", cols_job, valid
 # (fire the alert) is separate from SCAN's.
 KINDS["alerts.ind"] = Kind("alerts.ind", "1", "INDICATOR ALERT", scan_job, validate_scan, time_limit_s=60.0,
                            fingerprint=lambda p: p["data_sha"], internal=True)
+
+
+def validate_script_alert(params: dict) -> dict:
+    from ..script.jobs import validate_alert
+
+    return validate_alert(params)
+
+
+def script_alert_job(params: dict, progress: Callable[[float, str], None]) -> dict:
+    from ..script.jobs import alert  # the pure script engine (no pandas)
+
+    return alert(params, progress)
+
+
+# Script alerts checked by the server (Phase 25 part 2, script_alerts.py): the alert's script on one symbol's daily bars.
+KINDS["alerts.script"] = Kind("alerts.script", "1", "SCRIPT ALERT", script_alert_job, validate_script_alert,
+                              time_limit_s=60.0, fingerprint=lambda p: p["data_sha"], internal=True)
 KINDS["bt.fwdsig"] = Kind("bt.fwdsig", "1", "FORWARD TEST", bt_fwdsig_job, validate_fwdsig, time_limit_s=60.0, internal=True,
                           fingerprint=lambda p: p["data_sha"])
 

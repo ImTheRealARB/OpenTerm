@@ -195,6 +195,17 @@ describe("overlay painting", () => {
     expect(log.some((l) => l.startsWith("clip"))).toBe(true); // drawings stay inside the price pane
   });
 
+  it("paints a closed, filled polyline as one path through its points (Phase 25 part 2)", () => {
+    const { model } = run(
+      H + "if barstate.islast\n    polyline.new(array.from(0, 2, 4), array.from(1, 5, 1), closed=true, color=color.red, fill_color=color.blue)\n",
+    );
+    const { ctx, log } = fakeCtx();
+    expect(paintScript(ctx, model, env())).toBe(1);
+    // x = 50 + i * 20, y = 200 - p * 10
+    expect(log).toEqual(expect.arrayContaining(["moveTo(50,190)", "lineTo(90,150)", "lineTo(130,190)", "closePath()", "fill()", "stroke()"]));
+    expect(countOutputs(model)).toBe(1);
+  });
+
   it("paints nothing off screen or when the chart cannot place a bar", () => {
     const { model } = run(H + "bgcolor(color.new(color.red, 80))\n");
     expect(paintScript(fakeCtx().ctx, model, env({ visible: [10, 20] }))).toBe(0);
