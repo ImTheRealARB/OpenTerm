@@ -19,7 +19,8 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "backend" / "tests" / "fixtures"
 sys.path.insert(0, str(ROOT / "backend"))
-SEC_UA = os.environ.get("SEC_USER_AGENT") or "OpenTerm-dev noreply@example.com"
+# SEC asks every client to name a real contact; a made-up one is not sent. Fail loudly instead of recording without it.
+SEC_UA = os.environ.get("SEC_USER_AGENT") or sys.exit("SET SEC_USER_AGENT (e.g. 'OpenTerm your-name your-email') BEFORE RECORDING")
 QUARTERS = [(2024, 3), (2024, 4), (2025, 1), (2025, 2), (2025, 3), (2025, 4), (2026, 1), (2026, 2), (2026, 3), (2026, 4)]
 HEADER_LINES = 11  # description block + column titles + dashes
 
@@ -94,12 +95,20 @@ def record_dim(h: httpx.Client) -> None:
     * sec_subs_amd_cust.json: AMD submissions, `recent` cut to the entries up to and including the latest 10-K (Microsoft reuses
       the recorded sec_subs_msft.json, whose latest 10-K is the live one when recorded).
     * sec_index_<accession>.json: the 10-K folder's index.json, items cut to their names.
-    * sec_xbrl_<accession>.json: the 10-K's extracted XBRL instance (`*_htm.xml`) cut to the ConcentrationRiskPercentage1 facts
-      and the contexts they use (Microsoft's file keeps only the root: it has no such fact). Namespace prefixes are rewritten by
+    * sec_xbrl_<accession>.json: the 10-K's extracted XBRL instance (`*_htm.xml`) cut to the customer facts (ConcentrationRiskPercentage1
+      and, since 2026-11-30, any fact on a MajorCustomersAxis / customer-risk context), their contexts and the units (Microsoft's
+      file keeps only the root: it has no such fact). The fixtures recorded before 2026-11-30 hold only the first kind. Namespace prefixes are rewritten by
       ElementTree; the parser reads namespace URIs and the dimension/member text, so that does not change what it sees."""
     import xml.etree.ElementTree as ET
 
-    from openterm.fund.custdim import CONCEPT, XBRLI, pick_instance
+    from openterm.fund.custdim import (
+        CONCEPT,
+        CUSTOMER_AXIS,
+        CUSTOMER_TYPE,
+        XBRLI,
+        _local,
+        pick_instance,
+    )
 
     for ns, uri in (("xbrli", XBRLI[1:-1]), ("xbrldi", "http://xbrl.org/2006/xbrldi"), ("us-gaap", "http://fasb.org/us-gaap/2025")):
         ET.register_namespace(ns, uri)
@@ -117,9 +126,16 @@ def record_dim(h: httpx.Client) -> None:
         save_json(f"sec_index_{accn}", index)
         doc = pick_instance(index)
         root = ET.fromstring(h.get(f"{base}/{doc}").content)
-        facts = [el for el in root if el.tag.endswith("}" + CONCEPT)]
+        # Keep every fact the parser can read: any concept on a context with MajorCustomersAxis or the customer risk type
+        # (percent shares AND money amounts, 2026-11-30 review), plus the unit declarations money facts point at.
+        cust = {cx.get("id") for cx in root.iter(f"{XBRLI}context")
+                if any(_local(m.get("dimension") or "") == CUSTOMER_AXIS or _local(m.text or "") == CUSTOMER_TYPE
+                       for m in cx.iter("{http://xbrl.org/2006/xbrldi}explicitMember"))}
+        facts = [el for el in root if el.get("contextRef") in cust or el.tag.endswith("}" + CONCEPT)]
         used = {el.get("contextRef") for el in facts}
         out = ET.Element(root.tag)
+        for u in root.iter(f"{XBRLI}unit"):
+            out.append(u)
         for cx in root.iter(f"{XBRLI}context"):
             if cx.get("id") in used:
                 out.append(cx)

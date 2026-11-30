@@ -301,4 +301,92 @@ def test_cust_route_says_not_read_when_the_instance_is_missing(client):
     # Apple's recorded submissions point at a 10-K whose folder was never recorded: the panel says NOT READ, not "not disclosed"
     d = client.get("/api/fund/cust", params={"symbol": "AAPL"}).json()["data"]
     head = {h["label"]: h["value"] for h in d["headline"]}
-    assert head["10-K XBRL"] == "NOT READ" and any("WAS NOT READ" in n for n in d["notes"])
+    assert head["10-K XBRL"] == "ERR" and any("ERR · SEC EDGAR" in n and "UNKNOWN" in n for n in d["notes"])
+    parsed = next(s for s in d["sections"] if s["id"] == "parsed")
+    assert parsed["rows"] == [] and "ERR" in parsed["note"]  # the empty section says why, never a bare "NO ROWS"
+    assert "10-K INSTANCE: ERR" in d["source"]
+
+
+def _ctx(cid: str, dims: dict[str, str], start: str = "2025-01-01", end: str = "2025-12-31") -> bytes:
+    members = "".join(f'<xbrldi:explicitMember dimension="{a}">{m}</xbrldi:explicitMember>' for a, m in dims.items())
+    return (f'<xbrli:context id="{cid}"><xbrli:entity><xbrli:segment>{members}</xbrli:segment></xbrli:entity><xbrli:period>'
+            f"<xbrli:startDate>{start}</xbrli:startDate><xbrli:endDate>{end}</xbrli:endDate></xbrli:period></xbrli:context>").encode()
+
+
+def _doc(*parts: bytes) -> bytes:
+    return (b'<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" '
+            b'xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:us-gaap="http://fasb.org/us-gaap/2025" xmlns:x="http://x.example/2025">'
+            b'<xbrli:unit id="usd"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>'
+            b'<xbrli:unit id="shares"><xbrli:measure>xbrli:shares</xbrli:measure></xbrli:unit>' + b"".join(parts) + b"</xbrli:xbrl>")
+
+
+CUST_A = {"srt:MajorCustomersAxis": "x:CustomerAMember"}
+REV = {"us-gaap:ConcentrationRiskByBenchmarkAxis": "us-gaap:RevenueFromContractWithCustomerMember",
+       "us-gaap:ConcentrationRiskByTypeAxis": "us-gaap:CustomerConcentrationRiskMember"}
+
+
+def test_custdim_segment_axis_is_the_rows_scope_never_whole_company_revenue():
+    # Review blocker 2026-11-30: "Customer A = 40% of Data Center segment revenue" read as 40% of revenue.
+    seg = {"us-gaap:StatementBusinessSegmentsAxis": "x:DataCenterSegmentMember"}
+    gam = {"us-gaap:StatementBusinessSegmentsAxis": "x:GamingSegmentMember"}
+    doc = _doc(_ctx("dc", {**CUST_A, **REV, **seg}), _ctx("gm", {**CUST_A, **REV, **gam}),
+               b'<us-gaap:ConcentrationRiskPercentage1 contextRef="dc" unitRef="pure">0.4</us-gaap:ConcentrationRiskPercentage1>'
+               b'<us-gaap:ConcentrationRiskPercentage1 contextRef="gm" unitRef="pure">0.4</us-gaap:ConcentrationRiskPercentage1>')
+    rows = custdim.parse_instance(doc)
+    assert sorted(r["scope"] for r in rows) == ["STATEMENT BUSINESS SEGMENTS: DATA CENTER SEGMENT",
+                                                 "STATEMENT BUSINESS SEGMENTS: GAMING SEGMENT"]  # same value, two segments: both kept
+    assert custdim.verdict(rows) == custdim.SCOPED_ONLY  # never "share of revenue" for the company
+    whole = custdim.parse_instance(_doc(_ctx("w", {**CUST_A, **REV}),
+                                        b'<us-gaap:ConcentrationRiskPercentage1 contextRef="w">0.12</us-gaap:ConcentrationRiskPercentage1>'))
+    assert whole[0]["scope"] == custdim.WHOLE and custdim.verdict(whole) == custdim.REVENUE_FOUND
+
+
+def test_custdim_reads_customer_amounts_and_flags_a_share_above_100():
+    doc = _doc(_ctx("a", CUST_A), _ctx("b", {**CUST_A, **REV}),
+               b'<us-gaap:Revenues contextRef="a" unitRef="usd" decimals="-6">5200000000</us-gaap:Revenues>'
+               b'<us-gaap:StockIssued contextRef="a" unitRef="shares">10</us-gaap:StockIssued>')
+    (row,) = custdim.parse_instance(doc)  # the shares fact is neither a share of revenue nor an amount
+    assert (row["amount"], row["currency"], row["value"], row["benchmark_kind"]) == (5.2e9, "USD", None, "REVENUE")
+    assert custdim.verdict([row]) == custdim.AMOUNTS_ONLY  # a tagged amount is never "not disclosed"
+    big = custdim.parse_instance(_doc(_ctx("b", {**CUST_A, **REV}),
+                                      b'<us-gaap:ConcentrationRiskPercentage1 contextRef="b">18</us-gaap:ConcentrationRiskPercentage1>'))
+    assert big[0]["value"] == 18.0 and big[0]["note"] == custdim.ABOVE_100  # shown as tagged, flagged
+
+
+def test_custdim_skips_the_tree_when_no_customer_tag_exists_but_still_refuses_non_xbrl():
+    assert custdim.parse_instance(_doc(_ctx("g", {"srt:StatementGeographicalAxis": "country:US"}))) == []
+    with pytest.raises(ValueError, match="NOT AN XBRL INSTANCE"):
+        custdim.parse_instance(b"<html>Request Rate Threshold Exceeded</html>")
+
+
+def test_custconc_a_100pct_major_customer_is_a_real_disclosure_not_a_total_row():
+    body = {"facts": {"us-gaap": {
+        "EntityWideRevenueMajorCustomerPercentage": {"units": {"pure": [
+            {"val": 1.0, "start": "2025-01-01", "end": "2025-12-31", "form": "10-K", "filed": "2026-02-01", "accn": "a1"}]}},
+        "ConcentrationRiskPercentage1": {"units": {"pure": [
+            {"val": 1.0, "start": "2025-01-01", "end": "2025-12-31", "form": "10-K", "filed": "2026-02-01", "accn": "a1"}]}}}}}
+    rows = {r["concept"]: r["total"] for r in custconc.facts_of(body)}
+    assert rows == {"EntityWideRevenueMajorCustomerPercentage": False, "ConcentrationRiskPercentage1": True}
+
+
+def test_filed_dates_cache_key_changes_when_the_quarter_closes_and_failures_are_err():
+    # Review S3: a quarter cached while open must not be served as the closed quarter's month-long copy. S6: ERR + redacted.
+    keys: list[str] = []
+
+    class Sec:
+        async def xbrl_index(self, y, q):
+            if (y, q) == (2025, 3):
+                raise fs.ProviderError("unavailable", "403 from SEC")
+            return IDX
+
+    class Svc:
+        async def swr(self, key, ttl, fetch):
+            keys.append(key)
+            return await fetch()
+
+    fake = type("F", (), {"sec": Sec(), "svc": Svc()})()
+    dates, notes = asyncio.run(fs.Fund.filed_dates(fake, 2025))
+    today = date.today()
+    open_q = f"xbrlidx:{today.year}Q{(today.month - 1) // 3 + 1}:open"
+    assert open_q in keys and all(k.endswith(":closed") for k in keys if k != open_q)
+    assert dates and notes == ["ERR · SEC EDGAR XBRL.IDX: FILING DATES UNAVAILABLE FOR 2025 Q3: 403 from SEC"]

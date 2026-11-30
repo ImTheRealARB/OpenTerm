@@ -29,6 +29,7 @@ from ..barfetch import fetch_bars
 from ..errors import DataError
 from ..options import market as mk
 from ..providers.base import ProviderError
+from ..redact import redact
 from ..research.table import col, head, payload, section
 from ..service import envelope
 from ..symbols import resolve
@@ -143,22 +144,37 @@ class Fund:
         notes and its filings simply stay undated (FILED blank), so one SEC hiccup never blanks the whole screen.
         """
         today = date.today()
-        dates: dict[str, str] = {}
-        failed: list[str] = []
-        for y, q in xbrlidx.quarters(year, today):
-            async def fetch(y: int = y, q: int = q) -> dict:
+
+        async def one(y: int, q: int) -> dict[str, str] | str:
+            """One quarter's {accn: date}, or the failure text."""
+            async def fetch() -> dict:
                 try:
                     text = await self.sec.xbrl_index(y, q)
-                    return {"data": {"dates": xbrlidx.parse(text)}, "fallback_from": []}
+                    # ~56k lines: parsed in a thread so the server keeps answering ticks and requests meanwhile
+                    return {"data": {"dates": await asyncio.to_thread(xbrlidx.parse, text)}, "fallback_from": []}
                 except (ProviderError, ValueError) as e:
                     raise DataError("unavailable", f"{y} Q{q}: {e}") from e
 
+            # The key says whether the quarter was still open when cached: once it closes the key changes, so an index cached
+            # mid-quarter (missing the filings of its last weeks) is never served as the closed quarter's month-long copy.
+            ttl = xbrlidx.ttl(y, q, today)
+            state = "open" if ttl == xbrlidx.OPEN_TTL else "closed"
             try:
-                env = await self.svc.swr(f"xbrlidx:{y}Q{q}", xbrlidx.ttl(y, q, today), fetch)
-                dates.update(env["data"]["dates"])
+                env = await self.svc.swr(f"xbrlidx:{y}Q{q}:{state}", ttl, fetch)
             except DataError as e:
-                failed.append(str(e))
-        notes = [f"FILING DATES UNAVAILABLE FOR {'; '.join(failed)}"] if failed else []
+                return redact(str(e))
+            return env["data"]["dates"]
+
+        # The quarters are independent downloads (~5 MB each): fetched side by side, not one after another.
+        got = await asyncio.gather(*(one(y, q) for y, q in xbrlidx.quarters(year, today)))
+        dates: dict[str, str] = {}
+        failed: list[str] = []
+        for g in got:
+            if isinstance(g, str):
+                failed.append(g)
+            else:
+                dates.update(g)
+        notes = [f"ERR · SEC EDGAR XBRL.IDX: FILING DATES UNAVAILABLE FOR {'; '.join(failed)}"] if failed else []
         return dates, notes
 
     # --- GF -----------------------------------------------------------------------------------------
@@ -711,8 +727,14 @@ class Fund:
         # Context: how many filers tag the main concept without dimensions at all (last calendar year with a frame).
         frame_rows: list[dict] = []
         frame_title = "FILERS THAT TAG IT WITHOUT DIMENSIONS: NO FRAME YET"
+        frame_err: str | None = None
         for y in (date.today().year - 1, date.today().year - 2):
-            frame = await self.frame("ConcentrationRiskPercentage1", "pure", f"CY{y}")
+            try:
+                frame = await self.frame("ConcentrationRiskPercentage1", "pure", f"CY{y}")
+            except DataError as e:  # context only: the company's own facts above still show
+                frame_err = f"ERR · SEC XBRL FRAMES CY{y}: {redact(str(e))}"
+                frame_title = "FILERS THAT TAG IT WITHOUT DIMENSIONS: ERR (SEE NOTES)"
+                break
             if frame:
                 s = custconc.frame_summary(frame)
                 by_cik = await self.sec.tickers_by_cik()
@@ -733,31 +755,37 @@ class Fund:
         # Option B: the dimensional facts (which customer, share of what), parsed from the latest 10-K's own XBRL instance.
         # Kept in their own section, labelled PARSED, never merged with the company-facts rows above.
         dim_rows, dim_head, dim_notes = await self._cust_parsed(sym)
-        notes = dim_notes + notes
+        notes = dim_notes + notes + ([frame_err] if frame_err else [])
+        # An empty PARSED section says why in its own body (NOT DISCLOSED / ERR), never a bare "NO ROWS" that reads as zero customers.
+        dim_empty = None if dim_rows else dim_notes[0]
+        source = ("SEC XBRL: 10-K INSTANCE + COMPANY FACTS + FRAMES" if not dim_head.startswith("ERR")
+                  else "SEC XBRL: COMPANY FACTS + FRAMES (10-K INSTANCE: ERR)")
         out = payload(sym, f"CUST {sym} · CUSTOMER CONCENTRATION (SEC XBRL)", [
             head("10-K XBRL", dim_head), head("SEC DATA", verdict), head("FACTS", str(len(rows))), head("LATEST PERIOD", latest), head("FILER", name),
         ], [
-            section("parsed", "PARSED FROM THE LATEST 10-K'S XBRL (CUSTOMER x BENCHMARK, NEWEST PERIOD FIRST)",
-                    [col("customer", "CUSTOMER", "text", 30), col("value", "SHARE", "pct"), col("benchmark_kind", "OF", "text", 12),
-                     col("benchmark", "BENCHMARK MEMBER", "text", 36), col("risk_type", "RISK TYPE", "text", 28), col("start", "FROM", "date"),
+            section("parsed", "PARSED FROM THE LATEST 10-K'S XBRL (CUSTOMER x BENCHMARK x SCOPE, NEWEST PERIOD FIRST)",
+                    [col("customer", "CUSTOMER", "text", 30), col("value", "SHARE", "pct"), col("amount", "AMOUNT", "money"),
+                     col("benchmark_kind", "OF", "text", 12), col("scope", "SCOPE", "text", 30),
+                     col("benchmark", "BENCHMARK / CONCEPT", "text", 36), col("risk_type", "RISK TYPE", "text", 28), col("start", "FROM", "date"),
                      col("end", "TO", "date"), col("label", "SOURCE", "text", 8), col("form", "FORM", "text", 6), col("filed", "FILED", "date"),
-                     col("accn", "ACCESSION", "text", 20)], dim_rows),
+                     col("accn", "ACCESSION", "text", 20), col("note", "NOTE", "text", 36)], dim_rows, note=dim_empty),
             section("facts", "CUSTOMER-CONCENTRATION FACTS (NEWEST PERIOD FIRST)",
                     [col("label", "CONCEPT", "text", 44), col("start", "FROM", "date"), col("end", "TO", "date"), col("value", "SHARE", "pct"),
                      col("amount", "AMOUNT", "money"), col("form", "FORM", "text", 6), col("filed", "FILED", "date"),
                      col("accn", "ACCESSION", "text", 20), col("note", "NOTE", "text", 60)], table),
             section("frame", frame_title, [col("filer", "FILER", "text", 36), col("ticker", "TICKER", "text", 8), col("end", "PERIOD END", "date"),
                                            col("value", "VALUE", "pct")], frame_rows),
-        ], notes, "SEC XBRL: 10-K INSTANCE + COMPANY FACTS + FRAMES")
+        ], notes, source)
         return _env(out)
 
     async def _cust_parsed(self, sym: str) -> tuple[list[dict], str, list[str]]:
-        """(rows, headline, notes) for CUST's PARSED section. A fetch or parse failure says NOT READ with the reason (it is not
-        'not disclosed': we do not know); a 10-K with no customer-dimension fact says NOT DISCLOSED IN XBRL."""
+        """(rows, headline, notes) for CUST's PARSED section. A fetch or parse failure says ERR with the source and reason (it
+        is not 'not disclosed': we do not know); a 10-K with no customer-dimension fact says NOT DISCLOSED IN XBRL."""
         async def fetch() -> dict:
             try:
                 got = await self.sec.latest_10k_instance(sym)
-                rows = custdim.parse_instance(got["raw"])
+                # A real instance is 2-11 MB: parsed in a thread so the event loop keeps serving ticks and other requests.
+                rows = await asyncio.to_thread(custdim.parse_instance, got["raw"])
             except (ProviderError, ValueError) as e:
                 raise DataError("unavailable", str(e)) from e
             meta = {k: got[k] for k in ("accn", "filed", "form", "folder")}
@@ -766,14 +794,17 @@ class Fund:
                     "fallback_from": []}
 
         try:
-            env = await self.svc.swr(f"custdim:{sym}", FRAME_TTL, fetch)
+            # v2: rows gained scope / amount / note (2026-11-30); a new key keeps old cached rows from reaching the new code
+            env = await self.svc.swr(f"custdim2:{sym}", FRAME_TTL, fetch)
         except DataError as e:
-            return [], "NOT READ", [f"{sym}: THE LATEST 10-K'S XBRL WAS NOT READ: {e}"]
+            msg = (f"{sym}: ERR · SEC EDGAR, LATEST 10-K XBRL INSTANCE: COULD NOT BE READ, SO WHETHER IT TAGS CUSTOMERS IS "
+                   f"UNKNOWN ({redact(str(e))})")
+            return [], "ERR", [msg]
         d = env["data"]
         v = custdim.verdict(d["rows"])
         where = f"{d['form']} {d['accn']} FILED {d['filed']}"
         if v == custdim.NOT_DISCLOSED:
-            return [], v, [f"{sym}: NOT DISCLOSED IN XBRL. THE LATEST {where} TAGS NO CUSTOMER SHARE; THE TEXT MAY STILL SAY ONE (READ IT IN FIL)."]
+            return [], v, [f"{sym}: NOT DISCLOSED IN XBRL. THE LATEST {where} TAGS NO CUSTOMER SHARE OR CUSTOMER AMOUNT; THE TEXT MAY STILL SAY ONE (READ IT IN FIL)."]
         return d["rows"], v, [(f"{sym}: {v}. PARSED = READ BY OPENTERM FROM {where}'S XBRL INSTANCE, NOT AN SEC API FIGURE. "
                                "CUSTOMER NAMES ARE THE FILER'S OWN TAGS (\"CUSTOMER A\").")]
 

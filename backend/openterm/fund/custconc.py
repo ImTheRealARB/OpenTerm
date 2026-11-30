@@ -25,6 +25,9 @@ CONCEPTS: dict[str, tuple[str, str, str]] = {
     "EntityWideRevenueMajorCustomerAmount": ("REVENUE FROM A MAJOR CUSTOMER, $", "USD", "money"),
 }
 TOTAL = 1.0  # a pure fact of exactly 1.0 is the 100% total row of a dimensional table
+# Only the generic concentration concepts carry such total rows. A 100% EntityWideRevenueMajorCustomerPercentage is a real
+# disclosure (one customer is all of revenue), so it is never marked as a total row.
+TOTAL_CONCEPTS = frozenset({"ConcentrationRiskPercentage1", "ConcentrationRiskPercentage2"})
 MAX_ROWS = 40
 
 # Verdicts (the panel headline): what SEC company facts say about this company's customer concentration.
@@ -54,7 +57,7 @@ def facts_of(body: dict[str, Any]) -> list[dict[str, Any]]:
             if row is None:
                 seen[key] = {"concept": concept, "label": label, "kind": kind, "start": f.get("start"), "end": f["end"],
                              "value": float(val), "form": f.get("form"), "filed": f.get("filed"), "accn": f.get("accn"),
-                             "total": kind == "pct" and float(val) == TOTAL, "filings": 1}
+                             "total": concept in TOTAL_CONCEPTS and float(val) == TOTAL, "filings": 1}
                 continue
             row["filings"] += 1
             if (f.get("filed") or "9999") < (row["filed"] or "9999"):  # keep the first filing that made it public
