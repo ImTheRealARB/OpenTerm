@@ -203,8 +203,10 @@ def _route_aggtrades(request: httpx.Request) -> httpx.Response | None:
 # sec_facts_*: us-gaap tags in sec_parse.TAGS only, 10-K/10-Q facts ending 2014 or later.
 # sec_subs_*: filings.recent cut to the first 60 entries. sec_company_tickers: AAPL, MSFT, BRK-B only.
 # sec_form4/<accession>: raw Form 4 XML of the 20 latest AAPL Form 4s in sec_subs_aapl.
-SEC_FACTS = {320193: "sec_facts_aapl", 789019: "sec_facts_msft", 1326801: "sec_facts_meta"}
-SEC_SUBS = {320193: "sec_subs_aapl", 789019: "sec_subs_msft", 884394: "sec_subs_spy_trust", 1067983: "sec_subs_berkshire"}
+SEC_FACTS = {320193: "sec_facts_aapl", 789019: "sec_facts_msft", 1326801: "sec_facts_meta",
+             # Phase 29 gaps (CUST): AMD and Badger Meter, trimmed to the customer-concentration concepts (record_phase29_gaps2.py cust)
+             2488: "sec_facts_amd_cust", 9092: "sec_facts_bmi_cust"}
+SEC_SUBS = {2488: "sec_subs_amd_cust", 320193: "sec_subs_aapl",789019: "sec_subs_msft", 884394: "sec_subs_spy_trust", 1067983: "sec_subs_berkshire"}
 YAHOO_OWN = {("AAPL", "holders"): "yahoo_holders_aapl", ("AAPL", "insiders"): "yahoo_insiders_aapl"}
 
 
@@ -225,12 +227,26 @@ def _route_phase6(request: httpx.Request) -> httpx.Response | None:
             if name and (FIXTURES / f"{name}.json").exists():
                 return _load(name)
         return httpx.Response(404, text="not recorded")
+    if host == "www.sec.gov" and p.startswith("/Archives/edgar/full-index/") and p.endswith("/xbrl.idx"):
+        # Phase 29 gaps: /Archives/edgar/full-index/<year>/QTR<q>/xbrl.idx -> sec_xbrlidx_<year>q<q>.json, REAL indexes trimmed to the
+        # accessions of the recorded frames (scripts/record_phase29_gaps2.py idx). An unrecorded quarter is a 404.
+        parts = p.split("/")  # ['', 'Archives', 'edgar', 'full-index', '<year>', 'QTR<q>', 'xbrl.idx']
+        name = f"sec_xbrlidx_{parts[4]}q{parts[5].removeprefix('QTR')}" if len(parts) == 7 else ""
+        if name and (FIXTURES / f"{name}.json").exists():
+            return _load(name)
+        return httpx.Response(404, text="not recorded")
     if host == "www.sec.gov" and p.startswith("/Archives/edgar/data/"):
         parts = p.split("/")  # /Archives/edgar/data/<cik>/<accession without dashes>/<document>
         acc = parts[5] if len(parts) > 6 else ""
         dashed = f"{acc[:10]}-{acc[10:12]}-{acc[12:]}" if len(acc) == 18 else ""
         if dashed and (FIXTURES / "sec_form4" / f"{dashed}.json").exists():
             return _load(f"sec_form4/{dashed}")
+        # CUST option B (record_phase29_gaps2.py dim): a 10-K folder's index.json and its extracted XBRL instance, both trimmed.
+        doc = parts[6] if len(parts) > 6 else ""
+        if dashed and doc == "index.json" and (FIXTURES / f"sec_index_{dashed}.json").exists():
+            return _load(f"sec_index_{dashed}")
+        if dashed and doc.endswith("_htm.xml") and (FIXTURES / f"sec_xbrl_{dashed}.json").exists():
+            return _load(f"sec_xbrl_{dashed}")
         return httpx.Response(404, text="not recorded")
     if p.startswith("/v10/finance/quoteSummary/"):
         mods = request.url.params.get("modules", "")

@@ -38,6 +38,9 @@ class _FundStub(fs.Fund):
 
         return _Sec()
 
+    async def filed_dates(self, year: int) -> tuple[dict, list]:  # EDGAR xbrl.idx: covered in test_phase29_gaps2.py
+        return {}, []
+
     async def concept_year(self, concept: str, year: int) -> dict:
         data = {
             "revenue": {1: {"val": 1000.0}, 2: {"val": 500.0}},

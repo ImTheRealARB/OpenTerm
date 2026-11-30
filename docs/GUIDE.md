@@ -634,6 +634,7 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | `DDIS` | Shows when a company's debts come due (a maturity ladder), taken from its 10-K annual report. | `AAPL DDIS` |
 | `SCORE` | Calculates standard scores for bankruptcy risk, financial strength and earnings manipulation (Altman, Piotroski, Beneish, Ohlson, Merton). | `AAPL SCORE` |
 | `REVS` | Scores how analysts are revising their earnings estimates. Shows the inputs. | `AAPL REVS` |
+| `CUST` | Shows how much of a company's sales come from its biggest customers, read from its latest annual report (10-K). Each row names the filing. If the report does not tag it, the panel says so. | `AMD CUST` |
 | `FRM` | Shows one accounting item (an XBRL tag) for every company that reported it, at one point in time. | `FRM NetIncomeLoss CY2024` |
 | `IBQ` | Shows industry medians for margins, growth and valuation. | `IBQ 2024 SIC` |
 

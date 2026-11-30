@@ -57,6 +57,8 @@ Items the first build left out, now built. Commands: [docs/COMMANDS.md](docs/COM
 - `GP ... REPLAY <date> STOP=5 TARGET=10`: stop and target exits in the practice book, settled with the backtester's intrabar rule.
 - Kite (read-only): `DOM RELIANCE.NS` shows the Indian 5-level book, `TAS RELIANCE.NS` an estimated tape (tick rule, labelled ESTIMATED), `REC RELIANCE.NS ON` records Kite prints and book changes.
 - `EQS` filters, sorts and shows SEC formula fields (`EQS ROE>15 MARGIN>10`, percent).
+- `EQS` SEC rows show PERIOD END and FILED, the real filing date from EDGAR's XBRL index (2026-11-30).
+- `CUST`: customer concentration, dated and sourced. A PARSED section reads each customer's share (of revenue, of receivables) from the latest 10-K's own XBRL; a 10-K that tags none says NOT DISCLOSED IN XBRL. SEC company-facts rows and 100% total rows stay in their own section (2026-11-30).
 - `IBQ 2024 SIC` (or `DIV`) groups by SEC industry code.
 - `BIO` adds a proxy statement (DEF 14A) name-match section.
 - New `ETS` (`AA ETS`): EU emissions trading verified emissions by account holder (Union Registry public data).

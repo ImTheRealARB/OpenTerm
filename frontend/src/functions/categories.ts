@@ -48,7 +48,7 @@ export const MENU: Readonly<Record<Category, readonly Subgroup[]>> = {
   Research: [
     { name: "Company", codes: ["DES", "FA", "COMP", "MGMT", "DVD", "SPLT", "CACS"] },
     { name: "Analysts and valuation", codes: ["ANR", "EE", "EEO", "DCF", "WACC", "RV"] },
-    { name: "Fundamentals", codes: ["GF", "EM", "DDIS", "SCORE", "REVS", "FRM", "IBQ"] },
+    { name: "Fundamentals", codes: ["GF", "EM", "DDIS", "SCORE", "REVS", "CUST", "FRM", "IBQ"] },
     { name: "Filings and owners", codes: ["FIL", "OWN", "HDS", "MGR", "SI", "ETF", "MEMB", "FTS", "MA", "BIO", "RELS"] },
     { name: "Options", codes: ["OMON", "PCR", "OV", "OSA", "OVDV", "SKEW", "HIVG", "OSCAN", "OREC", "EMOV", "OIB", "PGRK"] },
     { name: "Statistics", codes: ["QRY", "FLD", "NB", "CORR", "TRA", "BETA", "REGIME", "FACT", "QL", "ALPHA"] },

@@ -237,6 +237,7 @@ const defs: FunctionDef[] = [
   { code: "NB", title: "Local JupyterLab with openterm-sdk and example notebooks", needsSecurity: false, load: () => import("./NB") },
   // Phase 25: OpenTerm Script. The editor chunk (CodeMirror + the engine) loads only inside the panel; idlePreload stays off.
   { code: "SCRIPT", title: "OpenTerm Script: write, save and import your own chart indicators and alerts (20 starter examples)", needsSecurity: false, argsSchema: "[NAME | NEW [EXAMPLE] | IMPORT]", load: () => import("./SCRIPT"), idlePreload: false },
+  { code: "CUST", title: "Customer concentration from SEC company facts", needsSecurity: true, load: () => import("./CUST") },
 ];
 
 export const FUNCTIONS = new Map(defs.map((d) => [d.code, d]));
