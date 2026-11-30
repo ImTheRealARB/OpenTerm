@@ -59,7 +59,10 @@ const rdetail = (r: ARow) => {
   if (!r.s) return r.n?.headline ?? "";
   if (onServer(r)) {
     const sv = r.s.server;
-    return [RUNS_ON_SERVER, sv?.note ?? "FIRST CHECK PENDING", sv?.checked && `LAST CHECK ${fmtTime(sv.checked * 1000)}`].filter(Boolean).join(" · ");
+    // Source and data time of the bars the check ran on: a fire on a fallback provider is labelled like every other number.
+    const src = sv?.source && `SOURCE ${sv.source}${sv.as_of ? ` AS OF ${fmtTime(sv.as_of * 1000)}` : ""}`;
+    return [RUNS_ON_SERVER, sv?.note ?? "FIRST CHECK PENDING", sv?.checked && `LAST CHECK ${fmtTime(sv.checked * 1000)}`, src]
+      .filter(Boolean).join(" · ");
   }
   return [RUNS_WHILE_OPEN, r.run?.error, r.run?.message && `LAST FIRED: ${r.run.message}`].filter(Boolean).join(" · ");
 };

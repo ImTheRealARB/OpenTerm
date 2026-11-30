@@ -650,14 +650,14 @@ function Labels({ run }: { run: BtRunFull }) {
               <span {...termProps("ADJUSTED CLOSE", true)}>{l.prices} closes</span> · fees {fmtNum(l.fees_bps, 0)} <span {...termProps("BPS", true)}>bps</span> ·{" "}
               <span {...termProps("SLIPPAGE", true)}>slippage</span> {fmtNum(l.slip_bps, 0)} bps ·{" "}
               <span {...termProps("WARM-UP BARS", true)}>{l.warmup_bars} warm-up bars</span>
-              {l.short ? " · shorts allowed" : " · long only"}
+              {l.short_rule ? ` · ${l.short_rule.toLowerCase()}` : l.short ? " · shorts allowed" : " · long only"}
             </div>
           </details>
         </>
       ) : (
         <div className="line warn bt-sim">
           {l.headline} · {l.prices} CLOSES · FEES {fmtNum(l.fees_bps, 0)} BPS · SLIP {fmtNum(l.slip_bps, 0)} BPS · WARM-UP {l.warmup_bars} BARS
-          {l.short ? " · SHORTS ALLOWED" : " · LONG ONLY"}
+          {l.short_rule ? ` · ${l.short_rule}` : l.short ? " · SHORTS ALLOWED" : " · LONG ONLY"}
         </div>
       )}
       {l.stops ? <div className="line dim bt-stops">EXITS: {l.stops}</div> : null}

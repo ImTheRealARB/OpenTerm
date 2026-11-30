@@ -158,7 +158,8 @@ async def start_script_scan(app, universe_word: str, name: str, raw_args: list[s
     task = _new_task(app, "scan", universe=universe_word.upper(), rule=label, source=source_word)
     stale = [e["symbol"] for e in req_envs if e.get("stale")]
     extra_labels = {"script": f"SCRIPT {key}: A MATCH = {'CONDITION ' + repr(script['cond']) if script['cond'] else 'AN alert() CALL'} "
-                              "ON THE NEWEST DAILY BAR"}
+                              "ON THE NEWEST DAILY BAR (WHILE THE MARKET IS OPEN: TODAY'S BAR, STILL FORMING; SERVER ALERTS "
+                              "USE COMPLETE BARS ONLY)"}
     if stale:
         extra_labels["requests"] = f"STALE REQUEST DATA: {', '.join(stale)}"
     task["runner"] = asyncio.create_task(_run_job(app, task, "scan.run", syms, SCRIPT_RANGE, {"rule": label, "script": script},

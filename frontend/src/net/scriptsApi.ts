@@ -55,6 +55,9 @@ export interface ScriptAlertServer {
   fired_at?: number;
   fired_bar?: string;
   values?: Record<string, number | null>;
+  /** Provider of the daily bars the last check ran on, and when they were fetched (epoch seconds). */
+  source?: string | null;
+  as_of?: number | null;
 }
 
 export const scriptsApi = {

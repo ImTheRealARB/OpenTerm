@@ -12,6 +12,10 @@ export interface InputsFromRaw {
   errors: string[];
 }
 
+/** A plain decimal number, spaces around it allowed. Number(text) alone also takes "0x10" (16), "0b1", "Infinity" and a
+ *  blank (0): those are guesses, so they are errors here. Same pattern as `_NUM_RE` in backend/openterm/script/host.py;
+ *  both are checked against backend/tests/fixtures/script_inputs_cases.json. */
+const NUM_RE = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
 const TRUE = new Set(["true", "1", "on", "yes"]);
 const FALSE = new Set(["false", "0", "off", "no"]);
 
@@ -25,7 +29,7 @@ export function inputsFromRaw(defs: readonly InputDef[], raw: readonly string[])
     if (text === undefined || text === "") return;
     if (d.kind === "int" || d.kind === "float") {
       const n = Number(text);
-      if (!Number.isFinite(n)) errors.push(`${d.title.toUpperCase()} NEEDS A NUMBER`);
+      if (!NUM_RE.test(text) || !Number.isFinite(n)) errors.push(`${d.title.toUpperCase()} NEEDS A NUMBER`);
       else values[d.title] = n;
     } else if (d.kind === "bool") {
       const t = text.toLowerCase();

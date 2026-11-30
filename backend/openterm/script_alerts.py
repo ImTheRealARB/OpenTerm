@@ -39,32 +39,50 @@ RANGE = "1Y"  # daily history a check runs on, like the browser runner (liveBar.
 # --- pure -----------------------------------------------------------------------------------------------------------------
 
 
-def decide(state: dict, result: dict, now: float, fixtures: bool) -> tuple[dict, list[str]]:
+def decide(state: dict, result: dict, now: float, test_data: str | None) -> tuple[dict, list[str]]:
     """One check's answer -> (the alert's new server state, the messages to send now; [] = send nothing).
 
     `result` is the job's answer: {bar_t, date, messages, values} or {error}. The state remembers `base_t` (the newest bar
     at the FIRST check: never fired, the browser's "already true at start" rule) and `fired_t` (the last bar fired), so
-    every bar fires at most once however often it is checked."""
+    every bar fires at most once however often it is checked. `test_data` names test data ("FIXTURE MODE", "SYNTHETIC
+    DATA"): such a check never sends. `ok_note` is the last successful check's note: a one-off failure ("NOT CHECKED")
+    is replaced by it on the next good check, even when no new bar came in."""
     st = {**state, "checked": now}
     if result.get("error"):
         st["note"] = f"NOT CHECKED: {result['error']}"
         return st, []
     bar_t, date, msgs = result["bar_t"], result["date"], result.get("messages") or []
     st.update(bar=date, values=result.get("values") or {})
+
+    def ok(note: str) -> None:
+        st.update(note=note, ok_note=note)
+
     if st.get("base_t") is None:
         st["base_t"] = bar_t
-        st["note"] = f"WATCHING FROM {date}" + (" (ALREADY TRUE THEN: NOT FIRED)" if msgs else "")
+        ok(f"WATCHING FROM {date}" + (" (ALREADY TRUE THEN: NOT FIRED)" if msgs else ""))
         return st, []
     if bar_t <= st["base_t"] or bar_t == st.get("fired_t"):
-        return st, []  # no new complete bar: the note ("WATCHING FROM ..." / "FIRED ON ...") still says what happened
+        # no new complete bar: the last good note ("WATCHING FROM ..." / "FIRED ON ...") still says what happened
+        ok(st.get("ok_note") or f"CHECKED {date}: NO NEW BAR")
+        return st, []
     if not msgs:
-        st["note"] = f"CHECKED {date}: NOTHING TO FIRE"
+        ok(f"CHECKED {date}: NOTHING TO FIRE")
         return st, []
-    if fixtures:
-        st["note"] = f"FIRES ON {date} BUT FIXTURE MODE: NOT SENT"
+    if test_data:
+        ok(f"FIRES ON {date} BUT {test_data}: NOT SENT")
         return st, []
-    st.update(fired_t=bar_t, fired_at=now, fired_bar=date, note=f"FIRED ON {date}: {'; '.join(msgs)}")
+    st.update(fired_t=bar_t, fired_at=now, fired_bar=date)
+    ok(f"FIRED ON {date}: {'; '.join(msgs)}")
     return st, msgs
+
+
+def test_data_of(fixtures: bool, symbol: str) -> str | None:
+    """What test data a check runs on, if any (it then never sends): fixture mode, or a SYNTHETIC symbol (SYN0000-SYN9999)."""
+    from .symbols import SYNTHETIC_RE
+
+    if fixtures:
+        return "FIXTURE MODE"
+    return "SYNTHETIC DATA" if SYNTHETIC_RE.match(symbol or "") else None
 
 
 # --- storage --------------------------------------------------------------------------------------------------------------
@@ -103,25 +121,34 @@ def _hook(app) -> None:
         return
 
     async def on_done(job: dict, result: dict) -> dict:
-        from . import delivery
-
-        aid = job["params"]["alert_id"]
-        db = app.state.userdata.db
-        a = await _alert(db, aid)
-        if a is None or a.get("side") != "server":
-            return {"applied": False}  # deleted (or moved to the browser) while the job ran
-        st, msgs = decide((await states(db)).get(aid, {}), result, time.time(), app.state.settings.openterm_fixtures)
-        await _save_state(db, aid, st)
-        if msgs:
-            hub = getattr(app.state, "hub", None)
-            if hub is not None:
-                hub.broadcast(["A", "script", aid])
-            subject = f"ALERT {a['symbol']} SCRIPT={a['script']}" + (f' COND="{a["cond"]}"' if a.get("cond") else "")
-            body = f"{subject}\n" + "\n".join(msgs) + f"\nDaily bar of {st['fired_bar']}. Checked by the OpenTerm server."
-            delivery.spawn(app, "alert", f"SC{aid}", subject, body, {"kind": "script"})
-        return {"applied": True, "fired": bool(msgs)}
+        # The runner stores what the hook returns as the job's result, and a repeat check with the same bars is answered from
+        # that store: keep the script's answer (bar_t, messages...) in it, so check_one can apply a cached answer.
+        return {**result, **await apply(app, job["params"]["alert_id"], result)}
 
     jobs.on_done["alerts.script"] = on_done
+
+
+async def apply(app, aid: int, result: dict) -> dict:
+    """Apply one check's answer to an alert: new state, and DELIVERY when it fires. Run by the job hook when the job ends,
+    and by check_one when the job runner answered from its cache (same bars and script: the hook does not run again)."""
+    from . import delivery
+
+    db = app.state.userdata.db
+    a = await _alert(db, aid)
+    if a is None or a.get("side") != "server":
+        return {"applied": False}  # deleted (or moved to the browser) while the job ran
+    st, msgs = decide((await states(db)).get(aid, {}), result, time.time(),
+                      test_data_of(app.state.settings.openterm_fixtures, a["symbol"]))
+    await _save_state(db, aid, st)
+    if msgs:
+        hub = getattr(app.state, "hub", None)
+        if hub is not None:
+            hub.broadcast(["A", "script", aid])
+        subject = f"ALERT {a['symbol']} SCRIPT={a['script']}" + (f' COND="{a["cond"]}"' if a.get("cond") else "")
+        src = f" Source: {st['source']}." if st.get("source") else ""
+        body = f"{subject}\n" + "\n".join(msgs) + f"\nDaily bar of {st['fired_bar']}.{src} Checked by the OpenTerm server."
+        delivery.spawn(app, "alert", f"SC{aid}", subject, body, {"kind": "script"})
+    return {"applied": True, "fired": bool(msgs)}
 
 
 async def check_one(app, a: dict) -> dict:
@@ -145,8 +172,17 @@ async def check_one(app, a: dict) -> dict:
     payload = {"bars": {a["symbol"]: drop_forming(env["data"], now)},
                "requests": {k: drop_forming(v, now) for k, v in reqs.items()}}
     sha, path = await asyncio.to_thread(bt_of(SimpleNamespace(app=app)).write_data, payload)
-    return await app.state.jobs.submit("alerts.script", {"data_path": str(path), "data_sha": sha, "script": script,
-                                                         "symbol": a["symbol"], "alert_id": a["id"]}, internal=True)
+    # Where the bars came from and how old they were, kept with the state (ALRT and the delivered message show it).
+    st = (await states(db)).get(a["id"], {})
+    await _save_state(db, a["id"], {**st, "source": env.get("source"), "as_of": env.get("as_of")})
+    job = await app.state.jobs.submit("alerts.script", {"data_path": str(path), "data_sha": sha, "script": script,
+                                                        "symbol": a["symbol"], "alert_id": a["id"]}, internal=True)
+    res = job.get("result") or {}
+    if job.get("cached") and ("bar_t" in res or "error" in res):  # (a result stored before 2026-11-30 holds only applied/fired)
+        # Same bars and script as an earlier check: the runner answers from its cache and the hook does not run, so the
+        # answer is applied here (refreshes "checked" and clears a one-off NOT CHECKED note; decide never fires a bar twice).
+        await apply(app, a["id"], res)
+    return job
 
 
 async def check_noted(app, a: dict) -> None:

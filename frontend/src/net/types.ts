@@ -534,6 +534,8 @@ export interface BtLabels {
   costs?: string;
   warmup_bars: number;
   short?: boolean;
+  /** Script runs: who decides shorts and where they are not filled (replaces the LONG ONLY / SHORTS ALLOWED text). */
+  short_rule?: string;
   sources: BtSource[];
   benchmark?: string;
   data_note?: string;

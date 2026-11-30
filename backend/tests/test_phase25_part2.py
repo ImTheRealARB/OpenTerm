@@ -6,7 +6,9 @@ server compiles and refuses before any job, the worker runs the Python port, and
 
 from __future__ import annotations
 
+import json
 import time
+from pathlib import Path
 
 import pytest
 
@@ -65,8 +67,17 @@ def test_bt_script_matches_the_same_rule_and_keeps_the_labels(client):
     assert labels["fees_bps"] == 5 and "STOP 8" in labels["stops"]  # the header's defaults reached the engine
     assert labels["prices"] in ("ADJ", "RAW") and labels["sources"][0]["symbol"] == "AAPL"
     assert "SCRIPT CROSS" in labels["script"]
+    # review 2026-11-30: a script can short with strategy.short, so its run never says LONG ONLY
+    assert labels["short"] is False and labels["short_rule"] == "SHORTS: BY THE SCRIPT (strategy.short)"
     assert by_script["script"] == "CROSS" and by_rule["script"] is None
     assert any(c["script"] == "CROSS" for c in client.get("/api/bt/runs").json()["runs"])
+
+
+def test_script_short_rule_names_markets_that_do_not_fill_shorts():
+    from openterm.api import script_short_rule
+
+    assert "NOT FILLED" in script_short_rule("india") and "NSE/BSE" in script_short_rule("composite")
+    assert script_short_rule("crypto") == "SHORTS: BY THE SCRIPT (strategy.short)"
 
 
 def test_bt_script_inputs_and_options_override_the_header(client):
@@ -117,26 +128,74 @@ def _res(bar_t, msgs, date="2026-11-27"):
 def test_decide_never_fires_the_first_bar_and_fires_each_new_bar_once():
     from openterm.script_alerts import decide
 
-    st, out = decide({}, _res(100, ["up"]), now=1, fixtures=False)
+    st, out = decide({}, _res(100, ["up"]), now=1, test_data=None)
     assert out == [] and st["base_t"] == 100 and "ALREADY TRUE THEN" in st["note"]
-    st, out = decide(st, _res(100, ["up"]), now=2, fixtures=False)  # the same bar again: nothing
+    st, out = decide(st, _res(100, ["up"]), now=2, test_data=None)  # the same bar again: nothing
     assert out == []
-    st, out = decide(st, _res(200, []), now=3, fixtures=False)  # a new bar without the condition
+    st, out = decide(st, _res(200, []), now=3, test_data=None)  # a new bar without the condition
     assert out == [] and "NOTHING TO FIRE" in st["note"]
-    st, out = decide(st, _res(300, ["up"], "2026-11-29"), now=4, fixtures=False)
+    st, out = decide(st, _res(300, ["up"], "2026-11-29"), now=4, test_data=None)
     assert out == ["up"] and st["fired_t"] == 300 and st["fired_bar"] == "2026-11-29"
-    st, out = decide(st, _res(300, ["up"]), now=5, fixtures=False)  # checked again on the same bar: never twice
+    st, out = decide(st, _res(300, ["up"]), now=5, test_data=None)  # checked again on the same bar: never twice
     assert out == [] and st["note"].startswith("FIRED ON 2026-11-29")
 
 
 def test_decide_never_sends_in_fixture_mode_and_shows_a_script_error():
     from openterm.script_alerts import decide
 
-    st, _ = decide({}, _res(100, []), now=1, fixtures=True)
-    st, out = decide(st, _res(200, ["up"]), now=2, fixtures=True)
+    st, _ = decide({}, _res(100, []), now=1, test_data="FIXTURE MODE")
+    st, out = decide(st, _res(200, ["up"]), now=2, test_data="FIXTURE MODE")
     assert out == [] and "FIXTURE MODE" in st["note"] and "fired_t" not in st
-    st, out = decide(st, {"error": "SCRIPT ERROR AT BAR 3: X (LINE 2)"}, now=3, fixtures=False)
+    st, out = decide(st, {"error": "SCRIPT ERROR AT BAR 3: X (LINE 2)"}, now=3, test_data=None)
     assert out == [] and st["note"] == "NOT CHECKED: SCRIPT ERROR AT BAR 3: X (LINE 2)" and st["base_t"] == 100
+
+
+def test_decide_replaces_a_one_off_failure_note_on_the_next_good_check_and_synthetic_never_sends():
+    # Review S2 (2026-11-30): a NOT CHECKED note stayed until a new daily bar arrived.
+    from openterm.script_alerts import decide, test_data_of
+
+    st, _ = decide({}, _res(100, []), now=1, test_data=None)
+    watching = st["note"]
+    st, _ = decide(st, {"error": "PROVIDER DOWN"}, now=2, test_data=None)
+    assert st["note"] == "NOT CHECKED: PROVIDER DOWN"
+    st, out = decide(st, _res(100, []), now=3, test_data=None)  # same bar, good check
+    assert out == [] and st["note"] == watching and st["checked"] == 3
+    assert test_data_of(False, "SYN0042") == "SYNTHETIC DATA" and test_data_of(False, "AAPL") is None
+    assert test_data_of(True, "AAPL") == "FIXTURE MODE"
+    st, out = decide(st, _res(200, ["up"]), now=4, test_data=test_data_of(False, "SYN0042"))
+    assert out == [] and "SYNTHETIC DATA: NOT SENT" in st["note"]
+
+
+def _server_row(client, aid):
+    end = time.monotonic() + 60
+    while time.monotonic() < end:
+        row = next(x for x in client.get("/api/scripts/alerts").json()["alerts"] if x["id"] == aid)
+        if (row.get("server") or {}).get("note"):
+            return row["server"]
+        time.sleep(0.1)
+    raise AssertionError("no server check")
+
+
+def test_a_repeat_check_on_the_same_bars_is_applied_from_the_job_cache(client):
+    # Review S2: the runner answers a repeat check from its cache and the job hook does not run again, so check_one applies it.
+    from openterm import script_alerts
+
+    _save(client, "UP", INDICATOR)
+    a = client.post("/api/scripts/alerts", json={"symbol": "AAPL", "script": "UP", "cond": "up DAY"}).json()
+    first = _server_row(client, a["id"])
+    assert first["note"].startswith("WATCHING FROM") and first["source"] and first["as_of"]  # review S3: source and age kept
+    db = client.app.state.userdata.db
+
+    async def one_off_failure():
+        st = (await script_alerts.states(db))[a["id"]]
+        await script_alerts._save_state(db, a["id"], {**st, "note": "NOT CHECKED: PROVIDER DOWN", "checked": 1.0})
+
+    client.portal.call(one_off_failure)
+    alert = {k: a[k] for k in ("id", "symbol", "script", "cond", "side")}
+    job = client.portal.call(script_alerts.check_one, client.app, alert)
+    assert job.get("cached") is True and "bar_t" in job["result"]  # the stored result keeps the script's answer
+    st = client.portal.call(script_alerts.states, db)[a["id"]]
+    assert st["note"] == first["note"] and st["checked"] > 1.0
 
 
 def test_new_script_alert_runs_on_the_server_and_its_first_check_is_listed(client):
@@ -244,3 +303,15 @@ def test_scan_marks_a_symbol_the_script_fails_on(client):
     assert t["state"] == "done", t
     bad = [r for r in t["result"]["rows"] if not r["valid"]]
     assert bad and all(r["note"].startswith("SCRIPT ERROR AT BAR") for r in bad)
+
+
+# --- review 2026-11-30 S4: the Python host's input parsing is checked against the same cases as the TS original -----------
+
+
+@pytest.mark.parametrize("case", json.loads((Path(__file__).parent / "fixtures" / "script_inputs_cases.json")
+                                            .read_text(encoding="utf-8"))["cases"], ids=lambda c: repr(c["raw"]))
+def test_inputs_from_raw_matches_the_shared_cases(case):
+    from openterm.script.host import inputs_from_raw
+
+    defs = json.loads((Path(__file__).parent / "fixtures" / "script_inputs_cases.json").read_text(encoding="utf-8"))["defs"]
+    assert inputs_from_raw(defs, case["raw"]) == (case["values"], case["errors"])

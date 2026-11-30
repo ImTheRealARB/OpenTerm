@@ -873,6 +873,16 @@ async def _bt_script(request: Request, body: dict, interval: str):
     return program, script
 
 
+def script_short_rule(engine: str) -> str:
+    """The short-selling label of a script BT run. `SHORT` does not apply to a script (it shorts with strategy.short), so
+    `short` stays False there and this label says what really happens (review 2026-11-30: the run said LONG ONLY)."""
+    if engine == "india":
+        return "SHORTS: BY THE SCRIPT, BUT NOT FILLED (NSE/BSE: NO OVERNIGHT RETAIL SHORTS)"
+    if engine == "composite":
+        return "SHORTS: BY THE SCRIPT (NOT FILLED FOR NSE/BSE SYMBOLS)"
+    return "SHORTS: BY THE SCRIPT (strategy.short)"
+
+
 async def _bt_params(request: Request, body: dict) -> dict:
     import hashlib
 
@@ -1011,7 +1021,8 @@ async def _bt_params(request: Request, body: dict) -> dict:
         "warmup_bars": int(warmup or 0), "short": short, "prices": "ADJ" if adjusted else "RAW",
         "sources": [{"symbol": x, "name": envs[x].get("source"), "as_of": envs[x].get("as_of"),
                      "age_s": envs[x].get("age_s"), "stale": envs[x].get("stale", False)} for x in wanted] + script_envs,
-        **({"script": f"SCRIPT {script['name']}: SIGNALS FROM THE SCRIPT, FILLED AT THE NEXT BAR'S OPEN"} if script else {}),
+        **({"script": f"SCRIPT {script['name']}: SIGNALS FROM THE SCRIPT, FILLED AT THE NEXT BAR'S OPEN",
+            "short_rule": script_short_rule(engine)} if script else {}),
         "benchmark": wanted[-1] if bench else "EQUAL-WEIGHT BUY AND HOLD OF THE TRADED SYMBOLS",
         **({"model": catalog.OPTIONS_LABEL, "commission": f"FEES= {fees or 0:g} BPS OF PREMIUM", "slippage": "NONE MODELLED",
             "default_iv": 0.3, "iv_note": "HISTORICAL VOL (30 BARS); 0.30 UNTIL A FULL WINDOW EXISTS"} if is_opt else {}),
