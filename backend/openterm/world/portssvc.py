@@ -6,7 +6,6 @@ whose name or country contains every word. See `ports.py` for why it never downl
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any
 
 from ..errors import DataError
@@ -27,7 +26,7 @@ async def ports_board(svc: Any, query: str) -> dict[str, Any]:
         words = ports.words_of(query)
     except ValueError as e:
         raise DataError("bad_request", str(e), "") from e
-    today = datetime.now(UTC).date()
+    today = svc.today()
 
     async def fetch() -> dict:
         got, failed = await svc.router.call("ports_activity", lambda p: p.ports_activity(today, words))

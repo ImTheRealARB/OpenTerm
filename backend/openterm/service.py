@@ -9,7 +9,7 @@ import logging
 import re
 import time
 from collections.abc import Awaitable, Callable
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, ClassVar
 
 from . import cachekeys as ck
@@ -63,6 +63,7 @@ class DataService:
         self.router = router
         self.local: LocalData | None = None  # IMPORT: set by the lifespan (bars the user imported)
         self.research = None  # Phase 13 research functions: set by the lifespan (research/service.py)
+        self.fixed_today: date | None = None  # fixture mode only: set by the lifespan, see today()
         self.derivs = None  # Phase 14 options, rates and futures: set by the lifespan (derivs/service.py)
         self.rates_views = None  # Phase 14 RATES views (EUR, GBP, CAD, JPY, SPRD, AUCT, NS): set by the lifespan (rates/service.py)
         self.cache = cache
@@ -76,6 +77,12 @@ class DataService:
         self.fresh_hits = 0
         self.stale_hits = 0
         self.misses = 0
+
+    def today(self) -> date:
+        """Today's date (UTC) for screens that ask a source for "the last N days" or "the newest one so far".
+        Fixture mode answers with the day the recordings were made. With the real clock, "the last 40 days" moves past the
+        recorded rows after some weeks, and tests fail although no code changed."""
+        return self.fixed_today or datetime.now(UTC).date()
 
     # --- coalescing -------------------------------------------------------------------------
     async def _once(self, key: str, fetch: Callable[[], Awaitable[dict]]) -> dict:

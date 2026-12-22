@@ -1,13 +1,14 @@
 """PORTS: IMF PortWatch daily port activity, on real recordings of the ArcGIS layers (2026-11-05); no network."""
 
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 
 from openterm.providers.base import ProviderError
 from openterm.providers.portwatch import PORTS_DAILY_URL, PORTS_LIST_URL, PortWatchProvider
+from openterm.service import DataService
 from openterm.world import ports
 
 FIX = Path(__file__).parent / "fixtures"
@@ -221,3 +222,19 @@ def test_route_no_match_is_a_not_found_with_advice(client):
 def test_route_too_many_words_is_a_bad_request(client):
     r = client.get("/api/world/ports", params={"q": "a b c d e"})
     assert r.status_code == 400 and "TOO MANY WORDS" in r.json()["error"]
+
+
+# --- the date the recordings are read with ------------------------------------------------------------------------------
+def test_fixture_mode_reads_the_recordings_on_their_own_date(client):
+    """The real clock once made this file fail with no code change: the 40-day window had moved past the recorded rows."""
+    svc = client.app.state.service
+    assert svc.today() == TODAY
+    fomc = client.get("/api/macrod/fomc")
+    assert fomc.status_code == 200, fomc.text
+
+
+def test_live_mode_uses_the_real_date():
+    """The fixed date must never leak into the real app: without fixture mode, today is the real UTC day."""
+    before = datetime.now(UTC).date()
+    got = DataService(router=None, cache=None).today()
+    assert before <= got <= datetime.now(UTC).date()  # two readings, so the test also holds at midnight

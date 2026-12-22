@@ -6,7 +6,6 @@ fetches itself: earthquakes (USGS), natural events (NASA EONET), ports (IMF Port
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any
 
 from ..errors import DataError
@@ -52,7 +51,7 @@ async def events(svc: Any) -> dict[str, Any]:
 
 
 async def ports_map(svc: Any) -> dict[str, Any]:
-    today = datetime.now(UTC).date()
+    today = svc.today()
 
     async def fetch() -> dict:
         got, failed = await svc.router.call("ports_activity", lambda p: p.ports_geo(today))

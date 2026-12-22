@@ -9,6 +9,7 @@ import json
 import os
 from collections import defaultdict
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -16,6 +17,9 @@ import httpx
 from .filings_fixtures import route_filings  # Phase 29: FTS, MA, LEGAL, BIO, RELS, ESG
 from .macrod_fixtures import route_macrod  # Phase 30: macro, rates and commodities depth
 
+# "Today" for every screen that uses DataService.today() in fixture mode: the day the PortWatch rows were recorded, eight days after
+# the newest recorded Fed statement. When you record those again, move this date to the new recording day.
+RECORDED_ON = date(2026, 11, 5)
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 
 ROUTES = {

@@ -110,6 +110,10 @@ async def lifespan(app: FastAPI):
     from .derivs.service import Derivs
 
     service.derivs = Derivs(service, settings.openterm_fixtures, db)
+    if settings.openterm_fixtures:
+        from .providers.fixtures import RECORDED_ON
+
+        service.fixed_today = RECORDED_ON  # recorded data needs the recorded date; live mode always uses the real one
 
     # --- Phase 29: fundamentals depth (GF EM DDIS SCORE FRM EQS BT IBQ REVS) ---
     from .fund.service import Fund
