@@ -115,6 +115,10 @@ class SecProvider(Provider):
             raise ProviderError("not_found", f"no SEC filer with ticker {t}")
         return cik
 
+    async def warm(self) -> None:
+        """Load the ticker -> CIK list before the first filings screen needs it (warm.py)."""
+        await self.cik("AAPL")
+
     async def submissions(self, cik: int) -> dict:
         hit = self._subs.get(cik)
         if hit and time.time() - hit[0] < SUBS_MEMO_S:
@@ -123,7 +127,9 @@ class SecProvider(Provider):
         if not isinstance(body, dict) or "filings" not in body:
             raise ProviderError("not_found", "no submissions")
         parsed = parse_submissions(body)
-        self._subs[cik] = (time.time(), parsed)
+        now = time.time()
+        self._subs = {k: v for k, v in self._subs.items() if now - v[0] < SUBS_MEMO_S}  # expired filers were kept forever (a slow leak)
+        self._subs[cik] = (now, parsed)
         return parsed
 
     async def fundamentals(self, symbol: str) -> dict:

@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 
 from . import ast as A
-from .errors import ScriptCompileError, err
+from .errors import err
 from .names import BY_NAME, COLORS, METHOD_NAMESPACES, NAMESPACES, SOURCES, Builtin
 
 NAN = float("nan")
@@ -624,9 +624,3 @@ class Checker:
 def check(stmts: list) -> list[dict]:
     """Check a parsed script. Returns the list of compile errors (empty when the script is fine)."""
     return Checker().check_program(stmts)
-
-
-def check_or_raise(stmts: list) -> None:
-    errors = check(stmts)
-    if errors:
-        raise ScriptCompileError(errors)

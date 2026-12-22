@@ -85,20 +85,6 @@ export const COLORS: Record<string, string> = {
   black: "#363a45",
 };
 
-export const PLOT_STYLES = ["line", "stepline", "histogram", "columns", "circles", "area"] as const;
-export const SHAPE_STYLES = [
-  "triangleup",
-  "triangledown",
-  "circle",
-  "cross",
-  "diamond",
-  "arrowup",
-  "arrowdown",
-  "labelup",
-  "labeldown",
-] as const;
-export const SHAPE_LOCATIONS = ["abovebar", "belowbar", "absolute"] as const;
-export const TABLE_POSITIONS = ["top_left", "top_right", "bottom_left", "bottom_right"] as const;
 export const SOURCES = ["open", "high", "low", "close", "volume", "hl2", "hlc3", "ohlc4"] as const;
 /** Accepted timeframe spellings, normalised to the first form. */
 export const TIMEFRAMES: Record<string, string> = {

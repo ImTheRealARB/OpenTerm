@@ -235,14 +235,6 @@ def parse_formula(text: str, resolve: Callable[[str], str] | None = None) -> Exp
     return expr
 
 
-def is_formula(text: str) -> bool:
-    """True for text that is a formula, or an operator-bearing text that fails to parse (it is still no symbol)."""
-    try:
-        return parse_formula(text) is not None
-    except SymMathError:
-        return True
-
-
 def legs(expr: Expr) -> list[str]:
     """The distinct symbols of a formula, in the order they first appear."""
     out: dict[str, None] = {}

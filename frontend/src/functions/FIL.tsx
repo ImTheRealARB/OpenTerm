@@ -1,6 +1,7 @@
 /** SEC filings index (SEC is an alias): newest first, form filter, Enter opens the document on sec.gov. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
+import { TabRow } from "../components/TabRow";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
 import { secApi } from "../net/secApi";
@@ -80,14 +81,7 @@ export default function FIL({ panelId, security, args }: FunctionProps) {
         extra={d && ` · ${rows.length} OF ${d.total} FILINGS${d.fiscal_year_end ? ` · FYE ${d.fiscal_year_end}` : ""}`}
         keys="1-6/TAB FORM · J/K MOVE · ENTER OPEN · I INDEX · E CSV · F5 REFRESH"
       />
-      <div className="tabs">
-        {QUICK.map((f, i) => (
-          <span key={f} className={f === form ? "on" : "dim"}>
-            {i + 1} {label(f)}
-          </span>
-        ))}
-        {form && !QUICK.includes(form) && <span className="on">FORM {form}</span>}
-      </div>
+      <TabRow tabs={QUICK.map((f) => [f, label(f)] as const)} active={form} onPick={setForm} extra={form && !QUICK.includes(form) ? `FORM ${form}` : undefined} />
       <ErrorLine error={error} hasData={!!env} />
       {d && rows.length === 0 && !error && <div className="warn">NO {label(form)} FILINGS FOR {symbol}</div>}
       <Grid ref={grid} columns={COLUMNS} rows={rows} />

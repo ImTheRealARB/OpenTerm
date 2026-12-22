@@ -31,7 +31,7 @@ To add a source: write the adapter ([ADDING_A_PROVIDER.md](ADDING_A_PROVIDER.md)
 | **USGS earthquakes, NASA EONET** (new, `MAP`) | none | M4.5+ quakes of the past 7 days; open natural events (storms, volcanoes, floods, sea ice) without wildfires | `MAP` layers `QUAKES`, `EVENTS` |
 | **Frankfurter** (new) | none | ECB reference rates: one fix per business day for FX pairs (EURUSD=X, USDINR=X, crosses), back to 1999; no high/low | `history` below Yahoo, `quotes` below Yahoo (Yahoo-down fallback for FX) |
 | **Companies House, Marketaux, Etherscan** (new) | free keys | `UKCO` UK register; `N` headlines with sentiment; `ADDR` EVM address and gas | specialists (Marketaux joins the news order) |
-| Yahoo, Nasdaq, SEC EDGAR, FRED (keyless CSV), ECB, BoE, BoC, MoF, Treasury, CFTC, Deribit, OKX, Binance, Kraken, Coinbase, CoinGecko, DefiLlama, Polymarket, Kalshi, World Bank, DBnomics, Open-Meteo, NWS, NSE archive, AMFI, GDELT, RSS | none | global shares, rates, futures, crypto, macro, weather, prediction markets, funds, news | fallbacks and specialists |
+| Yahoo, Nasdaq, SEC EDGAR, FRED (keyless CSV), ECB, BoE, BoC, MoF, Treasury, CFTC, Deribit, OKX, Binance, Kraken, Coinbase, CoinGecko, DefiLlama, Polymarket, Kalshi, World Bank, DBnomics, Open-Meteo, NWS, NSE archive, AMFI, Bing News RSS, GDELT, RSS | none | global shares, rates, futures, crypto, macro, weather, prediction markets, funds, news | fallbacks and specialists |
 | Finnhub, Alpaca (IEX), EIA, OpenFIGI, Tradier, FRED API | free keys | news, ratings, real-time US trades, energy, identifiers, options | specialists |
 | **Twelve Data, Polygon (now Massive), FMP, Alpha Vantage** (new, workstream 07) | free keys, inert until set | quotes, candles, symbol search, and (FMP, Alpha Vantage) FA statements; Twelve Data adds FX and non-US exchanges | `quotes` / `history` below Yahoo in this order: Twelve Data, FMP (quotes) or Polygon (history), then the other, Alpha Vantage last; `search` below Yahoo; `fundamentals` below SEC (FMP, then Alpha Vantage). With no key none of them is asked and the chain is exactly the old one. Limits and terms: see "Keyed market data" below |
 
@@ -111,7 +111,7 @@ account was available to check the live plans, and free tiers change. Re-check o
 ### Already in OpenTerm (no action)
 
 Yahoo, Nasdaq, SEC EDGAR, FRED, ECB, BoE, BoC, Japan MoF, US Treasury and TreasuryDirect, CFTC, FINRA, Deribit, OKX, Binance, CoinGecko, DefiLlama,
-Polymarket, Kalshi, World Bank, DBnomics, Open-Meteo, NWS, NSE archive, AMFI, GDELT, RSS, Ken French, OpenFIGI, EIA, Finnhub, Alpaca, Tradier, FMP
+Polymarket, Kalshi, World Bank, DBnomics, Open-Meteo, NWS, NSE archive, AMFI, Bing News RSS, GDELT, RSS, Ken French, OpenFIGI, EIA, Finnhub, Alpaca, Tradier, FMP
 (quotes, daily candles, search and annual statements as a keyed fallback; quarterly statements, intraday and most non-US data are paid), Twelve Data, Alpha Vantage, Polygon, Kite.
 
 ### What Bloomberg has that has no free equivalent

@@ -773,19 +773,29 @@ class DataService:
             raise DataError("bad_request", "DAYS: 1-62")
 
         async def fetch() -> dict:
+            from .world.fomc_eco import fomc_events
+
             since = _macro.ny_today() - timedelta(days=62)
-            out, failed = await self.router.call("eco_calendar", lambda p: p.eco_calendar(since))
+
+            async def fomc() -> list[str] | None:
+                """The Fed's own FOMC decision dates (Phase 14 provider), or None when its page is down (said in `notes`, not hidden)."""
+                if getattr(self, "derivs", None) is None:
+                    return None
+                try:
+                    return await self.derivs.fomc_dates()
+                except (AllFailed, DataError):
+                    return None
+
+            # The agency calendars and the Fed's page are independent, so they are fetched side by side.
+            (out, failed), dates = await asyncio.gather(
+                self.router.call("eco_calendar", lambda p: p.eco_calendar(since)), fomc())
             events = [e.model_dump() for e in out["events"]]
             notes: list[str] = []
-            try:  # Phase 19: the Fed's own FOMC decision dates (Phase 14 provider) join the calendar; the page being down is said, not hidden
-                from .world.fomc_eco import fomc_events
-
-                if getattr(self, "derivs", None) is None:
-                    raise DataError("unavailable", "no futures service")
-                have = {(e["date"], e["agency"]) for e in events}
-                events += [e for e in fomc_events(await self.derivs.fomc_dates(), since.isoformat()) if (e["date"], e["agency"]) not in have]
-            except (AllFailed, DataError):
+            if dates is None:
                 notes.append("FOMC: STALE (federalreserve.gov DID NOT ANSWER)")
+            else:
+                have = {(e["date"], e["agency"]) for e in events}
+                events += [e for e in fomc_events(dates, since.isoformat()) if (e["date"], e["agency"]) not in have]
             events.sort(key=lambda e: (e["ts"], e["agency"], e["name"]))
             return {"data": {"events": events, "failed": out["failed"], "notes": notes},
                     "source": events[0]["source"] if events else None, "fallback_from": failed}

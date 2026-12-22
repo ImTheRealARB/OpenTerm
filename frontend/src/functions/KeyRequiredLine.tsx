@@ -31,9 +31,10 @@ export function KeyRequiredLine({ error }: { error: ApiError }) {
 /**
  * The visible part of a KEY REQUIRED message. Terminal mode: the amber line (Enter opens APIKEYS, see above).
  * GUI mode: a PanelNote with the same exact text, one plain sentence and an "Open API keys" button.
+ * `optional`: the panel already shows data and the key only adds more, so GUI mode uses one line instead of the large note.
  * Panels that print their own "KEY REQUIRED: set X in APIKEYS" text use this too, so every one looks the same.
  */
-export function KeyNeeded({ text, keyName, enterOpens = false }: { text: string; keyName: string; enterOpens?: boolean }) {
+export function KeyNeeded({ text, keyName, enterOpens = false, optional = false }: { text: string; keyName: string; enterOpens?: boolean; optional?: boolean }) {
   const gui = useStore(settingsStore, (s) => s.mode === "gui");
   const panelId = usePanelId();
   if (!gui)
@@ -46,6 +47,13 @@ export function KeyNeeded({ text, keyName, enterOpens = false }: { text: string;
     const p = workspace.get().panels[panelId];
     if (p) navigate(panelId, { fn: "APIKEYS", security: currentView(p).security, args: [keyName] });
   };
+  if (optional)
+    return (
+      <div className="keyreq keyline">
+        <span>{text}</span>
+        <button type="button" className="notes-more" onClick={open}>Open API keys</button>
+      </div>
+    );
   return (
     // The wrapper only recolours the message amber (a missing key is a setup state, not a failure).
     <div className="keyreq">

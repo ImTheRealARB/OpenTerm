@@ -93,8 +93,6 @@ _COMMISSION_PER_CONTRACT: dict[str, float] = {
 _DEFAULT_COMMISSION = 2.50
 
 
-_MONTH_CODES = set("FGHJKMNQUVXZ")
-
 # Every listed product, longest first: _extract_product resolves a symbol against this table BEFORE falling back to
 # shape regexes, because the shapes alone are ambiguous. Three ways they fail: a digit inside the letters (M2K,
 # M2KZ4) that no letters-only group can span, a product whose own last letter doubles as a month code (MYM, FESX,

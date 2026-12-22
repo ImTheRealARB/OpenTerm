@@ -33,7 +33,7 @@ import httpx
 from .. import errkinds as K
 from ..ratelimit import RateLimited
 from ..redact import redact
-from .base import Provider, ProviderError
+from .base import Provider, ProviderError, Throttled
 
 
 class KeyedProvider(Provider):
@@ -105,7 +105,7 @@ class KeyedProvider(Provider):
         try:
             await self.bucket.acquire(self.max_wait)
         except RateLimited as e:
-            raise ProviderError(K.RATE_LIMITED, str(e)) from e
+            raise Throttled(str(e)) from e
         auth = self.auth_params()
         sent = {**(params or {}), **auth} if auth else params
         headers = {**self.headers, **self.auth_headers()}

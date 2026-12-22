@@ -69,10 +69,6 @@ def merge_concept(frames: list[dict[int, dict]]) -> dict[int, dict]:
     return out
 
 
-def year_values(by_concept: dict[str, dict[int, dict]], cik: int) -> dict[str, float | None]:
-    return {k: (m.get(cik) or {}).get("val") for k, m in by_concept.items()}
-
-
 def fields_for(cur: dict[str, float | None], prev: dict[str, float | None]) -> dict[str, float | None]:
     """Screen field values of one filer for one calendar year (prev = the year before, for GROWTH)."""
     def div(a, b):

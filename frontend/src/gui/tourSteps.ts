@@ -34,8 +34,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     title: "Panel buttons and help",
-    text: "Each panel has its own button row. The ? button explains the panel: what it shows, its keys and related functions ({helpDrawer}).",
-    selectors: [".panel.focus .pt-help", ".pt-help"],
+    text: "Each panel has its own button row. The yellow ? on its title bar explains the panel: what it shows, its keys and related functions ({helpDrawer}).",
+    selectors: [".panel.focus .ph-help", ".ph-help"],
   },
 ];
 

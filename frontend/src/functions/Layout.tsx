@@ -1,3 +1,4 @@
+import { PanelNote } from "../components/PanelNote";
 import { useEffect, useRef, useState } from "react";
 import { deleteLayout, layoutList, loadLayout, refreshLayouts } from "../command/layouts";
 import { prefillCommand } from "../components/CommandLine";
@@ -89,7 +90,7 @@ export default function Layout({ panelId }: FunctionProps) {
         LAYOUTS {err && <span className="err">STALE: {err}</span>}
       </h2>
       {list.length === 0 ? (
-        <div className="dim">NO SAVED LAYOUTS. LAYOUT SAVE NAME (OR CTRL+S) SAVES THIS WORKSPACE.</div>
+        <PanelNote kind="empty" hint="LAYOUT SAVE NAME (OR CTRL+S) SAVES THIS WORKSPACE.">NO SAVED LAYOUTS.</PanelNote>
       ) : (
         <table className="t">
           <colgroup>

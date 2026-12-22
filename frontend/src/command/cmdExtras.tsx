@@ -6,6 +6,7 @@
 import { FUNCTIONS, isFunction } from "../functions/registry";
 import { execute } from "./execute";
 import { history } from "./history";
+import { noteOf } from "./nlFallback";
 import { needsNatural, resolveNatural } from "./nlRun";
 import { fail, info } from "./status";
 import type { ReactNode } from "react";
@@ -63,10 +64,10 @@ export function previewNl(v: string, ui: Ui): void {
  * Runs the command a plain-English phrase stands for and tells the user the code, so they learn it.
  * `keepFn` is true in GUI mode: "apple" resolves to the bare ticker AAPL, which then keeps the panel's chart (see `execute`).
  */
-export function runNl(command: string, typed: string, newPanel: boolean, keepFn: boolean, finish: () => void): void {
+export function runNl(command: string, typed: string, newPanel: boolean, keepFn: boolean, finish: () => void, why?: string): void {
   if (!execute(command, { newPanel, keepFn })) return;
   finish();
-  info(`${typed.trim().toUpperCase()} -> ${command}`);
+  info(`${typed.trim().toUpperCase()} -> ${command}${noteOf(why)}`);
 }
 
 /**
@@ -85,7 +86,7 @@ export async function viaNatural(text: string, newPanel: boolean, keepFn: boolea
   cancelPreview();
   const r = await resolveNatural(text).catch(() => ({ kind: "asis" }) as const);
   if (ui.value() !== text) return; // the user kept typing
-  if (r.kind === "command") runNl(r.command, text, newPanel, keepFn, finish);
+  if (r.kind === "command") runNl(r.command, text, newPanel, keepFn, finish, r.why);
   else if (r.kind === "choices") {
     ui.setItems(meaning(r));
     ui.setSel(0);

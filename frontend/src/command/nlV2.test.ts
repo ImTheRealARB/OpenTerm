@@ -397,8 +397,8 @@ describe("Yahoo name search fallback (nlRemote.pickRemote, the pure half)", () =
     expect(r?.kind).toBe("choices");
   });
   it("the search is only asked for when nothing local knew the name", () => {
-    const r = interpretNatural("zomato stock 5 years", ctx);
-    expect(r).toEqual({ kind: "none", lookup: { phrase: "zomato", template: "{S} GP 5Y" } });
+    const r = interpretNatural("krafton stock 5 years", ctx); // was "zomato", which is an alias now (it renamed itself Eternal)
+    expect(r).toEqual({ kind: "none", lookup: { phrase: "krafton", template: "{S} GP 5Y" } });
     expect(interpretNatural("apple stock", ctx).kind).toBe("command"); // known locally: no lookup
     expect(interpretNatural("gold price", ctx).kind).toBe("command"); // known by alias: no lookup
     expect(interpretNatural("xyzzy blorp", ctx)).toMatchObject({ kind: "none", lookup: { phrase: "xyzzy blorp" } });
@@ -407,7 +407,7 @@ describe("Yahoo name search fallback (nlRemote.pickRemote, the pure half)", () =
   // (nlResolve awaits the load first), e.g. when the Nasdaq screener is blocked. The Yahoo search is the fallback for that
   // case, so it is asked for. Before this, plain English went silent: "apple stock price past 5 years" showed no preview.
   it("the search is asked for when the company list is unavailable", () => {
-    expect(interpretNatural("zomato stock", { ...ctx, companies: null })).toEqual({ kind: "none", lookup: { phrase: "zomato", template: "{S} GP" } });
+    expect(interpretNatural("krafton stock", { ...ctx, companies: null })).toEqual({ kind: "none", lookup: { phrase: "krafton", template: "{S} GP" } });
     expect(interpretNatural("apple stock price past 5 years", { ...ctx, companies: null })).toEqual({ kind: "none", lookup: { phrase: "apple", template: "{S} GP 5Y" } });
   });
   it("no lookup for filler-only text", () => {

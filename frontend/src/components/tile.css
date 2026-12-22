@@ -13,3 +13,6 @@
 :root[data-mode="gui"] .tile { border-radius: 3px; overflow: hidden; }
 :root[data-mode="gui"] .tile-go { border-radius: 2px; }
 :root[data-mode="gui"] .tile-go:hover { background: var(--sel); color: var(--val); }
+/* Room around the text: the header strip and the rows keep the full width, so a selected row still reaches both edges. */
+:root[data-mode="gui"] .tile-h { padding: 1px 8px; }
+:root[data-mode="gui"] .tile-b { padding: 4px 8px; }

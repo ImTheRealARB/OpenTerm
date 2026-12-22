@@ -15,8 +15,6 @@ from .sec_parse import MAX_PERIODS, ROWS
 
 # Yahoo-style interval -> bars in one regular US session (used to size a request and to declare `intraday_days`).
 BARS_PER_SESSION = {"1m": 390, "2m": 195, "5m": 78, "15m": 26, "30m": 13, "60m": 7, "90m": 5}
-# Candle length in minutes.
-INTERVAL_MINUTES = {"1m": 1, "2m": 2, "5m": 5, "15m": 15, "30m": 30, "60m": 60, "90m": 90}
 SESSIONS = {"1d": 1, "5d": 5}
 """Ranges that mean "the last N sessions": the window is fetched with a few spare days and cut to N sessions."""
 

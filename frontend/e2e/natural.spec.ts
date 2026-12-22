@@ -143,6 +143,23 @@ for (const mode of ["terminal", "gui"] as const) {
       await expect(page.getByTestId("eqs-interp")).toContainText("SHOWING:");
     });
 
+    test("a market phrase opens its screen, not a company with a similar name", async ({ page }) => {
+      await type(page, "show me the top gainers");
+      await expect(title(page)).toContainText("MOV");
+      await expect(page.locator(".msg.info")).toHaveText("SHOW ME THE TOP GAINERS -> MOV GAINERS");
+    });
+
+    test("a company name in front of a code works like its ticker", async ({ page }) => {
+      await type(page, "apple gp 5y");
+      await expect(title(page)).toContainText("AAPL | GP");
+    });
+
+    test("a sentence nobody understands offers places to go", async ({ page }) => {
+      await type(page, "explain options");
+      await expect(page.locator(".ac")).toContainText("ASK THE AI");
+      await expect(page.locator(".msg.info")).toContainText("DID YOU MEAN");
+    });
+
     test("nonsense keeps the normal error", async ({ page }) => {
       await type(page, "xyzzy blorp");
       await expect(page.locator(".msg.err")).toContainText("UNKNOWN FUNCTION");

@@ -6,8 +6,9 @@ import type {
 
 export const marketApi = {
   // `source` pins one data source (SRC=): the backend asks only that source and names it in an error.
-  quotes: (symbols: string[], source?: string) =>
-    get<{ results: Record<string, QuoteResult> }>("/api/quote", { symbols: symbols.join(","), source }, TTL.s2),
+  /** `fresh` skips this client's 2 s cache: a retry after a STALE answer must reach the server, not the same stale copy. */
+  quotes: (symbols: string[], source?: string, fresh = false) =>
+    get<{ results: Record<string, QuoteResult> }>("/api/quote", { symbols: symbols.join(","), source }, TTL.s2, fresh),
   /** Closes of the last two sessions per symbol (30 minute candles), for the boards' 2DAY sparkline. A symbol with no points is absent. */
   sparks: (symbols: string[], fresh = false) =>
     get<Envelope<Record<string, number[]>>>("/api/sparks", { symbols: symbols.join(",") }, TTL.m1, fresh),

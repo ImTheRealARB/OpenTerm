@@ -1,5 +1,5 @@
-"""News headlines: publisher RSS feeds (market top stories), Yahoo's per-symbol headline RSS, and the
-GDELT DOC API (keyword search). Headlines and links only; articles open on the publisher's site.
+"""News headlines: publisher RSS feeds (market top stories), Yahoo's per-symbol headline RSS, and
+keyword search (Bing News RSS, then the GDELT DOC API). Headlines and links only; articles open on the publisher's site.
 
 XML is parsed with the stdlib: Python 3.12 bundles Expat >= 2.6, which is not vulnerable to the
 billion-laughs and quadratic-blowup attacks, and ElementTree never fetches external entities.
@@ -15,7 +15,8 @@ import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import ClassVar
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
+from zoneinfo import ZoneInfo
 
 import orjson
 
@@ -227,6 +228,63 @@ class YahooRssProvider(Provider):
 
     async def probe(self) -> None:
         await self.news_symbol("SPY")
+
+
+def bing_target(url: str) -> str:
+    """The article's own address. Bing's feed links go through its click counter (bing.com/news/apiclick.aspx?...&url=<article>&...)."""
+    parts = urlsplit(url)
+    if not (parts.hostname or "").endswith("bing.com") or not parts.path.endswith("/apiclick.aspx"):
+        return url
+    target = (parse_qs(parts.query).get("url") or [""])[0]
+    return target if target.startswith(("https://", "http://")) else url
+
+
+BING_CLOCK = ZoneInfo("America/Los_Angeles")
+
+
+def bing_time(ts: float | None) -> float | None:
+    """Bing's feed writes US Pacific time but labels it GMT. Checked 2026-12-22 against the publishers' own timestamps: exactly 7 h early
+    in summer, 8 h in winter. So the clock reading is kept and the zone replaced."""
+    if ts is None:
+        return None
+    fixed = datetime.fromtimestamp(ts, UTC).replace(tzinfo=BING_CLOCK).timestamp()
+    return fixed if fixed <= time.time() else ts  # a story from the future means the label was right after all
+
+
+class BingNewsProvider(Provider):
+    """Keyword search, asked before GDELT because it usually answers in about half a second (GDELT: 5-15 s, often 429)."""
+
+    name = "bing_news"
+    label = "Bing News search RSS (unofficial)"
+    capabilities = frozenset({NEWS_KEYWORD})
+    markets = "Keyword search over worldwide news; about 12-25 headlines per search"
+    terms = "Public RSS feed for personal, non-commercial use in a feed reader. Links go to the original publishers."
+    rate = (2.0, 6)  # Bing publishes no limit; one search is two calls, so this allows about one search a second
+    timeout = 8.0
+    headers: ClassVar[dict[str, str]] = {"User-Agent": UA, "Accept": RSS_ACCEPT}
+
+    async def _page(self, query: str, **extra: str) -> list[NewsItem]:
+        # "+" means "must contain". Without it Bing answers big names (NVIDIA, GOLD, TESLA) with an empty feed.
+        query = query if query.startswith(("+", "-")) else f"+{query}"
+        content = await self.get_bytes("https://www.bing.com/news/search", {"q": query, "format": "rss", **extra})
+        out = []
+        for i in parse_rss(content, None, self.source):
+            url = bing_target(i.url)
+            # The id and publisher were made from the click-counter link: rebuild both from the real address.
+            out.append(i.model_copy(update={"id": item_id(url), "url": url, "publisher": domain(url), "published": bing_time(i.published)}))
+        return out
+
+    async def news_keyword(self, query: str) -> dict:
+        # One answer holds only about 12 headlines, so two pages are asked side by side. Do not use Bing's `qft` date sort or
+        # date range here: with them the feed ignores the search words and returns unrelated stories.
+        first, second = await asyncio.gather(self._page(query), self._page(query, first="13"))
+        items = merge([*first, *second])
+        if not items:
+            raise ProviderError("not_found", "no articles")
+        return {"items": items, "failed": []}
+
+    async def probe(self) -> None:
+        await self._page("markets")
 
 
 def gdelt_time(s: str | None) -> float | None:

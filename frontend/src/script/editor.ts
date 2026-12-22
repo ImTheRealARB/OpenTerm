@@ -232,7 +232,7 @@ const theme = EditorView.theme({
   // The auto-complete popup: flat, with the app's colours (no shadows or radii).
   ".cm-tooltip": { backgroundColor: "var(--bg)", color: "var(--fg)", border: "1px solid var(--line)", borderRadius: "0" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul": { fontFamily: "var(--font)", maxHeight: "14em" },
-  ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--sel)", color: "var(--fg)" },
+  ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--row-sel)", color: "var(--fg)" },
   ".cm-completionDetail": { color: "var(--fg-dim)", marginLeft: "0.5em", fontStyle: "normal" },
   ".cm-completionInfo": { color: "var(--fg)", padding: "2px 6px" },
 });

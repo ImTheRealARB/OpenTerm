@@ -36,6 +36,10 @@ export default function Shortcuts() {
             <td className="acc">J K ↑ ↓ PGUP PGDN G SHIFT+G</td>
             <td>TABLES: MOVE / PAGE / TOP / BOTTOM</td>
           </tr>
+          <tr>
+            <td className="acc">SHIFT+← SHIFT+→</td>
+            <td>WIDE TABLES: SCROLL SIDEWAYS (ALSO SHIFT + MOUSE WHEEL)</td>
+          </tr>
           {vim && (
             <tr>
               <td className="acc">ESC h l w b e 0 $ x dd cw i a A I k j / CTRL+D CTRL+U</td>

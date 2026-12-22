@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import logging
 import math
-import re as _re
 from abc import ABC, abstractmethod
 from collections import Counter
 from collections.abc import Callable
@@ -34,15 +33,6 @@ from ..rebalance_mask import (
     resolve_rebalance_dates,
     validate_rebalance_mask,
 )
-
-
-def _json_safe_scalar_metrics(metrics: dict[str, Any]) -> dict[str, Any]:
-    """Scalar metrics for stdout JSON; non-finite floats become null."""
-    return {
-        k: (None if isinstance(v, float) and not math.isfinite(v) else v)
-        for k, v in metrics.items()
-        if not isinstance(v, dict)
-    }
 
 logger = logging.getLogger(__name__)
 
@@ -79,23 +69,6 @@ class _ReductionOrder:
         return self.released_margin + self.realized_pnl - self.exit_commission
 
 
-_CRYPTO_RE = _re.compile(
-    r"^(?=[A-Z0-9]*[A-Z])[A-Z0-9]+-USDT$|^(?=[A-Z0-9]*[A-Z])[A-Z0-9]+/USDT$", _re.IGNORECASE
-)
-# Forex / metals in their explicit Yahoo notations, plus the bare-6-char
-# whitelist for XAUUSD / XAGUSD / XPTUSD / XPDUSD and G10 currencies. Mirrors
-# ``backtest.engines._market_hooks._MARKET_PATTERNS`` so the ffill-limit
-# decision (``10`` for cross-market vs ``5`` for single-market) reflects the
-# same market classification the engine composite would assign.
-_FX_RE = _re.compile(
-    r"^[A-Z]{3}/[A-Z]{3}$"
-    r"|^[A-Z]{6}\.FX$"
-    r"|^[A-Z]{6}=X$"
-    r"|^(?:XAU|XAG|XPT|XPD|EUR|GBP|JPY|CHF|CAD|AUD|NZD|USD)[A-Z]{3}$",
-    _re.IGNORECASE,
-)
-
-
 def _detect_market_for_align(code: str) -> str:
     """Lightweight market detection for ffill_limit calculation."""
     from .hooks import _detect_market
@@ -123,14 +96,6 @@ def _ffill_1d(col: np.ndarray, limit: int) -> None:
         else:
             last_valid = col[i]
             count = 0
-
-
-def _ffill_2d(arr: np.ndarray, limit: int = 5) -> np.ndarray:
-    """Forward-fill NaN values column-wise with limit."""
-    out = arr.copy()
-    for col in range(out.shape[1]):
-        _ffill_1d(out[:, col], limit)
-    return out
 
 
 # ─── Signal alignment (reused from daily_portfolio logic) ───

@@ -2,9 +2,10 @@
 import { pollMs } from "../settings/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
+import { TabRow } from "../components/TabRow";
 import { fmtAge, fmtBig, fmtChg, fmtPct, fmtPrice } from "../format";
 import { registerPanelKeys } from "../keys/panelKeys";
-import { usePanelRefresh } from "./panelRefresh";
+import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
 import type { Envelope, Mover, MoversPayload } from "../net/types";
@@ -29,7 +30,7 @@ const COLUMNS: Column<Mover>[] = [
   { title: "SECURITY", width: 8, text: (r) => r.symbol, color: () => "acc" },
   { title: "NAME", width: 34, text: (r) => r.name ?? "", color: () => "dim" },
   { title: "LAST", width: 11, align: "right", text: (r) => fmtPrice(r.price) },
-  { title: "CHG", width: 10, align: "right", text: (r) => fmtChg(r.change), color: (r) => dirColor(r.change) },
+  { title: "CHG", width: 10, align: "right", text: (r) => fmtChg(r.change, r.price), color: (r) => dirColor(r.change) },
   { title: "%CHG", width: 9, align: "right", text: (r) => fmtPct(r.change_pct), color: (r) => dirColor(r.change_pct) },
   { title: "VOLUME", width: 9, align: "right", text: (r) => fmtBig(r.volume) },
 ];
@@ -69,6 +70,7 @@ export default function MOV({ panelId, args }: FunctionProps) {
   useCsvExport(panelId, () => gridCsv(`MOV_${tab}`, COLUMNS, rows));
 
   usePanelRefresh(panelId, () => { void load(true); });
+  useStaleFollowUp(env, !!env?.stale, () => void load(true));
   useEffect(
     () =>
       registerPanelKeys(panelId, (e) => {
@@ -110,13 +112,7 @@ export default function MOV({ panelId, args }: FunctionProps) {
         {loading && <span className="dim"> · LOADING…</span>}
         <span className="dim legend"> · 1-5 / TAB SWITCH · J/K MOVE · ENTER DES · E CSV · F5 REFRESH</span>
       </div>
-      <div className="tabs">
-        {TABS.map(([k, label], i) => (
-          <span key={k} className={k === tab ? "on" : "dim"}>
-            {i + 1} {label}
-          </span>
-        ))}
-      </div>
+      <TabRow tabs={TABS} active={tab} onPick={setTab} />
       {error && (
         <div className="err">
           {error.message}

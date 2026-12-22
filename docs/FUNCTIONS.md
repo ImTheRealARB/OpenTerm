@@ -356,7 +356,7 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 | `THEME` | Colour theme |  | `[AMBER\|GREEN\|WHITE\|LIGHT]` | `THEME` |
 | `TAPE` | Ticker tape settings |  | `[ADD SYM \| DEL SYM \| RESET \| ON \| OFF]` | `TAPE` |
 | `LAYOUT` | Save / load named workspaces |  | `[SAVE\|LOAD\|DEL] name` | `LAYOUT` |
-| `MONITOR` | Alias of LAYOUT |  | `[SAVE\|LOAD\|DEL] name` | `MONITOR` |
+| `MONITOR` | Save / load named workspaces |  | `[SAVE\|LOAD\|DEL] name` | `MONITOR` |
 | `TMPL` | Workspace templates: Long-term, Day trader, Macro, India |  | `[LONGTERM\|DAY\|MACRO\|INDIA]` | `TMPL` |
 | `LINK` | Link panels by colour group |  | `[A\|B\|C\|D\|OFF]` | `LINK` |
 | `GRAB` | Panel picture (PNG) |  | `[SAVE \| VIA TG,EMAIL]` | `GRAB` |

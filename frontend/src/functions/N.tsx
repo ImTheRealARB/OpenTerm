@@ -1,4 +1,4 @@
-/** News: market top stories (RSS), a security's headlines (Yahoo RSS, GDELT), a GDELT keyword search, or the curated feeds filtered by section / country / sector / commodity / text. */
+/** News: market top stories (RSS), a security's headlines (Yahoo RSS, GDELT), a keyword search (Bing News, then GDELT), or the curated feeds filtered by section / country / sector / commodity / text. */
 import { pollMs } from "../settings/runtime";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkNewsItems } from "../command/alerts";
@@ -28,7 +28,7 @@ const COLUMNS: Column<Row>[] = [
   { title: "TIME", width: 8, text: (r) => fmtTime(r.published ? r.published * 1000 : null), color: (r) => (r.fresh ? "acc" : "dim") },
   { title: "AGE", width: 5, text: (r) => (r.published ? fmtAge(Math.max(0, Date.now() / 1000 - r.published)) : ""), color: (r) => (r.fresh ? "acc" : "dim") },
   { title: "SOURCE", width: 16, text: (r) => (r.publisher ?? "").toUpperCase(), color: () => "dim" },
-  { title: "HEADLINE", width: 160, text: (r) => r.title, color: (r) => (r.fresh ? "acc" : "fg") },
+  { title: "HEADLINE", width: 160, text: (r) => r.title, color: (r) => (r.fresh ? "acc" : "val") },
 ];
 
 function openArticle(url: string): void {
@@ -107,7 +107,7 @@ export default function N({ panelId, args, security, source }: FunctionProps) {
           <span className="dim"> · {d.feeds_ok}/{d.feeds_total} FEEDS OK</span>
         )}
         {d && d.failed.length > 0 && <span className="warn"> · NOT ANSWERING: {d.failed.join(", ")}</span>}
-        {loading && <span className="dim"> · LOADING…{query.kind === "keyword" && " (GDELT CAN TAKE 5-15 S)"}</span>}
+        {loading && <span className="dim"> · LOADING…{query.kind === "keyword" && " (THE BACKUP SOURCE, GDELT, CAN TAKE 5-15 S)"}</span>}
         <span className="dim legend"> · J/K MOVE · ENTER OPEN ARTICLE · E CSV · F5 REFRESH</span>
       </div>
       {/* The active filters, always visible, so a short list is never a mystery. */}
@@ -120,7 +120,7 @@ export default function N({ panelId, args, security, source }: FunctionProps) {
       {/* A failed fetch with nothing to show is a full-panel error; with old headlines on screen it stays one line above them. */}
       {error && isKeyRequired(error) && <KeyRequiredLine error={error} />}
       {error && !env && !isKeyRequired(error) && (
-        <PanelNote kind="error" hint={query.kind === "keyword" ? "GDELT allows one search per 5 s and often answers 429. Wait a moment, then F5." : "Press F5 to retry. The reason is given above."}>
+        <PanelNote kind="error" hint={query.kind === "keyword" ? "Neither news search answered. Wait a moment, then F5. N SEARCH words looks through the built-in feeds instead." : "Press F5 to retry. The reason is given above."}>
           {error.message}
           {error.detail && <span className="dim"> ({error.detail})</span>}
         </PanelNote>

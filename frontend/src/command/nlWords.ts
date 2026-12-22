@@ -30,6 +30,11 @@ export const COMMON_WORDS = new Set([
     "give goes gold gone grow half hand hard have here hold home hope hour into issue item jump just late lead less line list live " +
     "lose lost main mark mean meet mind move need none note once ones page peak pick plus pool pull push rate read rest rich risk rock " +
     "roll room rule save seem seen self send ship shop shot sign site size slow soon sort star stay step stop sure term test thus tick " +
-    "tool tops trade trend trust type used user very wait walk week went were west wide wish word worth yield zero zone"
+    "tool tops trade trend trust type used user very wait walk week went were west wide wish word worth yield zero zone " +
+    // subjects, not companies: alone they matched small caps ("market" -> MTAK, "crypto" -> CCEL, "weather" -> WFRD)
+    "market markets global world weather crypto inflation growth theme mode screen screener portfolio alert alerts prediction election " +
+    "yields bond bonds rate rates treasury government central calendar history average index sector sectors currency supply chain ratio " +
+    "fear greed intrinsic technical customers suppliers unusual activity explain calculate summarize summarise upcoming biggest dark light " +
+    "correlation backtest interest exchange mortgage should highs lows option options stock dividend dividends financial buying selling trades members"
   ).split(" "),
 ]);

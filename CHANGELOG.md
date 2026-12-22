@@ -2,6 +2,32 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## Interface polish (2026-12-22)
+- Views inside a panel (`1 CALLS  2 PUTS`) are buttons now. Before, only the number keys worked.
+- Tables wider than their panel scroll sideways with Shift + Left/Right, Shift + wheel or a trackpad swipe. Before, the last columns of `OMON`, `EQS` and others could not be reached.
+- One selection colour, one `?` per panel, white values with amber labels, and a calmer red. All four themes follow the same rules.
+- The active tab joins the workspace, and the Sidebar and Tiles buttons moved to the top of the sidebar, which frees a row for data.
+- Suggestions show the matched letters in bold.
+- Repeated notes print once, and long lists of notes fold. Empty and failed panels show the reason and a button instead of an empty table.
+- `HOME` no longer cuts the last rows of its tiles. Levels such as volatility no longer carry a plus sign.
+- The STALE retry now also covers quotes, `HOME`, `DES`, `MOV`, `EQS` and the macro panels.
+
+## Faster data (2026-12-22)
+- Opening many panels at once no longer ends in `PROVIDER DOWN`. OpenTerm's own rate limiter refused some calls and then marked the healthy source as down; calls now wait in line, and only a real refusal from the source counts against it.
+- Connections to data sources stay open for 2 minutes instead of 5 seconds, so most fetches skip a new TLS handshake (Yahoo: about 840 ms new, 70 ms reused).
+- All Yahoo screens share one login; quotes and multi-symbol screens no longer sleep on a timer, even for cached data.
+- The shared boards (news, movers, macro, rates, calendar, crypto, company list) load in the background at start (`cache: warm_start` in `config.yaml`), and opening a company quietly loads its other main screens.
+- News search (`N oil prices`) asks Bing News first and usually answers in 0.5-4 s. GDELT, which takes 5-15 s and often refuses, is now the backup.
+- A panel that shows a STALE copy asks again by itself after 1.5 s and 5 s.
+- MACRO and FRED work again: FRED started refusing HTTP/2 from OpenTerm, so it is asked over HTTP/1.1.
+
+## Plain English fixes (2026-12-22)
+- Market-wide phrases open their screen instead of a company with a similar name: `top gainers`, `crypto`, `economic calendar`, `us inflation rate`, `interest rates`, `my portfolio`, `open settings` and about 60 more.
+- A company name works where a ticker goes: `apple dcf`, `gp tesla`, `RELIANCE`, `home depot chart`. Before, `APPLE` was sent as a ticker and the panel failed.
+- Every word of a name counts: `vodafone idea` is no longer Vodafone and `hdfc life` is no longer HDFC Bank. If the name search is down, OpenTerm asks instead of guessing.
+- New sentences: price alerts, adding to a named watchlist, correlation, CEO, short interest, splits, DCF, shareholders, fund holdings.
+- A sentence it cannot read now offers matching screens, a news search and the AI panel instead of `UNKNOWN FUNCTION: IS`.
+
 ## OpenTerm Script part 2: strategies, server alerts, script scans (2026-11-30)
 - A script can start with `strategy(...)` instead of `indicator(...)`. `strategy.entry`, `strategy.close` and `strategy.close_all` set the position; `strategy.position_size` reads it.
 - `BT AAPL SCRIPT=CROSS(20,50) 1D 10Y` backtests a saved strategy script. Orders fill at the next bar's open in the normal BT engine, with the same fees, slippage, stops and labels as a rule (`HISTORICAL SIMULATION, NOT A FORECAST`). The header's `stop_pct`, `target_pct`, `fees_bps` and `slip_bps` are defaults that `STOP=`, `TARGET=`, `FEES=` and `SLIP=` override.

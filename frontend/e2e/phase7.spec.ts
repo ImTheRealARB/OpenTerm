@@ -129,7 +129,7 @@ test("FRED: keyless series without metadata says so; no id shows usage; unknown 
   await expect(p).toContainText("TRY MACRO");
 
   await run(page, "FRED down1");
-  await expect(p).toContainText("PROVIDER DOWN: PROVIDER DOWN");
+  await expect(p).toContainText("PROVIDER DOWN");
   await expect(p).toContainText("fred_csv: unavailable (timeout)");
 });
 
@@ -242,7 +242,7 @@ test("RATES: fallback to FRED is flagged; an outage is PROVIDER DOWN", async ({ 
   await expect(p).toContainText("TREASURY.GOV DID NOT ANSWER");
   down = true;
   await page.keyboard.press("F5");
-  await expect(p).toContainText("PROVIDER DOWN: PROVIDER DOWN");
+  await expect(p).toContainText("PROVIDER DOWN");
   await expect(p).toContainText("treasury: unavailable (503)");
   await expect(p).toContainText("SHOWING STALE DATA");
 });
@@ -288,7 +288,7 @@ test("ERN: bad date and upstream error are explicit", async ({ page }) => {
   const p = panel(page);
   await expect(p).toContainText("BAD DATE NEXT");
   await run(page, "ERN +1");
-  await expect(p).toContainText("PROVIDER DOWN: PROVIDER DOWN");
+  await expect(p).toContainText("PROVIDER DOWN");
   await expect(p).toContainText("nasdaq_earnings: unavailable (timeout)");
 });
 

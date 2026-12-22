@@ -3,7 +3,6 @@ import { execute } from "../command/execute";
 import { info } from "../command/status";
 import { runItem } from "../components/windowMenuRun";
 import type { OptionAction } from "../components/windowMenu";
-import { effectiveBindings } from "../keys/keys";
 import { dispatchPanelKey } from "../keys/panelKeys";
 import { CHART_TYPES, CHART_TYPE_LABELS, type ChartType } from "../chart/chartTypes";
 import { INTERVAL_CHOICES, intervalFits, intervalToken, limitText, parseGpArgs, withChartType, withInterval } from "../functions/gpArgs";
@@ -13,7 +12,6 @@ import { focusPanel, replaceView, workspace } from "../state/workspace";
 import { useStore } from "../state/store";
 import { onAskRequest } from "./askBus";
 import { chromeKeyDown, focusCommandLine } from "./chrome";
-import { openHelp } from "./helpState";
 import { runCommand } from "./run";
 import { useTabsOn } from "./tabsState";
 import { askButton, askCommands, buttonsFor, keyHint, keyInit, type ToolbarButton } from "./toolbars";
@@ -159,9 +157,6 @@ export function PanelToolbar({ id, fn, args, symbol }: { id: number; fn: string 
       })}
       <span className="pt-sp" />
       {level < 1 && (<>
-      <button type="button" className="pt-b pt-help" title={`Help for this panel (${effectiveBindings().helpDrawer[0] ?? "no key bound"})`} aria-label="Help for this panel" onClick={(e) => { openHelp(id, e.currentTarget); }}>
-        ?
-      </button>
       <button type="button" className="pt-b" title="Export the table as CSV (Alt+X)" onClick={(e) => option("exportCsv", "EXPORT CSV", e)}>
         CSV
       </button>

@@ -6,7 +6,7 @@
 .ind-caret { white-space: pre; font-family: inherit; }
 .ind-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .ind-row { padding: 0 4px; cursor: default; }
-.ind-row.sel { background: var(--sel); }
+.ind-row.sel { background: var(--row-sel); }
 .ind-id { display: inline-block; min-width: 12ch; }
 .ind-plain { padding-left: 13ch; white-space: normal; }
 .ind-foot, .ind-msg { flex: none; }

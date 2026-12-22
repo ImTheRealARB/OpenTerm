@@ -57,6 +57,7 @@ export const TOOLBARS: Readonly<Record<string, readonly ToolbarButton[]>> = {
     { label: "Set alert", key: "a", title: "Alert me when this stock goes above a price", ask: { prompt: "Alert me when it goes above (price), e.g. 200", command: "ALRT {symbol} > {input}" } },
   ],
   // The alert list: the same kind of box, for any stock ("AAPL > 200" or "AAPL -3%").
+  BRIEF: [{ label: "Build brief", key: "r", title: "Build a new brief now (R)" }],
   ALRT: [
     { label: "Add an alert", key: "n", title: "New alert (N)", ask: { prompt: "Stock and level, e.g. AAPL > 200 or AAPL -3%", command: "ALRT {input}" } },
   ],

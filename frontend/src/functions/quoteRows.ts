@@ -2,7 +2,7 @@
  * Shared by the live quote grids (Q, WL, WEI, FX, CMDTY): REST snapshot, then WebSocket ticks
  * repaint only the rows that changed, plus the common columns and grid navigation keys.
  */
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { CellColor, Column, GridHandle } from "../components/Grid";
 import { fmtAge, fmtBig, fmtChg, fmtPct, fmtPrice, fmtTime, sign } from "../format";
 import { ApiError } from "../net/core";
@@ -11,6 +11,7 @@ import type { Quote, QuoteResult } from "../net/types";
 import { subscribe } from "../net/socket";
 import { NO_SYM, symId } from "../state/symbols";
 import { getLive, live, liveWins, onTicks, SRC_SYNTHETIC, srcLabel } from "../state/ticks";
+import { useStaleFollowUp } from "./panelRefresh";
 import { buildRowIndex, markHits, rowIds, startAgeRedraw, subscriptionKey, symbolLayout } from "./liveRowsCore";
 
 export interface QRow {
@@ -107,7 +108,7 @@ export const QUOTE_COLUMNS: Column<QRow>[] = [
   { title: "SRC", width: 9, text: srcText, color: srcColor },
   { title: "NAME", width: 14, text: (r) => r.error ?? r.q?.name ?? "", color: (r) => (r.error ? "err" : "dim") },
   { title: "LAST", width: 12, align: "right", text: (r) => fmtPrice(price(r)), color: lastColor, flash: lastFlash },
-  { title: "CHG", width: 10, align: "right", text: (r) => fmtChg(chg(r)), color: (r) => dirColor(chg(r)) },
+  { title: "CHG", width: 10, align: "right", text: (r) => fmtChg(chg(r), price(r)), color: (r) => dirColor(chg(r)) },
   { title: "%CHG", width: 8, align: "right", text: (r) => fmtPct(pct(r)), color: (r) => dirColor(pct(r)) },
   { title: "VOLUME", width: 9, align: "right", text: (r) => fmtBig(vol(r)) },
   { title: "HIGH", width: 11, align: "right", text: (r) => fmtPrice(high(r)) },
@@ -164,16 +165,21 @@ const CHUNK = 200; // the backend's per-request symbol cap
 export function useQuotes(inputs: string[], reload: number, source?: string) {
   const [rows, setRows] = useState<QRow[]>(() => inputs.map(blankRow));
   const [loading, setLoading] = useState(true);
+  const [again, setAgain] = useState(0); // bumped by the stale follow-up: loads the same rows once more, without the LOADING state
+  useStaleFollowUp(rows, rows.some((r) => r.stale), () => setAgain((n) => n + 1));
+  const asked = useRef(0);
   useEffect(() => {
     let alive = true;
-    setLoading(true);
+    const retry = asked.current !== again;
+    if (!retry) setLoading(true);
+    asked.current = again;
     if (!inputs.length) {
       setRows([]);
       setLoading(false);
       return;
     }
     const chunks = Array.from({ length: Math.ceil(inputs.length / CHUNK) }, (_, i) => inputs.slice(i * CHUNK, (i + 1) * CHUNK));
-    Promise.all(chunks.map((c) => marketApi.quotes(c, source)))
+    Promise.all(chunks.map((c) => marketApi.quotes(c, source, retry)))
       .then((parts) => {
         if (!alive) return;
         const results = Object.assign({}, ...parts.map((p) => p.results)) as Record<string, QuoteResult>;
@@ -187,7 +193,7 @@ export function useQuotes(inputs: string[], reload: number, source?: string) {
     return () => {
       alive = false;
     };
-  }, [inputs, reload, source]);
+  }, [inputs, reload, source, again]);
   return { rows, setRows, loading };
 }
 

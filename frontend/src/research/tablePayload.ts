@@ -61,8 +61,15 @@ function big(v: number): string {
   return v.toFixed(0);
 }
 
-/** One cell as text. `pct` cells hold ratios (0.0452 prints +4.52%). */
-export function cellText(kind: Kind, v: unknown): string {
+/**
+ * Percent columns that hold a level, not a change: a weight, a volatility, a probability, a coverage. A plus sign there would read
+ * as "went up", so they print bare. Every other percent column keeps its sign.
+ */
+const LEVEL_KEY = /^(p_\w+|w_target|w_now|wp|wb|iv|\w*_iv|iv_\w+|vol|cc_vol|parkinson|weight|allocation|share|move_share|coverage|pctl|wacc|short_pct|yield|es_pct|hvar|pvar|cvar|var_pct|mode_p|big_move|pos_ratio|selection|screen|abs|rmse)$/;
+export const isLevel = (key: string): boolean => LEVEL_KEY.test(key);
+
+/** One cell as text. `pct` cells hold ratios (0.0452 prints +4.52%, or 4.52% for a level, see `isLevel`). */
+export function cellText(kind: Kind, v: unknown, level = false): string {
   if (v == null || v === "") return DASH;
   if (kind === "text" || kind === "date") return String(v);
   if (typeof v !== "number" || !Number.isFinite(v)) return DASH;
@@ -80,7 +87,7 @@ export function cellText(kind: Kind, v: unknown): string {
     case "money":
       return big(v);
     case "pct":
-      return (v > 0 ? "+" : "") + (v * 100).toFixed(2) + "%";
+      return (v > 0 && !level ? "+" : "") + (v * 100).toFixed(2) + "%";
   }
 }
 
@@ -89,10 +96,10 @@ const SIGNED_KEY = /growth|change|surprise|upside|diff|chg|^d\d|^rr|roll|points|
 /** Colour carries meaning: only change-like percentage and number columns are signed. */
 export function cellColor(col: TableColumn, v: unknown): CellColor {
   if (typeof v === "number" && (col.kind === "pct" || col.kind === "num" || col.kind === "bp") && SIGNED_KEY.test(col.key)) {
-    return v > 0 ? "up" : v < 0 ? "down" : "fg";
+    return v > 0 ? "up" : v < 0 ? "down" : "val";
   }
   if (col.kind === "date") return "dim";
-  return "fg";
+  return "val"; // data is white; amber is for labels and codes (DESIGN.md)
 }
 
 const MIN_W = 4;
@@ -101,13 +108,14 @@ const MAX_W = 44;
 /** Grid columns for a section; width = widest of the title, a backend hint and the first 200 cells. */
 export function gridColumns(s: TableSection): Column<TableRow>[] {
   return s.columns.map((c, i) => {
+    const level = isLevel(c.key);
     let w = Math.max(c.title.length, c.width ?? 0, MIN_W);
-    for (const r of s.rows.slice(0, 200)) w = Math.max(w, cellText(c.kind, r[c.key]).length);
+    for (const r of s.rows.slice(0, 200)) w = Math.max(w, cellText(c.kind, r[c.key], level).length);
     return {
       title: c.title,
       width: Math.min(w, MAX_W),
       align: c.align,
-      text: (r: TableRow) => cellText(c.kind, r[c.key]),
+      text: (r: TableRow) => cellText(c.kind, r[c.key], level),
       color: (r: TableRow) => (i === 0 && c.kind === "text" ? "acc" : cellColor(c, r[c.key])),
     };
   });

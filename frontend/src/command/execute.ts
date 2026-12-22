@@ -12,6 +12,7 @@ import { deleteWatchlist, editWatchlist, editWatchlistMeta, parseWl } from "./wa
 import { alrtCommand } from "./alerts"; // Phase 8
 import { portCommand } from "./portfolios"; // Phase 8
 import { getSettings, updateSettings } from "../settings/runtime";
+import { warmSymbol } from "../net/warmSymbol";
 
 export { statusMsg, type StatusMsg } from "./status";
 
@@ -163,5 +164,6 @@ export function execute(input: string, opts: { newPanel?: boolean; replay?: bool
   if ((fn === "PORT" || fn === "ALRT") && cur.fn === fn && (cur.args[0] ?? "").toUpperCase() === (args[0] ?? "")) return true; // Phase 8
   commandStart(panelId, parsed.raw);
   navigate(panelId, { fn, security, args, ...(parsed.source ? { source: parsed.source } : {}) });
+  if (def.needsSecurity && security) warmSymbol(security.symbol); // its other screens are fetched quietly, so the next command is instant
   return true;
 }

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
 import { fmtAge, fmtBig, fmtChg, fmtPct, fmtPrice } from "../format";
 import { registerPanelKeys } from "../keys/panelKeys";
-import { usePanelRefresh } from "./panelRefresh";
+import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
 import { researchApi } from "../net/researchApi";
@@ -83,12 +83,12 @@ function EqsScreen({ panelId, args }: FunctionProps) {
       { title: "SYMBOL", width: 8, text: (r) => r[0], color: () => "acc" },
       { title: "NAME", width: 26, text: (r) => r[1], color: () => "dim" },
       { title: "LAST", width: 10, align: "right", text: (r) => fmtPrice(r[2]) },
-      { title: "CHG", width: 8, align: "right", text: (r) => fmtChg(r[3]), color: (r) => dirColor(r[3]) },
+      { title: "CHG", width: 9, align: "right", text: (r) => fmtChg(r[3], r[2]), color: (r) => dirColor(r[3]) },
       { title: "%CHG", width: 8, align: "right", text: (r) => fmtPct(r[4]), color: (r) => dirColor(r[4]) },
       { title: "VOLUME", width: 8, align: "right", text: (r) => fmtBig(r[5]) },
       { title: "MKT CAP", width: 8, align: "right", text: (r) => fmtBig(r[6]) },
       { title: "CTRY", width: 14, text: (r) => d?.countries[r[7]] ?? "", color: () => "dim" },
-      { title: "SECTOR", width: 22, text: (r) => d?.sectors[r[9]] ?? "" },
+      { title: "SECTOR", width: 22, text: (r) => d?.sectors[r[9]] ?? "", color: () => "val" },
       { title: "INDUSTRY", width: 30, text: (r) => d?.industries[r[10]] ?? "", color: () => "dim" },
       { title: "IPO", width: 4, align: "right", text: (r) => (r[8] == null ? "" : String(r[8])), color: () => "dim" },
       // The SEC columns appear only while a formula field is in use, so the plain screener keeps its width.
@@ -115,6 +115,7 @@ function EqsScreen({ panelId, args }: FunctionProps) {
   useCsvExport(panelId, () => (result ? gridCsv(`EQS_${args.join("_") || "ALL"}`, columns, rows) : null));
 
   usePanelRefresh(panelId, () => { void load(true); if (wantsFund) void loadFund(true); });
+  useStaleFollowUp(env, !!env?.stale, () => void load(true));
   useEffect(
     () =>
       registerPanelKeys(panelId, (e) => {

@@ -112,7 +112,7 @@ export function Panel({ id }: { id: number }) {
         <button
           type="button"
           tabIndex={-1}
-          className={"ph-link" + (panel.link ? ` link-${panel.link}` : "")}
+          className={"ph-link" + (panel.link ? ` link-${panel.link}` : " unlinked")}
           data-testid="panel-link"
           title={panel.link ? `Link group ${panel.link}: panels in this group follow each other's security. Click for the next group.` : "Not linked. Click to put this panel in link group A."}
           onClick={(e) => {
@@ -132,7 +132,7 @@ export function Panel({ id }: { id: number }) {
         {plainTitle && <span className="ph-plain">{"· " + plainTitle}</span>}
         {panel.views.length > 1 && <span className="dim ph-pos">{panel.pos + 1}/{panel.views.length}</span>}
         <span className="wm-sp" />
-        {/* GUI only: the same RELATED menu as the "RELATED ▾" item below, but as a plain-words button a beginner can find.
+        {/* GUI only: the RELATED menu as a plain-words button a beginner can find (it replaces the "RELATED ▾" title Terminal shows).
             It opens/closes menu 1 through the shared window-menu state, so there is one menu and one set of keys (1-9, arrows, Enter, Esc). */}
         {gui && (
           <button
@@ -147,10 +147,10 @@ export function Panel({ id }: { id: number }) {
               else openWindowMenu(id, 1);
             }}
           >
-            Related functions
+            Related<span className="ph-long"> functions</span> ▾
           </button>
         )}
-        {MENUS.map((m, i) => (gui && m === "RECENT" ? null : (
+        {MENUS.map((m, i) => (gui && m !== "OPTIONS" ? null : (
           <span
             key={m}
             className={"wm-t" + (menu?.menu === i ? " on" : "")}

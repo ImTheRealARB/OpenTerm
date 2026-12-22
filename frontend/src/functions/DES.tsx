@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LivePrice } from "../components/LivePrice";
 import { fmtAge, fmtBig, fmtNum, fmtPct, fmtPrice } from "../format";
 import { fallbackText } from "./fallbackText";
@@ -7,7 +7,7 @@ import { Tile } from "../components/Tile";
 import { isKeyRequired, KeyRequiredLine } from "./KeyRequiredLine";
 import { termProps } from "../gui/term";
 import { runCommand } from "../gui/run";
-import { usePanelRefresh } from "./panelRefresh";
+import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
 import type { Envelope, Quote } from "../net/types";
@@ -142,6 +142,21 @@ export default function DES({ panelId, security, source }: FunctionProps) {
   }, [symbol, reload, source]);
 
   usePanelRefresh(panelId, () => { setReload((n) => n + 1); });
+  // Only the price is asked again, and the old one stays on screen meanwhile: a full reload would blank the page.
+  const shown = useRef("");
+  shown.current = `${symbol} ${source ?? ""}`;
+  useStaleFollowUp(quote.env, !!quote.env?.stale, () => {
+    const asked = shown.current;
+    marketApi.quotes([symbol], source, true).then(
+      ({ results }) => {
+        const r = Object.values(results)[0];
+        // The panel may show another company by now; an answer for the old one is dropped.
+        if (shown.current === asked && r && !("error" in r)) setQuote({ env: r });
+      },
+      // Ignored on purpose: the price on screen already carries its STALE label, which stays.
+      () => {},
+    );
+  });
 
   // Unknown symbol (GUI mode): both requests said "no data". Offer the closest company names as one-click next steps.
   const noData = (e?: string) => !!e && /NO DATA|NOT FOUND/i.test(e);

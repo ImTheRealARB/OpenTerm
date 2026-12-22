@@ -9,9 +9,14 @@
  */
 import type { ReactNode } from "react";
 import { fmtAge } from "../format";
+import { PanelNote } from "../components/PanelNote";
 import type { ApiError } from "../net/core";
 import type { Envelope } from "../net/types";
+import { settingsStore } from "../settings/runtime";
+import { usePanelId } from "../state/panelContext";
+import { useStore } from "../state/store";
 import { isKeyRequired, KeyRequiredLine } from "./KeyRequiredLine";
+import { refreshPanel, useStaleFollowUp } from "./panelRefresh";
 
 // ---- SEC states that ErrorLine explains in more detail (the SEC panels FA, FIL, OWN, HDS ... share them) ----
 
@@ -29,6 +34,8 @@ export const sourceName = (s: string | null | undefined) => SOURCE_NAMES[s ?? ""
  * `extra` is for a panel's own bit that belongs before LOADING (the SEC Header puts its filing date there).
  */
 export function EnvStatus({ env, loading, extra }: { env: Envelope<unknown> | null; loading: boolean; extra?: ReactNode }) {
+  const panelId = usePanelId();
+  useStaleFollowUp(env, !!env?.stale, () => refreshPanel(panelId));
   return (
     <>
       {env && ` · ${sourceName(env.source)}`}
@@ -45,6 +52,8 @@ export function EnvStatus({ env, loading, extra }: { env: Envelope<unknown> | nu
  * `usage` (optional) is the command's syntax, shown only for a bad-request error.
  */
 export function ErrorLine({ error, hasData, usage }: { error: ApiError | null; hasData: boolean; usage?: string }) {
+  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  const panelId = usePanelId();
   if (!error) return null;
   if (isKeyRequired(error)) return <KeyRequiredLine error={error} />;
   // "US filers only" is a coverage state, not a failure, so it is shown in the warning colour.
@@ -55,9 +64,16 @@ export function ErrorLine({ error, hasData, usage }: { error: ApiError | null; h
       </div>
     );
   const down = error.status !== 0 && error.kind === "unavailable";
+  // GUI, and nothing else to show: the same note every empty or failed panel uses, with a sentence in plain words and a Retry button.
+  if (gui && !hasData && error.kind !== "bad_request" && !SEC_UA_RE.test(error.detail ?? ""))
+    return (
+      <PanelNote kind="error" hint={error.detail || undefined} onRetry={() => refreshPanel(panelId)}>
+        {down && !/^PROVIDER DOWN/i.test(error.message) ? `PROVIDER DOWN: ${error.message}` : error.message}
+      </PanelNote>
+    );
   return (
     <div className="err">
-      {down ? `PROVIDER DOWN: ${error.message}` : error.message}
+      {down && !/^PROVIDER DOWN/i.test(error.message) ? `PROVIDER DOWN: ${error.message}` : error.message}
       {error.detail && <span className="dim"> ({error.detail})</span>}
       {hasData && <span className="warn"> · SHOWING STALE DATA · F5 RETRY</span>}
       {error.kind === "bad_request" && usage && <span className="dim"> · USAGE: {usage}</span>}

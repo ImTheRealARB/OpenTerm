@@ -7,6 +7,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type GridHandle } from "../components/Grid";
+import { Notes } from "../components/Notes";
+import { TabRow } from "../components/TabRow";
 import { HeatMap, type HeatHandle } from "../components/HeatMap";
 import { XYChart } from "../components/XYChart";
 import { registerPanelKeys } from "../keys/panelKeys";
@@ -175,19 +177,13 @@ export function makeResearchPanel(opts: ResearchOptions) {
               <span key={h.label}>
                 {i > 0 && <span className="dim"> · </span>}
                 <span className="dim">{h.label} </span>
-                {h.value}
+                {h.value.startsWith("NOT RUNNABLE") ? <span className="warn">{h.value}</span> : h.value}
               </span>
             ))}
           </div>
         )}
         {d && d.sections.length > 1 && (
-          <div className="line" data-testid="research-tabs">
-            {d.sections.map((s, i) => (
-              <span key={s.id} className={i === sec ? "acc" : "dim"}>
-                {i > 0 && " "}[{i + 1}] {s.title}
-              </span>
-            ))}
-          </div>
+          <TabRow testId="research-tabs" tabs={d.sections.map((s) => [s.id, s.title] as const)} active={section?.id} onPick={(k) => setSec(d.sections.findIndex((s) => s.id === k))} />
         )}
         {loading && progress && (
           <div className="line dim" data-testid="research-progress">
@@ -200,12 +196,12 @@ export function makeResearchPanel(opts: ResearchOptions) {
           </div>
         )}
         <ErrorLine error={error} hasData={!!env} />
-        {d?.status?.startsWith("NOT RUNNABLE") && <div className="warn">{d.status}</div>}
+        {d?.status?.startsWith("NOT RUNNABLE") && !d.headline.some((h) => h.value === d.status) && <div className="warn">{d.status}</div>}
         {d?.key_required.map((k) => (
-          <KeyNeeded key={k.key} text={`KEY REQUIRED: set ${k.key} in APIKEYS · ${k.what}`} keyName={k.key} />
+          <KeyNeeded key={k.key} text={`KEY REQUIRED: set ${k.key} in APIKEYS · ${k.what}`} keyName={k.key} optional={rows.length > 0} />
         ))}
         {section && rows.length === 0 && !error && <div className="warn">{section.note ?? `NO ROWS IN ${section.title}`}</div>}
-        <Grid ref={grid} columns={columns} rows={rows} />
+        {(section || !error) && <Grid ref={grid} columns={columns} rows={rows} />}
         {visual && (
           <div className="vis" data-testid="research-visual">
             <div className="line dim">
@@ -216,12 +212,7 @@ export function makeResearchPanel(opts: ResearchOptions) {
             {visual.kind === "chart" ? <XYChart chart={visual.c} /> : <HeatMap ref={heatRef} heat={visual.h} />}
           </div>
         )}
-        {section?.note && rows.length > 0 && <div className="summary dim">{section.note}</div>}
-        {d?.notes.map((n) => (
-          <div key={n} className="summary dim">
-            {n}
-          </div>
-        ))}
+        <Notes key={d?.title} lines={[rows.length > 0 ? section?.note : null, ...(d?.notes ?? [])]} />
       </div>
     );
   };

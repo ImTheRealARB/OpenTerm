@@ -33,6 +33,19 @@ class ProviderError(Exception):
         self.kind = kind
 
 
+class Throttled(ProviderError):
+    """OpenTerm's OWN rate limiter had no slot in time: the source was never asked, so it is not down.
+
+    Same kind as a real 429 (the next source still gets a go), but the circuit breaker ignores it (`router.Health.fail`). Before this,
+    opening a workspace with ten charts used up the Yahoo budget, and the eleventh request marked Yahoo DOWN for every panel."""
+
+    def __init__(self, message: str = ""):
+        super().__init__(K.RATE_LIMITED, message)
+
+
+CONNECT_TIMEOUT_S = 5.0  # a host that does not even open a connection by now is not going to answer; the read timeout stays per source
+
+
 class Provider:
     """Base adapter. Subclasses set the class attributes and implement the capabilities they list."""
 
@@ -50,8 +63,9 @@ class Provider:
     intraday_days: dict[str, int] | None = None
     """How many days back each minute/hour candle length reaches, e.g. {"5m": 60}. None = not declared (daily-only sources, or
     sources that do not enforce a limit yet): the limits report (`Router.history_limits`) ignores them."""
-    max_wait: float = 0.25
-    """Longest wait for a rate-limit slot before failing over. Sources with one slot per few seconds raise it."""
+    max_wait: float = 2.0
+    """Longest wait for a rate-limit slot before failing over. Queueing for a moment beats an error: with the old 0.25 s a workspace of
+    ten panels got PROVIDER DOWN from a healthy source. Sources with one slot per few seconds raise it further."""
 
     def __init__(self, http: httpx.AsyncClient, source: str | None = None, fixture: bool = False):
         self.http = http
@@ -73,12 +87,21 @@ class Provider:
         try:
             await self.bucket.acquire(self.max_wait)
         except RateLimited as e:
-            raise ProviderError(K.RATE_LIMITED, str(e)) from e
+            raise Throttled(str(e)) from e
+        read_s = timeout or self.timeout
+        limits = httpx.Timeout(read_s, connect=min(read_s, CONNECT_TIMEOUT_S))
         try:
             if body is None:
-                r = await self.http.get(url, params=params, headers=self.headers, timeout=timeout or self.timeout)
+                try:
+                    r = await self.http.get(url, params=params, headers=self.headers, timeout=limits)
+                except (httpx.RemoteProtocolError, httpx.ReadError) as e:
+                    if "StreamReset" in str(e):
+                        raise  # the host is there and refused this request: asking again would only double the refused calls
+                    # Connections are kept open between fetches (main.py KEEPALIVE_S). The host may close one at the very moment it is
+                    # reused; a GET changes nothing on the server, so asking again on a new connection is safe. Once only.
+                    r = await self.http.get(url, params=params, headers=self.headers, timeout=limits)
             else:
-                r = await self.http.post(url, params=params, json=body, headers=self.headers, timeout=timeout or self.timeout)
+                r = await self.http.post(url, params=params, json=body, headers=self.headers, timeout=limits)
         except httpx.TimeoutException as e:
             raise ProviderError(K.UNAVAILABLE, "timeout") from e
         except httpx.HTTPError as e:

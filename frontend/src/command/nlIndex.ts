@@ -42,7 +42,8 @@ export interface Pick {
 
 export type Resolved =
   | { kind: "one"; symbol: string; name: string; /** Alias text for the "understood as" line, e.g. "Reliance Industries on NSE". */ label?: string; /** Safe to use next to other companies in one phrase. */ strong: boolean }
-  | { kind: "many"; picks: Pick[] }
+  /** `weak`: the words are only somewhere inside the names (or the start of a word), so a certain company elsewhere in the phrase beats it. */
+  | { kind: "many"; picks: Pick[]; weak?: boolean }
   | { kind: "no" };
 
 /** Screener spelling -> Yahoo / command spelling: `BRK/B` -> `BRK-B`. */
@@ -158,7 +159,7 @@ function pickCompany(hits: { r: Row; tier: number }[], auto: boolean): Resolved 
   const [first, second] = ranked;
   const dominant = auto && (!second || (first.cap > 0 && first.cap >= DOMINANCE * second.cap));
   if (dominant) return { kind: "one", symbol: first.rep.symbol, name: first.rep.name, strong: best >= 3 || first.cap >= BIG_ENOUGH };
-  return { kind: "many", picks: ranked.slice(0, MAX_CHOICES).map((x) => ({ symbol: x.rep.symbol, name: x.rep.name })) };
+  return { kind: "many", weak: !auto, picks: ranked.slice(0, MAX_CHOICES).map((x) => ({ symbol: x.rep.symbol, name: x.rep.name })) };
 }
 
 function byName(raw: string[], idx: Index): Resolved {
@@ -189,6 +190,8 @@ function byName(raw: string[], idx: Index): Resolved {
   return { kind: "no" };
 }
 
+const EXPLICIT = /^(?:\^[a-z0-9]{2,}|[a-z0-9&-]+\.(?:ns|bo|l|t|hk|de|to|ax|pa|sw|ks|ss|sz|as|mi|mc|f|sa|tw)|[a-z0-9]+=[xf]|[a-z0-9]{2,}-usd)$/;
+
 /**
  * One word run -> a company, a few candidates, or nothing. `idx` is null before the company list is loaded (then only the
  * alias table and currency pairs work). `upper`: words the user typed in CAPITALS, which may be tickers even when they are English words.
@@ -201,6 +204,8 @@ function resolveRun(words: string[], idx: Index | null, upper: ReadonlySet<strin
     const fx = fxPair(run);
     if (fx) return { kind: "one", symbol: fx.symbol, name: fx.label, label: fx.label, strong: true };
   }
+  // A symbol spelled out in full ("reliance.ns", "^gspc", "btc-usd", "gc=f") is itself, with or without the company list.
+  if (words.length === 1 && EXPLICIT.test(run)) return { kind: "one", symbol: run.toUpperCase(), name: run.toUpperCase(), strong: true };
   if (!idx) return { kind: "no" };
   if (words.length === 1) {
     const w = words[0];
@@ -229,17 +234,20 @@ const validRun = (words: string[], start: number, len: number, upper: ReadonlySe
 /** The best single company in the phrase: longest run first; at one length a clear answer beats a list; then leftmost. */
 export function findCompany(words: string[], uni: readonly UniverseEntry[] | null, upper: ReadonlySet<string> = new Set()): Found | null {
   const idx = uni ? indexOf(uni) : null;
+  let weak: Found | null = null;
   for (let len = words.length; len >= 1; len--) {
     let many: Found | null = null;
     for (let start = 0; start + len <= words.length; start++) {
-      if (!validRun(words, start, len, upper)) continue;
+      if (!validRun(words, start, len, upper) && !lookupAlias(words.slice(start, start + len).join(" "))) continue;
       const res = resolveRun(words.slice(start, start + len), idx, upper);
-      if (res.kind === "one") return { res, start, len };
+      // "apple supply chain": APPLE is certain, so it wins over a longer run that is only somewhere inside another name.
+      if (res.kind === "one" && (!weak || res.strong)) return { res, start, len };
       if (res.kind === "many" && !many) many = { res, start, len };
     }
-    if (many) return many;
+    if (many && !(many.res.kind === "many" && many.res.weak)) return weak ?? many;
+    weak ??= many;
   }
-  return null;
+  return weak;
 }
 
 /**

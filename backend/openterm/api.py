@@ -107,7 +107,7 @@ async def news(
 
     f = clean_filters(region, sector, commodity, section, q)
     if f.active and not (f.region or f.sector or f.commodity or f.section):
-        f = None  # `q` alone keeps meaning "GDELT keyword search" (the old behaviour)
+        f = None  # `q` alone keeps meaning "keyword news search" (the old behaviour)
     return await svc(request).news(symbol, q, f, limit)
 
 

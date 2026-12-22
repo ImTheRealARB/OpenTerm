@@ -20,6 +20,9 @@ SHORTCUTS             all keyboard shortcuts (or ?)
 apple stock price chart          -> AAPL GP (the command it understood is shown, so you learn the codes)
 apple vs microsoft 1 year        -> AAPL chart over 1 year compared with MSFT (% change)
 tech stocks under 50 dollars     -> EQS with sector and price filters (words it did not understand are listed)
+top gainers / crypto / us inflation rate / my portfolio -> MOV GAINERS / CRYP / ECST US CPI / PORT (market-wide and app phrases)
+apple dcf / gp tesla 5y          -> AAPL DCF / TSLA GP 5y (a company name works where a ticker goes)
+alert me when apple drops below 200 -> ALRT AAPL < 200; add apple to my tech watchlist -> WL TECH ADD AAPL
 news tech                        -> N TECH (news + a section: MARKETS ECONOMY COMPANIES COMMODITIES CRYPTO TECH INDIA WORLD ALL)
 TMPL                             ready-made workspaces; TMPL DAY / LONGTERM / MACRO / INDIA apply one (asks before replacing panels)
 IND                              indicator library: search 109 indicators, F = your own formula, S / L = save / load a preset
@@ -85,7 +88,7 @@ ERN TODAY             earnings calendar (TOMORROW, +7, -3, YYYY-MM-DD)
 ## News and scans
 ```
 N                     top market news (N TOP forces top stories)
-N oil prices          news search (GDELT, slow: 5-15 s)
+N oil prices          news search (Bing News; GDELT is the slow backup: 5-15 s)
 N TECH                feeds by section: TECH INDIA MARKETS ECONOMY COMPANIES COMMODITIES CRYPTO WORLD ALL
 N COUNTRY IN          feeds by country / area (IN US CN UK EU JP WORLD)
 N SECTOR BANKS        feeds by sector (tech banks energy pharma autos retail realestate telecom metals)

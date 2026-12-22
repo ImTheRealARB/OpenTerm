@@ -16,4 +16,4 @@
 :root[data-mode="gui"] .pnote-empty .pnote-hint,
 :root[data-mode="gui"] .pnote-error .pnote-hint { margin-top: 6px; }
 /* WL index rows get a hover highlight with the mouse (keyboard selection `tr.on` is unchanged). */
-:root[data-mode="gui"] .wl-index tbody tr:hover { background: var(--sel); }
+:root[data-mode="gui"] .wl-index tbody tr:hover { background: var(--row-sel); }

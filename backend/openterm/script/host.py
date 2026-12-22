@@ -60,16 +60,6 @@ def inputs_from_raw(defs: list[dict], raw: list[str]) -> tuple[dict, list[str]]:
     return values, errors
 
 
-def parse_script_arg(text: str) -> tuple[str, list[str]] | None:
-    """`NAME` or `NAME(14,70)` -> (upper-case name, raw positional inputs), or None when it is not that shape."""
-    m = SCRIPT_ARG_RE.match(text.strip())
-    if not m:
-        return None
-    inner = m.group(2)
-    raw = [] if inner is None or inner.strip() == "" else [p.strip() for p in inner.split(",")]
-    return m.group(1).upper(), raw
-
-
 def request_range(timeframe: str) -> tuple[str, str] | None:
     """(history range, interval) for one `request(...)` timeframe in a server-side ALERT, or None when it cannot be fetched."""
     return {"1D": ("1Y", "1d"), "1W": ("5Y", "1wk"), "1M": ("10Y", "1mo")}.get(timeframe)

@@ -57,10 +57,10 @@ const header = (page: Page) => page.locator('[data-panel="1"] .ph');
 test("a fresh GUI shows the sidebar (not the category menus), and no page errors", async ({ page }) => {
   const { errors } = await setupGui(page);
   await expect(page.locator("html")).toHaveAttribute("data-mode", "gui");
-  const bar = page.getByTestId("gui-menubar");
-  await expect(bar).toBeVisible(); // the strip stays: it holds the Sidebar and Tabs/Tiles buttons
-  await expect(bar.locator(".gm-cat")).toHaveCount(0); // the sidebar already lists every category
-  await expect(page.getByTestId("gui-sidebar")).toBeVisible();
+  // The sidebar already lists every category, so there is no menu bar; the Sidebar and Tiles buttons sit on top of the sidebar.
+  await expect(page.getByTestId("gui-menubar")).toHaveCount(0);
+  await expect(page.getByTestId("gui-sidebar").getByTestId("sidebar-toggle")).toBeVisible();
+  await expect(page.getByTestId("gui-sidebar").getByTestId("layout-toggle")).toBeVisible();
   await expect(page.getByTestId("gui-sidebar").locator(".gs-head")).toHaveCount(7);
   // The command line, workspace and status bar are still there.
   await expect(page.locator(".cmd input")).toBeVisible();
@@ -77,7 +77,7 @@ test("the Sidebar button swaps the sidebar for the category menus and back (one 
   await expect(bar.locator(".gm-cat")).toHaveText(["Markets", "Charts", "News", "Research", "Portfolio", "Backtest", "Settings"]);
   await page.getByTestId("sidebar-toggle").click();
   await expect(page.getByTestId("gui-sidebar")).toBeVisible();
-  await expect(bar.locator(".gm-cat")).toHaveCount(0);
+  await expect(bar).toHaveCount(0);
 });
 
 test("with the status bar off there is no empty strip under the workspace", async ({ page }) => {
@@ -217,10 +217,10 @@ test("the status-bar switch goes to terminal (the GUI shell disappears) and the 
   await expect(page.getByTestId("gui-menubar")).toHaveCount(0);
   // And back: GUI is stored explicitly, so it survives a reload too.
   await page.getByTestId("mode-gui").click();
-  await expect(page.getByTestId("gui-menubar")).toBeVisible();
+  await expect(page.getByTestId("gui-sidebar")).toBeVisible();
   await page.reload();
   await page.waitForFunction(() => window.__openterm_perf?.ready);
-  await expect(page.getByTestId("gui-menubar")).toBeVisible();
+  await expect(page.getByTestId("gui-sidebar")).toBeVisible();
 });
 
 test("Alt+G toggles the mode, and SETTINGS MODE sets it from the command line", async ({ page }) => {

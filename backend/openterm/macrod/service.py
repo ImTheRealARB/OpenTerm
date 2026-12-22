@@ -312,7 +312,10 @@ async def fomc(svc: Any) -> dict:
         if len(past) < 2:
             raise DataError("not_found", "FEWER THAN TWO PAST FOMC MEETINGS ON THE CALENDAR")
         new_d, old_d = past[-1], past[-2]
-        got = await asyncio.gather(*(_call(svc, "fomc_statement", lambda p, d=d: p.fomc_statement(d)) for d in (old_d, new_d)))
+        # Side by side: the projections (FRED) do not depend on the statements, and waiting for one after the other doubled the wait.
+        *got, sep = await asyncio.gather(
+            *(_call(svc, "fomc_statement", lambda p, d=d: p.fomc_statement(d)) for d in (old_d, new_d)),
+            _fred_many(svc, ["FEDTARMD", "FEDTARRH", "FEDTARRL"], "MAX"))
         old, new = got[0][0], got[1][0]
         diff = P.word_diff(old["paragraphs"], new["paragraphs"])
         changes = [r for r in diff if r["op"] != "SAME"]
@@ -323,7 +326,6 @@ async def fomc(svc: Any) -> dict:
             cal.append({"date": d, "status": "HELD" if done else "SCHEDULED", "statement": done,
                         "url": f"https://www.federalreserve.gov/newsevents/pressreleases/monetary{ymd}a.htm" if done else f"{FED}/fomccalendars.htm",
                         "minutes": f"{FED}/fomcminutes{ymd}.htm" if done else None, "presser": f"{FED}/fomcpresconf{ymd}.htm" if done else None})
-        sep = await _fred_many(svc, ["FEDTARMD", "FEDTARRH", "FEDTARRL"], "MAX")
         dots = []
         if isinstance(sep.get("FEDTARMD"), dict):
             hi = dict(_pairs(sep["FEDTARRH"])) if isinstance(sep.get("FEDTARRH"), dict) else {}

@@ -9,7 +9,7 @@ describe("newsQuery", () => {
     [[], undefined, { kind: "top" }],
     [["TOP"], AAPL, { kind: "top" }],
     [[], AAPL, { kind: "symbol", symbol: "AAPL" }],
-    [["oil", "prices"], undefined, { kind: "keyword", q: "OIL PRICES" }], // bare words keep meaning GDELT keyword search
+    [["oil", "prices"], undefined, { kind: "keyword", q: "OIL PRICES" }], // bare words keep meaning keyword news search
     [["TECH"], undefined, { kind: "pool", section: "TECH" }],
     [["india"], undefined, { kind: "pool", section: "INDIA" }],
     [["COUNTRY", "in"], undefined, { kind: "pool", region: "IN" }],

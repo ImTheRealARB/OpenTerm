@@ -12,6 +12,7 @@ import { currentView, workspace } from "../state/workspace";
 import type { TipCtx } from "../gui/gridTips";
 import { bitClear, bitGrow, bitHas, bitSet } from "../state/bitset";
 import { wheelTop } from "../state/gridScroll";
+import { growColumns } from "./gridWidths";
 import "./dataColors.css";
 
 /** `val` is the data-value colour (white on the dark themes); uncoloured right-aligned cells use it. */
@@ -67,6 +68,8 @@ const NO_NUMBERS = new Int32Array(0);
 interface Theme {
   bg: string;
   sel: string;
+  /** Secondary text on the selected row (`dim` is too dark on the blue bar). */
+  selDim: string;
   line: string;
   bar: string;
   hdr: string;
@@ -85,6 +88,7 @@ function readTheme(el: Element): Theme {
   return {
     bg: v("--bg"),
     sel: v("--grid-sel") || v("--sel"),
+    selDim: v("--hdr") || v("--fg"),
     line: v("--line"),
     bar: v("--bar") || v("--sel"),
     hdr: v("--grid-hdr-fg") || v("--hdr") || v("--fg-dim"),
@@ -106,7 +110,7 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const sr = useRef<HTMLDivElement>(null);
-  const st = useRef({ top: 0, sel: initialSelected, w: 0, h: 0, cw: 7, theme: null as Theme | null, ctx: null as CanvasRenderingContext2D | null, xs: [] as number[], rn: false, nums: NO_NUMBERS as Int32Array, gutter: 0 });
+  const st = useRef({ top: 0, sel: initialSelected, w: 0, h: 0, cw: 7, theme: null as Theme | null, ctx: null as CanvasRenderingContext2D | null, xs: [] as number[], cols: columns, natural: [] as number[], left: 0, maxLeft: 0, rn: false, nums: NO_NUMBERS as Int32Array, gutter: 0 });
   // Current row height. A function, not a constant: the theme (and so the height) is re-read when the display settings change.
   const ROW_H_NOW = () => st.current.theme?.rowH ?? DEFAULT_ROW_H;
   const data = useRef({ columns, rows, band });
@@ -145,12 +149,26 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
     const gc = s.rn ? gutterChars(s.nums) : 0;
     s.gutter = gc ? gc * s.cw + PAD * 2 : 0;
     box.current?.setAttribute("data-gutter", String(gc)); // characters the row-number gutter uses (0 = off): canvas is invisible to the DOM, so tests read this
+    // Free room on the right goes to the columns whose text is cut (see gridWidths.ts). The 3 px are the scroll bar.
+    const base = data.current.columns;
+    const used = base.reduce((w, c) => w + c.width * s.cw + PAD * 2, s.gutter);
+    s.cols = growColumns(base, rs, (s.w - 3 - used) / s.cw, isBand);
     let x = s.gutter;
-    s.xs = data.current.columns.map((c) => {
+    s.natural = s.cols.map((c) => {
       const at = x;
       x += c.width * s.cw + PAD * 2;
       return at;
     });
+    // Wider than the panel: the table scrolls sideways (see scrollX). 3 px again for the scroll bar.
+    s.maxLeft = Math.max(0, Math.ceil(x + 3 - s.w));
+    placeColumns();
+  };
+
+  /** Column positions for the current sideways scroll. The first column (the row's name) and the row numbers never move. */
+  const placeColumns = () => {
+    const s = st.current;
+    s.left = Math.max(0, Math.min(s.left, s.maxLeft));
+    s.xs = s.natural.map((at, c) => (c === 0 ? at : at - s.left));
   };
 
   const drawRow = (i: number, frame: number) => {
@@ -161,7 +179,8 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
     const vis = i - s.top;
     if (vis < 0 || vis >= visibleCount()) return;
     const y = ROW_H_NOW() + vis * ROW_H_NOW();
-    const { columns: cols, rows: rs, band: isBand } = data.current;
+    const { rows: rs, band: isBand } = data.current;
+    const cols = s.cols;
     const row = rs[i];
     const banded = row !== undefined && !!isBand?.(row);
     ctx.fillStyle = i === s.sel ? th.sel : banded ? th.hdrBg : th.bg;
@@ -172,14 +191,22 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
       ctx.fillStyle = th.rowRule;
       ctx.fillRect(0, y + ROW_H_NOW() - 1, s.w, 1);
       ctx.fillStyle = th.colRule;
-      for (let c = 1; c < cols.length; c++) ctx.fillRect(s.xs[c] - 1, y, 1, ROW_H_NOW() - 1);
+      for (let c = 1; c < cols.length; c++) ctx.fillRect(s.xs[c] - 1, y, 1, ROW_H_NOW());
     }
     if (banded) {
       // A section band ("Economic and official data") is one title across the whole row: draw the first column's text
       // clipped to the row width, not to the first column (which cut it to "Economic a…"). Band users put text in column 0 only.
-      ctx.fillStyle = i === s.sel ? th.colors.val : th.colors.fg;
+      ctx.fillStyle = th.colors.val;
       ctx.fillText(clip(cols[0]?.text(row) ?? "", Math.max(1, Math.floor((s.w - PAD * 2) / s.cw))), (s.xs[0] ?? 0) + PAD, y + ROW_H_NOW() / 2 + 1);
       return;
+    }
+    // Right to left, so the first column is painted last: when the table is scrolled sideways it covers what slid under it.
+    for (let c = cols.length - 1; c >= 0; c--) {
+      if (c === 0 && s.left > 0) {
+        ctx.fillStyle = i === s.sel ? th.sel : th.bg;
+        ctx.fillRect(0, y, s.xs[0] + cols[0].width * s.cw + PAD * 2, ROW_H_NOW());
+      }
+      drawCell(ctx, th, row, i, c, y, frame);
     }
     if (s.gutter > 0) {
       // Row number "12)" right-aligned in the gutter; header rows (number 0) get none and do not use one up.
@@ -190,24 +217,30 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
         ctx.fillText(t, s.gutter - PAD - t.length * s.cw, y + ROW_H_NOW() / 2 + 1);
       }
     }
-    for (let c = 0; c < cols.length; c++) {
-      const col = cols[c];
-      const x = s.xs[c];
-      const cwPx = col.width * s.cw + PAD * 2;
-      if (col.draw) {
-        col.draw(ctx, row, x, y, cwPx, ROW_H_NOW(), th.colors);
-        continue;
-      }
-      const hl = frame >= 0 && col.flash ? col.flash(row, frame) : null;
-      if (hl) {
-        ctx.fillStyle = th.colors[hl];
-        ctx.fillRect(x + 1, y + 1, cwPx - 2, ROW_H_NOW() - 2);
-      }
-      const text = clip(col.text(row), col.width);
-      ctx.fillStyle = hl ? th.bg : banded ? (c === 0 ? th.colors.fg : th.colors.val) : th.colors[col.color?.(row) ?? (col.align === "right" ? "val" : "fg")];
-      const tx = col.align === "right" ? x + PAD + (col.width - text.length) * s.cw : x + PAD;
-      ctx.fillText(text, tx, y + ROW_H_NOW() / 2 + 1);
+  };
+
+  /** One cell: its own drawing (sparkline, bar) or its text, with the one-frame tick highlight behind it. */
+  const drawCell = (ctx: CanvasRenderingContext2D, th: Theme, row: R, i: number, c: number, y: number, frame: number) => {
+    const s = st.current;
+    const col = s.cols[c];
+    const x = s.xs[c];
+    const cwPx = col.width * s.cw + PAD * 2;
+    if (x > s.w || x + cwPx < 0) return; // scrolled out of the panel
+    if (col.draw) {
+      col.draw(ctx, row, x, y, cwPx, ROW_H_NOW(), th.colors);
+      return;
     }
+    const hl = frame >= 0 && col.flash ? col.flash(row, frame) : null;
+    if (hl) {
+      ctx.fillStyle = th.colors[hl];
+      ctx.fillRect(x + 1, y + 1, cwPx - 2, ROW_H_NOW() - 2);
+    }
+    const text = clip(col.text(row), col.width);
+    const color = col.color?.(row) ?? (col.align === "right" ? "val" : "fg");
+    // On the selected row the blue and grey text would sink into the blue bar: blue turns white, grey turns light grey.
+    ctx.fillStyle = hl ? th.bg : i === s.sel && color === "acc" ? th.colors.val : i === s.sel && color === "dim" ? th.selDim : th.colors[color];
+    const tx = col.align === "right" ? x + PAD + (col.width - text.length) * s.cw : x + PAD;
+    ctx.fillText(text, tx, y + ROW_H_NOW() / 2 + 1);
   };
 
   /** Canvas is invisible to screen readers: mirror the selected row as text (on selection change only). */
@@ -224,7 +257,16 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
     const ctx = s.ctx;
     const n = data.current.rows.length;
     const vc = visibleCount();
-    if (!ctx || !s.theme || n <= vc) return;
+    if (!ctx || !s.theme) return;
+    if (s.maxLeft > 0) {
+      // The sideways bar along the bottom edge: also the sign that there are more columns to the right.
+      const w = Math.max(24, (s.w / (s.w + s.maxLeft)) * s.w);
+      ctx.fillStyle = s.theme.bg;
+      ctx.fillRect(0, s.h - 3, s.w, 3);
+      ctx.fillStyle = s.theme.colors.dim;
+      ctx.fillRect((s.left / s.maxLeft) * (s.w - w), s.h - 3, w, 3);
+    }
+    if (n <= vc) return;
     const trackH = s.h - ROW_H_NOW();
     const thumbH = Math.max(8, (vc / n) * trackH);
     const y = ROW_H_NOW() + (s.top / (n - vc)) * (trackH - thumbH);
@@ -241,12 +283,19 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
     if (!ctx || !th) return;
     ctx.fillStyle = th.bg;
     ctx.fillRect(0, 0, s.w, s.h);
-    const cols = data.current.columns;
+    const cols = s.cols;
+    if (!cols.length) return; // no table yet (still loading, or it failed): an empty header band would only look broken
     ctx.fillStyle = th.hdrBg;
     ctx.fillRect(0, 0, s.w, ROW_H_NOW() - 1);
     ctx.fillStyle = th.hdr;
-    for (let c = 0; c < cols.length; c++) {
+    for (let c = cols.length - 1; c >= 0; c--) {
       const col = cols[c];
+      if (c === 0 && s.left > 0) {
+        // Same order as the rows: the fixed first column goes on top of the titles that slid under it.
+        ctx.fillStyle = th.hdrBg;
+        ctx.fillRect(0, 0, s.xs[0] + col.width * s.cw + PAD * 2, ROW_H_NOW() - 1);
+        ctx.fillStyle = th.hdr;
+      }
       const t = clip(col.title, col.width);
       const tx = col.align === "right" ? s.xs[c] + PAD + (col.width - t.length) * s.cw : s.xs[c] + PAD;
       ctx.fillText(t, tx, ROW_H_NOW() / 2 + 1);
@@ -257,6 +306,20 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
     for (let i = s.top; i < end; i++) drawRow(i, -1);
     drawScrollbar();
   };
+
+  /** Scrolls sideways by `dx` px (wheel or Shift + arrows). False when nothing moved: the table fits, or it is at the edge. */
+  const scrollX = (dx: number): boolean => {
+    const s = st.current;
+    const was = s.left;
+    s.left += dx;
+    placeColumns();
+    if (s.left === was) return false;
+    redraw();
+    return true;
+  };
+  // Read through a ref: the listeners below are attached once and must call the latest version.
+  const sideways = useRef(scrollX);
+  sideways.current = scrollX;
 
   const clampTop = () => {
     const s = st.current;
@@ -348,6 +411,9 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
     ro.observe(el);
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      // Sideways: a trackpad's horizontal swipe, or Shift + wheel on a mouse.
+      const dx = e.shiftKey ? e.deltaY || e.deltaX : Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0;
+      if (dx !== 0) return void sideways.current(dx);
       const top = wheelTop(s.top, e.deltaY, data.current.rows.length, visibleCount());
       if (top === s.top) return; // at either end, or a horizontal wheel: nothing moved, nothing to repaint
       s.top = top;
@@ -360,7 +426,7 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
     };
     // GUI mode only: header hover shows the glossary tip (lazy chunk, which owns the logic). Terminal mode returns on the first line.
     const tip = { at: -1, i: -1, hasTips: null as boolean | null };
-    const tipCtx = (): TipCtx => ({ tip, cv, xs: s.xs, cw: s.cw, pad: PAD, rowH: ROW_H_NOW(), cols: data.current.columns, panel: box.current?.closest(".panel") ?? null });
+    const tipCtx = (): TipCtx => ({ tip, cv, xs: s.xs, cw: s.cw, pad: PAD, rowH: ROW_H_NOW(), cols: s.cols, panel: box.current?.closest(".panel") ?? null });
     const onMove = (e: MouseEvent) => {
       if (document.documentElement.dataset.mode === "gui") void import("../gui/gridTips").then((m) => m.headerMove(e, tipCtx()));
     };
@@ -383,6 +449,17 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
   // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-once setup; helpers read only refs
   }, []);
 
+  // Shift + Left/Right: the keyboard's way to scroll a wide table sideways, about one column (10 characters) per press.
+  // The panel's own keys are asked first, so a panel that uses the arrows for something else keeps them.
+  useEffect(
+    () =>
+      registerPanelKeys(panelId, (e) => {
+        if (!e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return false;
+        return sideways.current((e.key === "ArrowLeft" ? -10 : 10) * st.current.cw);
+      }),
+    [panelId],
+  );
+
   // GUI mode: Shift+T steps through the columns that have a glossary line and shows each one's tip (Esc hides it).
   // `hasTips` is unknown until the lazy chunk has run once; after that a grid with no glossary column lets T fall through.
   const tipKeys = useRef({ at: -1, i: -1, hasTips: null as boolean | null });
@@ -392,7 +469,7 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
       if (e.key !== "T" || e.ctrlKey || e.altKey || e.metaKey || document.documentElement.dataset.mode !== "gui" || tip.hasTips === false) return false;
       const s = st.current;
       void import("../gui/gridTips").then((m) =>
-        m.nextTip({ tip, cv: canvas.current!, xs: s.xs, cw: s.cw, pad: PAD, rowH: ROW_H_NOW(), cols: data.current.columns, panel: box.current?.closest(".panel") ?? null }),
+        m.nextTip({ tip, cv: canvas.current!, xs: s.xs, cw: s.cw, pad: PAD, rowH: ROW_H_NOW(), cols: s.cols, panel: box.current?.closest(".panel") ?? null }),
       );
       return true;
     });

@@ -1,0 +1,6 @@
+{
+ "note": "Hand-made in the shape of Bing's news RSS.",
+ "status": 200,
+ "content_type": "text/xml",
+ "text": "<?xml version=\"1.0\" encoding=\"utf-8\" ?><rss version=\"2.0\" xmlns:News=\"https://www.bing.com/news/search?q=oil&amp;format=rss\"><channel><title>oil prices</title><item><title>FIXTURE oil headline 1</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;tid=1&amp;url=https%3a%2f%2fwww.fixture.invalid%2foil%2f1%3fa%3d1%26b%3d2&amp;c=1&amp;mkt=en-in</link><description>Hand-made test item, not real news.</description><pubDate>Tue, 03 Nov 2026 11:00:00 GMT</pubDate><News:Source>Fixture</News:Source></item><item><title>FIXTURE oil headline 2</title><link>https://direct.fixture.invalid/oil/2</link><description>Hand-made test item, not real news.</description><pubDate>Tue, 03 Nov 2026 12:00:00 GMT</pubDate><News:Source>Fixture</News:Source></item></channel></rss>"
+}

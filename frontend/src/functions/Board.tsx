@@ -62,7 +62,7 @@ function columns(def: BoardDef, gui = false): Column<BRow>[] {
     title: gui ? guiTitle(c.title) : c.title,
     width: gui ? Math.max(c.width, guiTitle(c.title).length + 1) : c.width,
     text: (r) => (r.section ? (i === 0 ? r.section : "") : r.error && c.title === errCol ? r.error : c.text(r)),
-    color: (r) => (r.error && c.title === errCol ? "err" : (c.color?.(r) ?? "fg")),
+    color: (r) => (r.error && c.title === errCol ? "err" : (c.color?.(r) ?? (c.align === "right" || c.title === "TIME" ? "val" : "fg"))),
   }));
 }
 

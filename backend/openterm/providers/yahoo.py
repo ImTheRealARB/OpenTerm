@@ -2,6 +2,7 @@
 v7/quote needs a session crumb (401 without), so quotes are built from spark/chart metadata."""
 
 import asyncio
+import time
 from typing import Any, ClassVar
 
 import httpx
@@ -12,9 +13,8 @@ from .base import HISTORY, PROFILE, QUOTES, SEARCH, SPARKS, Provider, ProviderEr
 from .http import BASE, SEARCH_BASE, UA
 
 SPARK_CHUNK = 20  # symbols per spark request (never above 100: Yahoo refuses long URLs / flags big batches)
-SPARK_PARALLEL = 2  # at most this many spark requests in flight at once
+SPARK_PARALLEL = 4  # at most this many spark requests in flight at once; the token bucket (`rate`) does the pacing
 SPARK_POINTS = 64  # at most this many closes per symbol in a sparkline (a cell is ~60 px wide; more points are never visible)
-SPARK_GAP_S = 0.15  # pause after each chunk, so 160+ symbols do not arrive as one burst and trip the rate limit
 
 
 def day_range(v: float | None) -> float | None:
@@ -145,6 +145,21 @@ def bars_from_chart(result: dict[str, Any], range_: str, interval: str, source: 
     )
 
 
+CRUMB_JUST_FETCHED_S = 5.0
+
+
+class CrumbSession:
+    """Yahoo's login-less session: the crumb that goes with the cookie in the shared HTTP client.
+
+    ONE object for every Yahoo adapter (quotes, holders, options, research, funds, screener). Each adapter used to fetch its own crumb, so
+    the first DES, HDS, DCF and OMON of a session each spent two extra round trips (250-800 ms) logging in again."""
+
+    def __init__(self) -> None:
+        self.crumb: str | None = None
+        self.at = 0.0  # time.monotonic() of the last fetch
+        self.lock = asyncio.Lock()
+
+
 class YahooProvider(Provider):
     name = "yahoo"
     # Yahoo's intraday lookback (days). Daily and longer candles reach back about 20 years and are not listed.
@@ -153,19 +168,21 @@ class YahooProvider(Provider):
     capabilities = frozenset({QUOTES, HISTORY, SEARCH, PROFILE, SPARKS})
     markets = "Global equities/ETFs (suffixes .NS .BO .L .T .HK ...), indices (^), FX (=X), crypto (-USD)"
     terms = "Unofficial endpoints; personal use. Data delayed per exchange. May break or block without notice."
-    rate = (4.0, 8)
+    rate = (10.0, 20)  # a workspace of a dozen panels opens as one burst
+    max_wait = 4.0
     headers: ClassVar[dict[str, str]] = {"User-Agent": UA, "Accept": "application/json"}
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
-        self._crumb: str | None = None
-        self._crumb_lock = asyncio.Lock()
+        self.session = CrumbSession()  # providers.build() replaces it with ONE session shared by every Yahoo adapter
 
     async def _get_crumb(self, refresh: bool = False) -> str:
         """quoteSummary needs the session crumb a browser gets: a cookie from fc.yahoo.com, then getcrumb."""
-        async with self._crumb_lock:
-            if self._crumb and not refresh:
-                return self._crumb
+        s = self.session
+        async with s.lock:
+            # A refresh asked for right after another adapter's refresh gets that new crumb: two callers that both saw a 401 do not log in twice.
+            if s.crumb and (not refresh or time.monotonic() - s.at < CRUMB_JUST_FETCHED_S):
+                return s.crumb
             try:
                 # Answers 404 but sets the session cookie; only network errors matter here.
                 # getcrumb returns text/plain and answers 406 to "Accept: application/json".
@@ -176,8 +193,12 @@ class YahooProvider(Provider):
                 raise ProviderError("unavailable", f"crumb: {type(e).__name__}") from e
             if r.status_code != 200 or not r.text or "<" in r.text:
                 raise ProviderError("unavailable", f"crumb HTTP {r.status_code}")
-            self._crumb = r.text.strip()
-            return self._crumb
+            s.crumb, s.at = r.text.strip(), time.monotonic()
+            return s.crumb
+
+    async def warm(self) -> None:
+        """Log in and open the connection before the first screen needs them (warm.py)."""
+        await self._get_crumb()
 
     async def profile(self, symbol: str) -> Profile:
         modules = "assetProfile,summaryDetail,defaultKeyStatistics,price"
@@ -243,12 +264,9 @@ class YahooProvider(Provider):
 
         async def one(chunk: list[str]) -> dict[str, list[float]]:
             async with gate:
-                try:
-                    body = await self.get_json(
-                        f"{BASE}/v7/finance/spark", {"symbols": ",".join(chunk), "range": "2d", "interval": "30m"}
-                    )
-                finally:
-                    await asyncio.sleep(SPARK_GAP_S)
+                body = await self.get_json(
+                    f"{BASE}/v7/finance/spark", {"symbols": ",".join(chunk), "range": "2d", "interval": "30m"}
+                )
             out: dict[str, list[float]] = {}
             for item in (body.get("spark") or {}).get("result") or []:
                 resp = (item.get("response") or [None])[0]
@@ -279,10 +297,7 @@ class YahooProvider(Provider):
 
             async def paced(chunk: list[str]) -> list[Quote]:
                 async with gate:
-                    try:
-                        return await self._spark(chunk)
-                    finally:
-                        await asyncio.sleep(SPARK_GAP_S)  # hold the slot a moment: this is the pacing
+                    return await self._spark(chunk)
 
             parts = await asyncio.gather(*(paced(c) for c in chunks))
             return [q for part in parts for q in part]

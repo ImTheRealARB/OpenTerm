@@ -241,7 +241,7 @@ export default function ALRT({ panelId }: FunctionProps) {
           NO ALERTS.
         </PanelNote>
       )}
-      <Grid ref={grid} columns={COLS} rows={rows} />
+      {rows.length > 0 && <Grid ref={grid} columns={COLS} rows={rows} />}
       <SmartAlerts />
     </div>
   );

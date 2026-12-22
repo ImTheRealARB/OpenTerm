@@ -225,6 +225,7 @@ DCF_OPINIONS = [("equity_risk_premium", "erp", "ERP=5.5"), ("terminal_growth", "
                 ("discounting_convention", "conv", "CONV=MID|END"), ("terminal_value_method", "tv", "TV=PERP|EXIT")]
 
 INPUT_LABEL = {
+    "forecast_years": "FORECAST YEARS",
     "risk_free_rate": "RISK-FREE RATE", "beta": "BETA", "tax_rate": "TAX RATE", "pretax_cost_of_debt": "PRETAX COST OF DEBT",
     "ebit": "EBIT (BASE YEAR)", "depreciation_amortization": "D&A (BASE YEAR)", "capex": "CAPEX (BASE YEAR)",
     "delta_nwc": "CHANGE IN NWC (BASE YEAR)", "total_debt": "TOTAL DEBT", "cash_and_equivalents": "CASH",
