@@ -307,7 +307,7 @@ async def fomc(svc: Any) -> dict:
             return {"data": out, "fallback_from": failed}
 
         dates = (await svc.swr("d:fomc", 86400.0, dates_fetch))["data"]
-        today = _today().isoformat()
+        today = svc.today().isoformat()
         past = [d for d in dates if d <= today]
         if len(past) < 2:
             raise DataError("not_found", "FEWER THAN TWO PAST FOMC MEETINGS ON THE CALENDAR")
