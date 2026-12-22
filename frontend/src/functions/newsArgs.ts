@@ -37,7 +37,7 @@ export const NEWS_USAGE =
 
 /**
  * `N` (market top stories), `AAPL N` (that security; also the panel's sticky security), `N words...`
- * (GDELT keyword search), `N TOP` (top stories even when the panel has a security), and the feed filters:
+ * (keyword news search), `N TOP` (top stories even when the panel has a security), and the feed filters:
  * `N TECH`, `N INDIA`, `N COUNTRY IN`, `N SECTOR BANKS`, `N COMMODITY GOLD`, `N SEARCH rate cut`, combinable
  * (`N TECH COUNTRY IN SEARCH chip`).
  */
@@ -76,7 +76,7 @@ function parseFilters(words: string[]): NewsQuery {
       return { kind: "error", message: `${w} IS NOT A NEWS FILTER. ${NEWS_USAGE}` };
     }
   }
-  // Text alone searches every feed (the fast pooled search); GDELT keyword search is the bare `N words` form.
+  // Text alone searches every feed (the fast pooled search); the web-wide keyword search is the bare `N words` form.
   if (!f.section && !f.region && !f.sector && !f.commodity) f.section = "ALL";
   return { kind: "pool", ...f };
 }

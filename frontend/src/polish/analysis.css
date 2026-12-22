@@ -64,5 +64,5 @@
 .port-index .t .n, .fn.port .t .n { font-variant-numeric: tabular-nums; }
 :root[data-mode="gui"] :is(.port-index, .fn.port) .t th { padding: 3px 8px 3px 4px; }
 :root[data-mode="gui"] :is(.port-index, .fn.port) .t td { padding: 2px 8px 2px 4px; }
-:root[data-mode="gui"] :is(.port-index, .fn.port) .t tbody tr:hover { background: var(--sel); }
+:root[data-mode="gui"] :is(.port-index, .fn.port) .t tbody tr:hover { background: var(--row-sel); }
 :root[data-mode="gui"] .port-index .pnote { margin: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; }

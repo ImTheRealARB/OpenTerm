@@ -1,23 +1,28 @@
 /**
  * Routing of plain-English input (pure, lazy side; see nlResolve.ts). Order:
- *   1. compare ("apple vs microsoft 1 year" -> `AAPL GP 1Y VS MSFT`)
- *   2. screener ("tech stocks with price under 50" -> `EQS <text>`), only for plural stock words plus a recognised filter
- *   3. company + intent (natural.ts)
- * Exact function codes never get here (nlRun.needsNatural).
+ *   1. market-wide and app phrases ("top gainers", "economic calendar", "my portfolio"; nlTopics.ts)
+ *   2. actions ("alert me when apple goes above 300", "add apple to my tech watchlist", "correlation between gold and bitcoin")
+ *   3. compare ("apple vs microsoft 1 year" -> `AAPL GP 1Y VS MSFT`)
+ *   4. a company next to a function code ("apple dcf", "gp tesla 5y")
+ *   5. screener ("tech stocks with price under 50" -> `EQS <text>`), only for plural stock words plus a recognised filter
+ *   6. company + intent (natural.ts)
+ * With `ctx.strict` (the text was also a valid command) only 1, 4 and 6 run, and 6 accepts nothing uncertain.
  */
 import { interpretScreener, looksLikeEnglish } from "../functions/eqsNatural";
 import { NEWS_SECTIONS } from "../functions/newsArgs";
 import { compareCommand, parseCompare, type CompareParse } from "./compareNatural";
 import { fxPair } from "./nlAliases";
+import { findCompanies, findCompany, isFiller } from "./nlIndex";
 import { extractRange } from "./nlRange";
-import { interpretNatural, type NlContext } from "./natural";
+import { interpretNatural, type Lookup, type NlContext } from "./natural";
+import { isCountry, parseAction, topicCommand } from "./nlTopics";
 
 export type RouteResult =
-  | { kind: "command"; command: string; why: string }
-  | { kind: "choices"; choices: { command: string; label: string }[] }
+  | { kind: "command"; command: string; why: string; verify?: Lookup }
+  | { kind: "choices"; choices: { command: string; label: string }[]; verify?: Lookup }
   | { kind: "error"; message: string }
-  /** `lookup`: see natural.ts NlResult; nlResolve.ts may answer it with Yahoo's name search. */
-  | { kind: "none"; lookup?: { phrase: string; template: string } };
+  /** `lookup` and `verify`: see natural.ts Lookup; nlResolve.ts asks Yahoo's name search. */
+  | { kind: "none"; lookup?: Lookup };
 
 const STOCK_WORDS = /\b(?:stocks|shares|companies|equities)\b/;
 
@@ -32,14 +37,106 @@ const symbolOf = (command: string): string => command.split(" ")[0];
  */
 function newsSection(body: string): string | null {
   const words = body.trim().toUpperCase().split(/\s+/);
-  return words.length === 2 && words[0] === "NEWS" && NEWS_SECTIONS.includes(words[1]) ? words[1] : null;
+  if (words.length !== 2) return null;
+  const word = words[0] === "NEWS" ? words[1] : words[1] === "NEWS" ? words[0] : ""; // "news tech" and "tech news"
+  return NEWS_SECTIONS.includes(word) ? word : null;
+}
+
+/** Words -> the one certain company they name, or null. Every word must be part of the name (polite words at the ends aside). */
+function certain(words: string[], ctx: NlContext): string | null {
+  const none: ReadonlySet<string> = new Set();
+  const w = words.map((x) => x.toLowerCase().replace(/[’']s$/, "").replace(/[?!,]+/g, "")).filter(Boolean);
+  while (w.length && isFiller(w[0], none)) w.shift();
+  while (w.length && isFiller(w[w.length - 1], none)) w.pop();
+  const f = w.length ? findCompany(w, ctx.companies, none) : null;
+  return f && f.len === w.length && f.res.kind === "one" && f.res.strong ? f.res.symbol : null;
+}
+
+/** Codes that take the panel's security although the registry does not say they need one. */
+export const TAKES_SECURITY = new Set(["BETA", "ESG", "MA", "TAS", "BIGT", "FOOT", "TPO"]);
+
+/**
+ * A company name where the grammar wants a ticker: "apple dcf" -> `AAPL DCF`, "apple fa q is" -> `AAPL FA q is`, and the code first:
+ * "gp tesla", "dcf of apple" -> `AAPL DCF`. Only codes that take a security, so "home depot" is not HOME.
+ */
+function nameWithCode(body: string, ctx: NlContext): RouteResult | null {
+  const tokens = body.trim().split(/\s+/);
+  if (tokens.length < 2) return null;
+  const takes = (t: string): boolean => {
+    const c = t.toUpperCase();
+    return c.length > 1 && ctx.isFunction(c) && (TAKES_SECURITY.has(c) || (ctx.needsSecurity?.(c) ?? false));
+  };
+  const at = tokens.findIndex((t, i) => i > 0 && takes(t));
+  if (at > 0) {
+    const symbol = certain(tokens.slice(0, at), ctx);
+    if (symbol) {
+      const rest = tokens.slice(at + 1).filter((t) => !isFiller(t.toLowerCase(), new Set()));
+      const code = tokens[at].toUpperCase();
+      return { kind: "command", command: [symbol, code, ...rest].join(" "), why: `${symbol} ${code}` };
+    }
+  }
+  const code = tokens[0].toUpperCase();
+  if (code === "TRADE" && !isCountry(tokens[1])) {
+    // TRADE is trade flows between countries; "trade apple" is about the company. OpenTerm places no orders, so open the company.
+    const symbol = certain(tokens.slice(1), ctx);
+    if (symbol) return { kind: "command", command: symbol, why: symbol };
+  }
+  if (!takes(code)) return null;
+  // The longest name first; what follows it stays as arguments ("gp tesla 5y").
+  for (let end = tokens.length; end > 1; end--) {
+    const symbol = certain(tokens.slice(1, end), ctx);
+    if (symbol) return { kind: "command", command: [symbol, code, ...tokens.slice(end)].join(" "), why: `${symbol} ${code}` };
+  }
+  return null;
+}
+
+/** Alerts, watchlists and correlation: sentences that DO something with a company. Null when the text is none of these. */
+function routeAction(body: string, ctx: NlContext): RouteResult | null {
+  const a = parseAction(body);
+  if (a) {
+    const symbol = certain(a.company.split(" "), ctx);
+    if (!symbol) return { kind: "error", message: `WHICH SECURITY IS "${a.company.toUpperCase()}"? TYPE ITS TICKER` };
+    if (a.kind === "watch") {
+      if (!a.list) return { kind: "error", message: `WHICH WATCHLIST? NAME IT, E.G. WL TECH ADD ${symbol}` };
+      return { kind: "command", command: `WL ${a.list} ADD ${symbol}`, why: "WL ADD" };
+    }
+    // "hits 500" does not say from which side, and an alert on the wrong side would fire at once: ask.
+    if (a.op) return { kind: "command", command: `ALRT ${symbol} ${a.op} ${a.value}`, why: "ALRT" };
+    return {
+      kind: "choices",
+      choices: [
+        { command: `ALRT ${symbol} > ${a.value}`, label: `ALERT WHEN ${symbol} RISES ABOVE ${a.value}` },
+        { command: `ALRT ${symbol} < ${a.value}`, label: `ALERT WHEN ${symbol} FALLS BELOW ${a.value}` },
+      ],
+    };
+  }
+  const corr = /^(?:show |what is |whats )?(?:me )?(?:the )?correlations? (?:between |of |for )?(.+)$/i.exec(body.trim());
+  if (corr && ctx.isFunction("CORR")) {
+    const names = corr[1].split(/\s*,\s*|\s+(?:and|vs|versus|with|to)\s+/i).filter(Boolean);
+    const symbols = names.map((n) => certain(n.split(/\s+/), ctx));
+    if (symbols.length >= 2 && symbols.every((s) => s !== null)) return { kind: "command", command: `CORR ${symbols.join(" ")}`, why: "CORR" };
+  }
+  return null;
 }
 
 function route(body: string, ctx: NlContext): RouteResult {
+  const topic = topicCommand(body, ctx.isFunction);
+  if (topic) return { kind: "command", command: topic, why: topic };
+  if (ctx.strict) return nameWithCode(body, ctx) ?? interpretNatural(body, ctx);
+  const test = /^(?:please )?back ?test (.+)$/i.exec(body.trim());
+  if (test && ctx.isFunction("BT")) {
+    // A backtest needs an exact rule, which a sentence rarely gives: open the tester, or let the AI write the rule (own key).
+    const ai = ctx.isFunction("AI") ? [{ command: `AI BT ${test[1]}`, label: "LET THE AI WRITE THE RULE (NEEDS A KEY)" }] : [];
+    return { kind: "choices", choices: [{ command: "BT", label: "OPEN THE BACKTESTER" }, ...ai] };
+  }
+  const action = routeAction(body, ctx);
+  if (action) return action;
   const section = newsSection(body);
   if (section) return { kind: "command", command: `N ${section}`, why: "N SECTION" };
   const cmp = parseCompare(body);
   if (cmp && !isCurrencyPair(cmp)) return routeCompare(body, ctx);
+  const coded = nameWithCode(body, ctx);
+  if (coded) return coded;
   if (STOCK_WORDS.test(body.toLowerCase()) && looksLikeEnglish(body) && interpretScreener(body).args.length) {
     return { kind: "command", command: `EQS ${body.trim()}`, why: "EQS" };
   }
@@ -62,6 +159,12 @@ function routeCompare(original: string, ctx: NlContext): RouteResult {
   /** Puts the range into `AAPL GP VS MSFT` -> `AAPL GP 5Y VS MSFT`. */
   const withRange = (command: string): string => (range ? command.replace(/^(\S+) GP/, `$1 GP ${range}`) : command);
   const parse = parseCompare(body)!;
+  // "apple microsoft and google" splits into "apple microsoft" + "google": a part that names several companies gives all of them.
+  const parts = [parse.a, parse.b, ...parse.more].map((p) => findCompanies(p.toLowerCase().split(/\s+/), ctx.companies) ?? certain(p.split(/\s+/), ctx));
+  if (parts.some(Array.isArray) && parts.every((p) => p !== null)) {
+    const symbols = [...new Set(parts.flatMap((p) => (typeof p === "string" ? [p] : p!.flatMap((f) => (f.res.kind === "one" ? [f.res.symbol] : [])))))].slice(0, 4);
+    return { kind: "command", command: withRange(`${symbols[0]} GP VS ${symbols.slice(1).join(" ")}`), why: ["GP VS", note].filter(Boolean).join(" · ") };
+  }
   const picked = new Map<string, string>();
   let ambiguous: { phrase: string; hits: { symbol: string; label: string }[] } | null = null;
   for (const phrase of [parse.a, parse.b, ...parse.more]) {

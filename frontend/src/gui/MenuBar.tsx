@@ -8,9 +8,9 @@ import { chromeKeyDown, focusCommandLine, moveFocus } from "./chrome";
 import { Flyout } from "./Flyout";
 import { runCommand } from "./run";
 import { showWelcome, startTour } from "./onboarding";
-import { toggleSidebar, useSidebarHidden } from "./sidebarState";
+import { ShellToggles } from "./ShellToggles";
+import { useSidebarHidden } from "./sidebarState";
 import { toggleStatusBar, useStatusBarShown } from "./statusBarState";
-import { setTabs, useTabsOn } from "./tabsState";
 import { TEMPLATE_INFO } from "./templateMenu";
 import { shortTitle } from "./titleText";
 
@@ -60,7 +60,6 @@ export function MenuBar() {
   const statusShown = useStatusBarShown();
   // A stored name that matches a preset ("JetBrains Mono", "geist mono") selects that preset; anything else is a custom font.
   const font = useStore(settingsStore, (s) => findPreset(s.font)?.name ?? s.font);
-  const tabsOn = useTabsOn();
 
   const entries = (c: Category, group: string): Entry[] => [
     ...(menus.get(c)!.find((g) => g.name === group)?.items ?? []).map((f): Entry => ({ kind: "fn", code: f.code, title: shortTitle(f.title) })),
@@ -200,18 +199,13 @@ export function MenuBar() {
       </button>
     );
 
+  // The sidebar and the category menus are two ways to reach the same functions: show one or the other. With the sidebar open this bar
+  // takes no space at all; its two buttons move to the top of the sidebar (ShellToggles).
+  if (!sidebarHidden) return null;
   return (
     <div className="gm-bar" ref={bar} role="menubar" data-testid="gui-menubar" onKeyDown={onKeyDown}>
-      {/* Shows or hides the left sidebar (the menu bar above already reaches every function). */}
-      <button type="button" className="gm-side" data-testid="sidebar-toggle" aria-pressed={!sidebarHidden} title="Show or hide the sidebar" onClick={toggleSidebar}>
-        {sidebarHidden ? "▸" : "◂"} Sidebar
-      </button>
-      {/* Panels as browser-style tabs (one at a time) or tiles (side by side). */}
-      <button type="button" className="gm-side" data-testid="layout-toggle" title={tabsOn ? "Show the open panels side by side" : "Show the open panels as tabs"} onClick={() => setTabs(!tabsOn)}>
-        {tabsOn ? "Tiles" : "Tabs"}
-      </button>
-      {/* The sidebar and the category menus are two ways to reach the same functions: show one or the other. */}
-      {sidebarHidden && CATEGORIES.map((c) => {
+      <ShellToggles />
+      {CATEGORIES.map((c) => {
         const groups = menus.get(c)!;
         const twoLevel = groups.length > 1; // one group = short enough to list its functions directly
         return (

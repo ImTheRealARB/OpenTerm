@@ -1,3 +1,4 @@
+import { splitHit } from "../command/hit";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { execute, statusMsg } from "../command/execute";
 import { needsNatural } from "../command/nlRun";
@@ -363,6 +364,12 @@ export function CommandLine() {
     suggest(text);
   };
 
+  /** The letters the user typed are printed bold in each suggestion, so the eye finds the match. */
+  const bold = (t: string) => {
+    const p = splitHit(t, input.current?.value ?? "");
+    return p ? <>{p[0]}<b>{p[1]}</b>{p[2]}</> : t;
+  };
+
   return (
     <div className={"cmd" + (focused ? " focus" : "")} data-vim={vimOn ? vimMode : undefined}>
       <span className="cmd-pr" aria-hidden="true">&gt;</span>
@@ -454,8 +461,8 @@ export function CommandLine() {
                   } else accept(s);
                 }}
               >
-                <span>{s.value}</span>
-                <span className={s.kind === "FUNC" || isSec ? undefined : "dim"}>{s.label}</span>
+                <span>{bold(s.value)}</span>
+                <span className={s.kind === "FUNC" || isSec ? undefined : "dim"}>{bold(s.label)}</span>
                 {isSec ? <span className="k">{sectorWord(s.value)}</span> : s.kind === "FUNC" ? null : <span className="k">{s.kind}</span>}
               </div>
             );

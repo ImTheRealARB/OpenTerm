@@ -20,6 +20,7 @@ from . import (
     redact,
     remote,
     scheduler,
+    warm,
 )
 from .ai import routes_filing, routes_run  # noqa: F401 - importing routes_filing registers POST /api/ai/filing on the shared AI router
 from .ai.routes import router as ai_router
@@ -63,6 +64,13 @@ from .world_routes import router as world_router
 
 STARTED = time.time()
 MAX_SUBS_PER_CLIENT = 2000
+# How long an idle connection to a data source is kept for the next fetch. httpx drops it after 5 s, so almost every panel paid for a new
+# TLS handshake: from India to a US host that is 150-500 ms, often more than the answer itself (Yahoo: 836 ms new, 72 ms reused).
+# Two minutes covers the pauses of someone reading a screen; much longer risks reusing a connection a router has silently dropped.
+KEEPALIVE_S = 120.0
+# FRED's CDN began resetting every HTTP/2 stream from "OpenTerm/0.1" on 2026-12-22 (RemoteProtocolError, MACRO down), while the same
+# request over HTTP/1.1 is served. We keep our honest User-Agent and use the protocol it answers.
+HTTP1_ONLY = ("https://fred.stlouisfed.org",)
 
 
 @asynccontextmanager
@@ -72,9 +80,10 @@ async def lifespan(app: FastAPI):
     cfg = load_yaml()
     db_path = Path(settings.openterm_db_path)
     db = await open_db(db_path if db_path.is_absolute() or str(db_path) == ":memory:" else ROOT / db_path)
-    http = httpx.AsyncClient(
-        http2=True, limits=httpx.Limits(max_connections=50, max_keepalive_connections=20), timeout=6.0
-    )
+    limits = httpx.Limits(max_connections=100, max_keepalive_connections=60, keepalive_expiry=KEEPALIVE_S)
+    # Hosts that refuse HTTP/2 from a plain client get HTTP/1.1 (each transport loads the CA bundle, ~0.13 s, so not in fixture mode).
+    mounts = {} if settings.openterm_fixtures else {h: httpx.AsyncHTTPTransport(limits=limits) for h in HTTP1_ONLY}
+    http = httpx.AsyncClient(http2=True, timeout=6.0, limits=limits, mounts=mounts)
     # Capability order (providers/hierarchy.py): ONE table says which source answers first for every capability. A `providers:`
     # entry in config.yaml pins a capability by hand and wins; build_order logs when that hides the source hierarchy.
     order = build_order(cfg.get("providers") or {}, settings.openterm_synthetic)
@@ -217,6 +226,8 @@ async def lifespan(app: FastAPI):
             await asyncio.to_thread(on_key_change, name)
 
     key_loader = asyncio.create_task(apply_stored_keys())
+    # Warm the shared logins, connections and boards in the background (warm.py). Never in fixture mode: tests count requests.
+    warmer = asyncio.create_task(warm.run(service)) if c.get("warm_start", True) and not settings.openterm_fixtures else None
 
     # --- Phase 11: job runner (worker processes start on the first job) ---
     from .jobs.runner import JobRunner
@@ -270,6 +281,8 @@ async def lifespan(app: FastAPI):
         sched.shutdown(wait=False)
         await engine.stop()  # awaits its own tasks (audit C-1)
         key_loader.cancel()
+        if warmer is not None:
+            warmer.cancel()
         # Delivery sends and retry backoffs: cancel and WAIT, so a retry marks its row "INTERRUPTED BY SHUTDOWN" while the
         # database is still open; before audit C-1 the row stayed "retrying" forever.
         pending = list(getattr(app.state, "delivery_tasks", ()))

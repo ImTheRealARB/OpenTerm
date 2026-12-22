@@ -53,7 +53,7 @@ test("GP toolbar: a range button changes the range, like pressing the number key
   expect(ranges).toContain("5D");
   // The generic buttons are there too.
   for (const name of ["CSV", "Refresh", "Max"]) await expect(bar.getByRole("button", { name, exact: true })).toBeVisible();
-  await expect(bar.locator(".pt-help")).toHaveText("?"); // the two icon-like buttons carry an aria-label, so find them by class
+  await expect(p.locator(".ph-help")).toHaveText("?"); // help sits on the title bar, once
   await expect(bar.locator(".pt-close")).toHaveText("Close");
   expect(errors).toEqual([]);
 });
@@ -116,7 +116,7 @@ test("? opens the help drawer for the panel's function; Esc closes it and return
   await run(page, "AAPL GP");
   const p = panel(page);
   await expect(p.locator(".chart canvas").first()).toBeVisible();
-  const help = p.locator(".pt-help");
+  const help = p.locator(".ph-help");
   await help.click();
   const drawer = page.getByTestId("help-drawer");
   await expect(drawer).toBeVisible();
@@ -185,7 +185,7 @@ test("welcome card: shows on a first run, 'See a chart' opens GP for AAPL, and i
   await expect(panel(page).locator(".ph")).toContainText("AAPL");
   await page.reload();
   await page.waitForFunction(() => window.__openterm_perf?.ready);
-  await expect(page.getByTestId("gui-menubar")).toBeVisible();
+  await expect(page.getByTestId("gui-sidebar")).toBeVisible();
   await expect(card).toHaveCount(0);
 });
 
@@ -235,7 +235,7 @@ test("tour: Take the tour walks through every step, Back works, Done ends it", a
   await expect(cap).toContainText("Panel buttons");
   // The ring surrounds the panel's ? button.
   const ring = await page.getByTestId("tour-ring").boundingBox();
-  const help = await panel(page).locator(".pt-help").boundingBox();
+  const help = await panel(page).locator(".ph-help").boundingBox();
   expect(ring && help && ring.x <= help.x && ring.y <= help.y && ring.x + ring.width >= help.x + help.width).toBe(true);
   await expect(page.getByTestId("tour-next")).toHaveText("Done");
   await page.getByTestId("tour-next").click();

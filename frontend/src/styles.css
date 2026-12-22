@@ -1,18 +1,20 @@
 /* Utilitarian by design: no shadows, radii, gradients, transitions or web fonts. */
 :root {
   --bg: #000000;
-  /* Measured from Bloomberg's own Terminal screen recordings and renders (2026-11-05): most common bright colour per hue family. */
+  /* Hues measured from recordings of a professional terminal (2026-11-05). Red and blue were lifted on 2026-12-22: the measured ones
+     (#de120c, #0c84fc) were too dark to read as 12 px text on black. */
   --fg: #f69c2a;
   --fg-dim: #b0801f;
   --up: #36e42a;
-  --down: #de120c;
+  --down: #ff3b52;
   --sel: #1e66a8;
-  --accent: #0c84fc;
+  --accent: #4aa3ff;
   --warn: #fcfc54;
-  --err: #de120c;
+  --err: #ff3b52;
   --line: #3a3a3a;
   /* Extra surface tokens (not theme-checked): data values, gray header bands, red menu band. */
   --val: #d8d8d8;
+  --row-sel: #143e64; /* the selected ROW: a quiet navy, so green, red and amber cells stay readable on it. --sel is the active CHOICE (tab, range) */
   --bar: #242424;
   --bar-hi: #3d3d3d; /* focused window title band */
   --hdr: #d9d9d9;
@@ -31,15 +33,18 @@
 :root[data-theme="green"] {
   --bg: #000000; --fg: #33ff66; --fg-dim: #1f9940; --up: #00ffd0; --down: #ff5c5c;
   --sel: #0f2a16; --accent: #e0ffe0; --warn: #ffd60a; --err: #ff5c5c; --line: #0d3318;
+  --row-sel: #0f2a16;
 }
 :root[data-theme="white"] {
   --bg: #000000; --fg: #ffffff; --fg-dim: #c0c0c0; --up: #00ff66; --down: #ff4040;
   --sel: #333333; --accent: #00d0ff; --warn: #ffff00; --err: #ff4040; --line: #808080;
+  --row-sel: #333333;
 }
 :root[data-theme="light"] {
   --bg: #ffffff; --fg: #1a1a1a; --fg-dim: #5c5c5c; --up: #007a3d; --down: #c4161c;
   --sel: #dcdcdc; --accent: #0055b3; --warn: #8a5a00; --err: #c4161c; --line: #b0b0b0;
   --val: #000000; --bar: #e6e6e6; --bar-hi: #c4c4c4; --hdr: #333333; --menu: #b00000; --menu-fg: #ffffff;
+  --row-sel: #b8d0f0;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -71,10 +76,12 @@ input, button { font: inherit; color: inherit; background: none; border: 0; outl
 .cmd-pr { flex: none; padding: 0 0 0 6px; color: var(--warn); font-weight: bold; }
 .cmd-go { flex: none; align-self: stretch; padding: 0 6px; margin: 2px 2px 2px 0; line-height: 18px; color: var(--bg); background: var(--warn); font-weight: bold; }
 .cmd.focus { outline: 1px solid var(--warn); outline-offset: -1px; }
+.cmd input:focus-visible { outline: 0; } /* the frame around the whole box already shows the focus */
 .ac { position: absolute; left: 0; top: 22px; z-index: 20; min-width: 420px; max-width: 100%;
-  background: var(--bg); border: 1px solid var(--fg); }
+  background: var(--bar); border: 1px solid var(--line); }
 .ac div { display: grid; grid-template-columns: 110px 1fr 70px; padding: 0 6px; white-space: nowrap; overflow: hidden; }
-.ac div.on { background: var(--sel); color: var(--val); }
+.ac div.on { background: var(--row-sel); color: var(--val); }
+.ac b { color: var(--val); } /* the letters that match what was typed */
 .ac .k { color: var(--fg-dim); text-align: right; }
 /* Grouped suggestions (command/groupSuggestions.ts): FUNCTIONS and SECURITIES titles, rows with a white code and an amber title,
    and a dim "More ..." row. Both modes; no radius or hover here (the GUI adds its own in gui.css). */
@@ -83,7 +90,7 @@ input, button { font: inherit; color: inherit; background: none; border: 0; outl
 .ac .ac-fn > :first-child, .ac .ac-sec > :first-child { color: var(--val); }
 .ac .ac-fn > :nth-child(2), .ac .ac-sec > :nth-child(2) { color: var(--fg); }
 .ac .ac-fn { grid-template-columns: 110px 1fr; }
-.ac .ac-more { display: block; color: var(--fg-dim); }
+.ac .ac-more { display: block; color: var(--fg-dim); font-style: italic; }
 .msg { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 .msg.err { color: var(--err); }
 .msg.info { color: var(--accent); }
@@ -126,7 +133,7 @@ input, button { font: inherit; color: inherit; background: none; border: 0; outl
 .ph .ph-rel { display: none; }
 .wm { position: absolute; top: 16px; right: 0; z-index: 10; min-width: 260px; max-height: calc(100% - 16px); overflow-y: auto; background: var(--bg); border: 1px solid var(--fg); }
 .wm div { padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wm div.on { background: var(--sel); color: var(--val); }
+.wm div.on { background: var(--row-sel); color: var(--val); }
 .wm .wm-n { color: var(--val); display: inline-block; width: 3ch; }
 .wm .wm-hint { color: var(--fg-dim); border-top: 1px solid var(--line); }
 .pb { flex: 1 1 auto; overflow: auto; padding: 2px 4px; min-height: 0; }
@@ -137,7 +144,8 @@ input, button { font: inherit; color: inherit; background: none; border: 0; outl
 .t th { color: var(--hdr); background: var(--bar); }
 :where(.t .n) { color: var(--val); }
 .t .n { text-align: right; }
-.t tr.on { background: var(--sel); }
+.t.sources :is(td, th):last-child { padding-left: 2ch; } /* text right after a right-aligned number needs a gap */
+.t tr.on { background: var(--row-sel); }
 .dim { color: var(--fg-dim); }
 .acc { color: var(--accent); }
 .up { color: var(--up); }
@@ -182,9 +190,16 @@ h2 { font-size: inherit; font-weight: bold; color: var(--val); background: var(-
 .vis canvas { display: block; }
 .grid canvas { display: block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.tabs { display: flex; gap: 12px; flex: none; background: var(--menu); color: var(--menu-fg); padding: 0 4px; }
-.tabs .on { color: var(--bg); background: var(--fg); padding: 0 4px; }
+/* The views inside a panel (components/TabRow.tsx): grey chips, the open one blue. The number is the key that opens it. */
+.tabs { display: flex; flex-wrap: wrap; gap: 1px; flex: none; padding: 1px 0; }
+.tabs span { padding: 0 8px; background: var(--bar-hi); color: var(--hdr); white-space: nowrap; cursor: pointer; }
+.tabs i { font-style: normal; color: var(--fg); }
+.tabs .on { background: var(--sel); color: var(--val); font-weight: bold; }
+.tabs .on i { color: inherit; }
+/* The other themes (amber sets no attribute) have a selection colour close to the idle chip, so the open view takes the accent. */
+:root[data-theme] .tabs .on { background: var(--accent); color: var(--bg); }
 .summary { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--line); }
+.summary + .summary { border-top: 0; } /* one rule above a stack of notes, not one above each */
 .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
 /* A function's first info line is its red menu band (title in yellow, hints in light gray). */
 .fn > .line:first-child:not(.err):not(.warn) { background: var(--menu); color: var(--menu-fg); padding: 0 4px; margin: -2px -4px 1px; }
@@ -199,7 +214,7 @@ h2 { font-size: inherit; font-weight: bold; color: var(--val); background: var(-
 .chart { flex: 1 1 auto; min-height: 0; position: relative; }
 .picker { position: absolute; top: 4px; left: 4px; z-index: 5; background: var(--bg); border: 1px solid var(--fg); padding: 2px 6px; max-height: calc(100% - 8px); overflow-y: auto; }
 /* GP object tree (Phase 21): the row the cursor is on. */
-.picker .sel { background: var(--sel); }
+.picker .sel { background: var(--row-sel); }
 
 /* --- Phase 8 --- */
 .alrt-flash { background: var(--warn); color: var(--bg); padding: 0 4px; }

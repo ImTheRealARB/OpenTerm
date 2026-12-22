@@ -24,7 +24,7 @@ export function LivePrice({ quote, stale, ageS }: { quote: Quote; stale: boolean
       const cls = (change ?? 0) > 0 ? "up" : (change ?? 0) < 0 ? "down" : "";
       px.current!.textContent = fmtPrice(price);
       px.current!.className = "big " + (l ? (l.dir > 0 ? "up" : l.dir < 0 ? "down" : "") : "");
-      ch.current!.textContent = `${fmtChg(change)}  ${fmtPct(pct)}`;
+      ch.current!.textContent = `${fmtChg(change, price)}  ${fmtPct(pct)}`;
       ch.current!.className = cls;
       tm.current!.textContent = fmtTime(l?.t ?? (quote.market_time ? quote.market_time * 1000 : null));
       src.current!.textContent = l ? `LIVE ${SRC_LABEL[l.src] ?? l.src}` : stale ? `STALE (${Math.round(ageS)}S OLD)` : (quote.source ?? "").toUpperCase();

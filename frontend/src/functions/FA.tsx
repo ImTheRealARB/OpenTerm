@@ -1,6 +1,7 @@
 /** Financial analysis: income statement, balance sheet and cash flow from SEC XBRL company facts (annual or quarterly). */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
+import { TabRow } from "../components/TabRow";
 import { PanelNote } from "../components/PanelNote";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
@@ -45,7 +46,7 @@ export default function FA({ panelId, security, args, source }: FunctionProps) {
         width: 10,
         align: "right",
         text: (r) => r.cells[i] ?? "",
-        color: (r) => (r.cells[i]?.startsWith("-") ? "down" : r.flags[i] === "d" ? "warn" : gui && SUBTOTALS.has(r.key) ? "val" : "fg"),
+        color: (r) => (r.cells[i]?.startsWith("-") ? "down" : r.flags[i] === "d" ? "warn" : "val"),
       }),
     );
     return cols;
@@ -117,13 +118,7 @@ export default function FA({ panelId, security, args, source }: FunctionProps) {
           {STATEMENT_TABS.find(([k]) => k === tab)?.[1]} · figures in {unitNote(cur?.unit ?? "USD").toLowerCase()}
         </div>
       )}
-      <div className="tabs">
-        {STATEMENT_TABS.map(([k, label], i) => (
-          <span key={k} className={k === tab ? "on" : "dim"}>
-            {i + 1} {label}
-          </span>
-        ))}
-      </div>
+      <TabRow tabs={STATEMENT_TABS} active={tab} onPick={setTab} />
       <ErrorLine error={failedNote ? null : error} hasData={!!env} />
       {failedNote && (
         <PanelNote kind="error" hint={SEC_UA_RE.test(error.detail ?? "") ? SEC_UA_HINT : "F5 TO RETRY."}>

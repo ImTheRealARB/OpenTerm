@@ -72,7 +72,7 @@ test("EE: sections, signed growth, section keys, source and unknown-symbol error
   await expect(p).toContainText("EE AAPL · ESTIMATES");
   await expect(p).toContainText("YAHOO_RESEARCH");
   await expect(p).toContainText("CURRENCY USD");
-  await expect(p).toContainText("[1] EPS CONSENSUS [2] REVENUE CONSENSUS");
+  await expect(p).toContainText("1 EPS CONSENSUS2 REVENUE CONSENSUS");
   await expect(selected(page)).toContainText("CURRENT QTR");
   await expect(selected(page)).toContainText("1.98");
   await expect(selected(page)).toContainText("+6.94%");
@@ -341,7 +341,7 @@ test("ETF, MEMB and MGR: holdings with matched tickers, proxy ETF, 13F status co
   await expect(panel(page)).toContainText("ETF SPY · FUND HOLDINGS");
   await expect(panel(page)).toContainText("NET ASSETS 781.19B");
   await expect(selected(page)).toContainText("AAPL");
-  await expect(selected(page)).toContainText("+7.35%");
+  await expect(selected(page)).toContainText("7.35%");
   await expect(panel(page)).toContainText("TICKERS MATCHED BY NAME: 1 OF 2 (APPROXIMATE)");
   await page.keyboard.press("j");
   await expect(selected(page)).toContainText("Aflac Inc");

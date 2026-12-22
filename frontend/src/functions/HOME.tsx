@@ -19,7 +19,7 @@ import { TickerTape } from "../home/TickerTape";
 import { useQuoteMap } from "../home/useQuoteMap";
 import "../home/home.css";
 import { registerPanelKeys } from "../keys/panelKeys";
-import { usePanelRefresh } from "./panelRefresh";
+import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { marketApi } from "../net/marketApi";
 import type { NewsItem } from "../net/types";
 import { pollMs, settingsStore } from "../settings/runtime";
@@ -190,6 +190,7 @@ export default function HOME({ panelId }: FunctionProps) {
 
   const live = useLatest({ counts, cur, activate });
   usePanelRefresh(panelId, () => refresh(true));
+  useStaleFollowUp(news, Object.values(news).some((n) => n.stale), () => refresh(true));
   useEffect(
     () =>
       registerPanelKeys(panelId, (e) => {

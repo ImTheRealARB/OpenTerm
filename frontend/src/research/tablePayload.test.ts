@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellColor, cellText, gridColumns, keyValueArgs, type TableColumn, type TableSection } from "./tablePayload";
+import { cellColor, cellText, isLevel, gridColumns, keyValueArgs, type TableColumn, type TableSection } from "./tablePayload";
 
 describe("cellText", () => {
   it("prints null as a dash and never invents a value", () => {
@@ -16,6 +16,11 @@ describe("cellText", () => {
     expect(cellText("money", 16759518)).toBe("16.76M");
     expect(cellText("pct", 0.0452)).toBe("+4.52%");
     expect(cellText("pct", -0.041)).toBe("-4.10%");
+    // A level (a volatility, a weight, a probability) has no plus sign: it did not go up.
+    expect(cellText("pct", 0.3812, isLevel("iv"))).toBe("38.12%");
+    expect(isLevel("p_itm")).toBe(true);
+    expect(isLevel("growth")).toBe(false);
+    expect(isLevel("roll_yield")).toBe(false);
     expect(cellText("date", "2026-10-12")).toBe("2026-10-12");
     expect(cellText("num4", 0.01234)).toBe("0.0123");
     expect(cellText("bp", 12.34)).toBe("+12.3");
@@ -29,7 +34,7 @@ describe("cellColor", () => {
   it("colours only change-like columns", () => {
     expect(cellColor(growth, 0.07)).toBe("up");
     expect(cellColor(growth, -0.07)).toBe("down");
-    expect(cellColor(weight, 0.07)).toBe("fg");
+    expect(cellColor(weight, 0.07)).toBe("val");
     expect(cellColor({ key: "d", title: "D", kind: "date", align: "left" }, "2026-01-01")).toBe("dim");
   });
 });

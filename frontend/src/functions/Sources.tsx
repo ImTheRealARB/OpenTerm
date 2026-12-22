@@ -50,15 +50,16 @@ export default function Sources({ panelId }: FunctionProps) {
     <div>
       <h2>DATA SOURCES {err && <span className="err">STALE: {err}</span>}</h2>
       {s.fixtures && <div className="warn">FIXTURE MODE: REPLAYING RECORDED RESPONSES, NOT LIVE DATA</div>}
-      <table className="t">
+      <table className="t sources">
         <colgroup>
-          <col style={{ width: 80 }} />
-          <col style={{ width: 80 }} />
-          <col style={{ width: 60 }} />
-          <col style={{ width: 60 }} />
-          <col style={{ width: 70 }} />
-          <col style={{ width: 70 }} />
-          <col style={{ width: 60 }} />
+          {/* `ch` = one character, so the columns fit their text in both type sizes. */}
+          <col style={{ width: "20ch" }} />
+          <col style={{ width: "11ch" }} />
+          <col style={{ width: "8ch" }} />
+          <col style={{ width: "8ch" }} />
+          <col style={{ width: "11ch" }} />
+          <col style={{ width: "11ch" }} />
+          <col style={{ width: "9ch" }} />
           <col />
         </colgroup>
         <thead>

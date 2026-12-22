@@ -4,16 +4,17 @@ import { useStore } from "../state/store";
 import { closePanel, currentView, focusPanel, panelOrder, split, workspace, type PanelState } from "../state/workspace";
 import { chromeKeyDown, focusCommandLine } from "./chrome";
 import { tabParts, type TabParts } from "./tabLabel";
+import { shortTitle } from "./titleText";
 
-/** What a tab says: a function badge ("GP") plus the ticker (when the function uses one) or its plain title; see gui/tabLabel.ts. */
+/** What a tab says: the function code in bold ("GP") plus the ticker (when the function uses one) or its plain title; see gui/tabLabel.ts. */
 function tabLabel(p: PanelState): TabParts {
   const v = currentView(p);
-  return tabParts(v.fn, v.security?.symbol, showsSecurity(v), v.fn ? FUNCTIONS.get(v.fn)?.title : undefined);
+  return tabParts(v.fn, v.security?.symbol, showsSecurity(v), v.fn ? shortTitle(FUNCTIONS.get(v.fn)?.title ?? "") : undefined);
 }
 
 /**
  * Browser-style tab strip for GUI mode. Each open panel is a tab; clicking one shows it full size. "+" opens a new empty tab
- * (the panel cap is 9, so the button turns off there), and the cross closes a tab. The Tabs/Tiles button in the menu bar switches to the side-by-side layout.
+ * (the panel cap is 9, so the button turns off there), and the cross closes a tab. The Tabs/Tiles button (ShellToggles) switches to the side-by-side layout.
  * Tabs are the same panels the tiled layout has: nothing is lost when you switch between the two.
  */
 export function TabStrip() {

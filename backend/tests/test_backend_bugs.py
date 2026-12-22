@@ -40,11 +40,10 @@ def test_scheduler_registers_cache_prune():
     asyncio.run(go())
 
 
-# --- 2. Yahoo quote batches are paced ---------------------------------------------------------
+# --- 2. Yahoo quote batches are bounded ---------------------------------------------------------
 async def test_yahoo_quotes_chunks_are_paced(monkeypatch):
     from openterm.providers import yahoo
 
-    monkeypatch.setattr(yahoo, "SPARK_GAP_S", 0.01)
     p = yahoo.YahooProvider(None)
     live = peak = 0
     sizes: list[int] = []

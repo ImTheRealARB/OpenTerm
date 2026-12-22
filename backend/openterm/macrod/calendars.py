@@ -16,7 +16,7 @@ from collections.abc import Callable
 from datetime import date, timedelta
 
 from ..derivs import fut_parse as fp
-from ..world import nse_holidays, nyse_holidays
+from ..world import nyse_holidays
 
 # --- business days ------------------------------------------------------------------------------------------------------------
 
@@ -50,13 +50,6 @@ def last_bday(y: int, m: int) -> date:
     d = date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)
     while not is_bday(d):
         d -= timedelta(days=1)
-    return d
-
-
-def first_bday(y: int, m: int) -> date:
-    d = date(y, m, 1)
-    while not is_bday(d):
-        d += timedelta(days=1)
     return d
 
 
@@ -162,18 +155,6 @@ HOURS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "TK": ("TOKYO STOCK EXCHANGE", "Asia/Tokyo", ("09:00-11:30", "12:30-15:30")),
     "HK": ("HONG KONG EXCHANGE", "Asia/Hong_Kong", ("09:30-12:00", "13:00-16:00")),
 }
-
-
-def nyse_rows(year: int, today: date) -> list[dict]:
-    hol = nyse_holidays.holidays(year)
-    early = nyse_holidays.early_closes(year)
-    rows = [{"date": d.isoformat(), "market": "NY", "what": "CLOSED", "name": n} for d, n in hol.items()]
-    rows += [{"date": d.isoformat(), "market": "NY", "what": "EARLY CLOSE 13:00 ET", "name": n} for d, n in early.items()]
-    return _mark(rows, today)
-
-
-def nse_rows(year: int, today: date) -> list[dict]:
-    return _mark([{"date": d.isoformat(), "market": "IN", "what": "CLOSED", "name": n} for d, n in nse_holidays.holidays(year).items()], today)
 
 
 def _mark(rows: list[dict], today: date) -> list[dict]:

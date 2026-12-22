@@ -2,10 +2,15 @@
 
 const DASH = "—";
 
+/** Decimals a price is shown with: 2, or more for a price under 1. Zero has nothing small to show, so it gets 2. */
+function priceDigits(v: number): number {
+  const a = Math.abs(v);
+  return a >= 1 || a === 0 ? 2 : a >= 0.01 ? 4 : 6;
+}
+
 export function fmtPrice(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return DASH;
-  const a = Math.abs(v);
-  const d = a >= 1000 ? 2 : a >= 1 ? 2 : a >= 0.01 ? 4 : 6;
+  const d = priceDigits(v);
   return loc(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 }
 
@@ -13,13 +18,20 @@ export function fmtPrice(v: number | null | undefined): string {
 export function fmtRate(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return DASH;
   const a = Math.abs(v);
-  const d = a >= 100 ? 2 : a >= 10 ? 3 : a >= 1 ? 4 : a >= 0.1 ? 5 : a >= 0.001 ? 6 : 8;
+  const d = a >= 100 ? 2 : a >= 10 ? 3 : a >= 1 || a === 0 ? 4 : a >= 0.1 ? 5 : a >= 0.001 ? 6 : 8;
   return loc(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 }
 
-export function fmtChg(v: number | null | undefined): string {
+/**
+ * A change with its sign. Pass the `price` it belongs to and it gets that price's decimals: 187.20 moves by +0.33, not +0.3300.
+ * Without a price (a P&L amount) it picks decimals by its own size.
+ */
+export function fmtChg(v: number | null | undefined, price?: number | null): string {
   if (v == null || !Number.isFinite(v)) return DASH;
-  return (v > 0 ? "+" : "") + fmtPrice(v);
+  const s = v > 0 ? "+" : "";
+  if (price == null || !Number.isFinite(price)) return s + fmtPrice(v);
+  const d = priceDigits(price);
+  return s + loc(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 }
 
 export function fmtPct(v: number | null | undefined): string {

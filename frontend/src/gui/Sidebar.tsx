@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FUNCTION_LIST } from "../functions/registry";
 import { CATEGORIES, menuOf, type Category } from "../functions/categories";
 import { chromeKeyDown, moveFocus } from "./chrome";
+import { ShellToggles } from "./ShellToggles";
 import { Flyout } from "./Flyout";
 import { runCommand } from "./run";
 import { useSidebarHidden } from "./sidebarState";
@@ -120,6 +121,9 @@ function SidebarPanel() {
 
   return (
     <aside className="gs" ref={root} data-testid="gui-sidebar" aria-label="Functions" onKeyDown={onKeyDown}>
+      <div className="gs-bar">
+        <ShellToggles />
+      </div>
       <div className="gs-list" ref={list} onScroll={() => sub && setSub(null)}>
         {/* Not a ".gs-head": the category headers are counted by the shell test, and this group is always open. */}
         <section className="gs-start" data-testid="start-here" aria-label="Start here">

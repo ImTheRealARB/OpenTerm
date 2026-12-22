@@ -26,7 +26,6 @@ from .worker import worker_main
 log = logging.getLogger("openterm.jobs")
 HARD_CANCEL_S = 2.0
 FRAME_GAP_S = 0.1  # at most 10 progress frames per second per job; the last one is always sent
-FINISHED = ("done", "error", "cancelled")
 PUBLIC = ("id", "kind", "label", "params", "state", "progress", "msg", "cached", "error", "created_at", "started_at",
           "finished_at")
 

@@ -22,9 +22,11 @@ user, the developer and the agent that edits it next; a change has to serve all 
 | `--fg` | `#ffa028` | labels, function codes, the brand |
 | `--val` | `#ffffff` | data values and body text |
 | `--fg-dim` | `#a8a8a8` | secondary text, descriptions |
-| `--up` / `--down` | green / red | price moved up / down. Nothing else |
-| `--err` | red | errors only |
-| `--sel` | `#1f5fa9` | the selected row, the active choice (range, tab) |
+| `--up` / `--down` | green / `#ff3b52` | price moved up / down. Nothing else |
+| `--err` | `#ff3b52` | errors only |
+| `--accent` | `#4aa3ff` | links, and codes you can open |
+| `--sel` | `#0052b4` | the active choice: a view chip, a chart range |
+| `--row-sel` | `#143e64` | the selected row in tables, menus and suggestions. Text keeps its own colour on it |
 | `--menu` / `--menu-fg` | `#7e001e` / white | the function band (panel toolbar) |
 | `--field` / `--field-fg` | amber / black | anything you type into or pick from (inputs, dropdowns) |
 | `--go` / `--go-fg` | green / black | the run key (GO) |
@@ -39,14 +41,23 @@ One monospace family from `--font` (never hard-code a family). GUI: 13 px text, 
 12 px and 16 px. Canvas grids and charts read these variables, so change them in CSS, not in code.
 
 ## Screen anatomy (GUI, top to bottom)
-1. Tab strip (optional): light-grey chrome, one tab per panel with a bold function-code badge, the active one lighter.
+1. Tab strip (optional): light-grey chrome, one tab per panel (code, then the ticker or a short name). The active tab is dark and joins the command bar.
 2. Command bar: brand, command line (takes companies, codes and plain-English questions), GO, HELP, market clocks.
-3. Menu bar: categories; each dropdown shows plain-word groups that open a side flyout of `CODE  description` rows.
-4. Panel title bar: `1  AAPL | GP · Price chart` (number, security, code, plain title).
-5. Function band: the panel's buttons on the dark red band, each prefixed with its key (`A) Add`); help, CSV, refresh and close on the right.
+3. Sidebar, with the Sidebar and Tabs/Tiles buttons on top. When it is hidden, a menu bar takes its place: categories; each dropdown shows plain-word groups that open a side flyout of `CODE  description` rows.
+4. Panel title bar: `1  AAPL | GP · Price chart` (number, security, code, plain title), then Related functions, OPTIONS and the one `?`.
+5. Function band: the panel's buttons on the dark red band, each prefixed with its key (`A) Add`); CSV, refresh and close on the right.
    Directly under it (no gap), only when the panel has settings: the control row with the orange fields (dropdowns, the ask box) and checkboxes for on/off toggles (GP `Log`).
 6. Quote strip (panels about one security): ticker, name, price, change, open, high, low, volume, source and time.
-7. The panel body.
+7. The panel body: view chips (`components/TabRow.tsx`, number key or click), the table, then the notes (`components/Notes.tsx`).
+
+## Tables, chips, notes
+- A table has a grey header band with light labels, thin column rules and no row rules. Labels are amber, values white, links blue.
+- A table wider than its panel scrolls sideways (Shift + Left/Right, Shift + wheel, or a trackpad swipe). The first column and the row numbers stay in place.
+- Spare width goes to columns whose text is cut, never evenly to all.
+- A plus sign means a change. A level (a volatility, a weight, a probability) has none (`isLevel` in `research/tablePayload.ts`).
+- Notes print once each. GUI shows two and folds the rest behind `N more notes`.
+- A failed or empty panel shows one boxed note with the reason and a button for the next step, and no empty table under it.
+- A stale answer is asked again by `useStaleFollowUp` (`functions/panelRefresh.ts`). `useEnvelope` and `EnvStatus` already call it.
 
 ## Adding something visible
 - A new function needs a category and subgroup (`functions/categories.ts`) and, if it has buttons, an entry in `gui/toolbars.ts` that presses the panel's own keys.
@@ -55,6 +66,6 @@ One monospace family from `--font` (never hard-code a family). GUI: 13 px text, 
 - One text box per screen: the command line. Do not add a second search or symbol box; a bare ticker typed there keeps the panel's current function.
   Two deliberate exceptions (owner decision 2026-11-10): the `ORD` order ticket (typing the symbol again is the live-order
   safety confirm) and the `JRNL` import box (a pasted CSV cannot go through the command line). Do not add others.
-- The function band stays one row. Full width at 1280 px every button shows (5 px side padding, short plain labels: `Price alert`, not `Alert at price`). A narrower panel compacts the band before it would wrap: first the ? / CSV / Refresh / Max / Close buttons go (the title bar's OPTIONS menu has them), then GP's range buttons become one dropdown (`gui/PanelToolbar.tsx`, `data-fit` = the level).
+- The function band stays one row. Full width at 1280 px every button shows (5 px side padding, short plain labels: `Price alert`, not `Alert at price`). A narrower panel compacts the band before it would wrap: first the CSV / Refresh / Max / Close buttons go (the title bar's OPTIONS menu has them), then GP's range buttons become one dropdown (`gui/PanelToolbar.tsx`, `data-fit` = the level).
 - Flyouts flip to the left when they would run off the right edge of the screen.
 - An empty-state note in GUI shows only its first sentence when a hint or button already says the rest (`NO WATCHLISTS.`).

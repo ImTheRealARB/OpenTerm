@@ -14,13 +14,16 @@ import { fmtFrac, fmtShares, holderRows, type HolderRow, type HoldersPayload } f
 import { gridCsv, useCsvExport } from "./tableExport";
 
 const COLUMNS: Column<HolderRow>[] = [
-  { title: "HOLDER", width: 40, text: (r) => r.section ?? r.holder, color: (r) => (r.section ? "acc" : "fg") },
+  { title: "HOLDER", width: 40, text: (r) => r.section ?? r.holder },
   { title: "% HELD", width: 8, align: "right", text: (r) => r.pct },
   { title: "SHARES", width: 15, align: "right", text: (r) => (r.section || r.shares == null ? "" : fmtShares(r.shares)) },
   { title: "VALUE", width: 8, align: "right", text: (r) => (r.value == null ? "" : fmtBig(r.value)) },
   { title: "% CHG", width: 8, align: "right", text: (r) => (r.pct_change == null ? "" : fmtFrac(r.pct_change)), color: (r) => ((r.pct_change ?? 0) < 0 ? "down" : (r.pct_change ?? 0) > 0 ? "up" : "fg") },
   { title: "REPORTED", width: 10, text: (r) => r.date, color: () => "dim" },
 ];
+
+/** "TOP FUNDS" and the like: one full-width band, drawn the same way as the board sections. */
+const isSection = (r: { section?: string | null }) => !!r.section;
 
 export default function HDS({ panelId, security }: FunctionProps) {
   const symbol = security!.symbol;
@@ -63,7 +66,7 @@ export default function HDS({ panelId, security }: FunctionProps) {
       />
       <ErrorLine error={error} hasData={!!env} />
       {d && d.institutions.length === 0 && d.funds.length === 0 && !error && <div className="warn">NO HOLDER LISTS REPORTED FOR {symbol}</div>}
-      <Grid ref={grid} columns={COLUMNS} rows={rows} initialSelected={1} />
+      <Grid ref={grid} columns={COLUMNS} rows={rows} initialSelected={1} band={isSection} />
       <div className="summary dim">13F FILINGS ARE QUARTERLY AND REPORTED UP TO 45 DAYS AFTER QUARTER END · PERCENTAGES ARE OF SHARES OUTSTANDING</div>
     </div>
   );

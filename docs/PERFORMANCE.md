@@ -959,3 +959,25 @@ gate: 38/41, then 36/41, then rested **39/41**. Misses in run 1: tick to pixel 6
 and the rule path in `bt/job.py` gained one `if`; BT 10-year passed in run 1 with the same code. The base commit was NOT benched in
 the same sitting, so treat these as likely machine noise, not proven. Script lines: 40 lines over 10,000 bars 16.9 ms (30), 5 studies
 one live tick 0.2 ms (4).
+
+## Real-network fetch speed (2026-12-22)
+
+The bench runs on recorded data, so it never saw what the internet costs. This compares `main` (ef94f69) with the speed pass on live
+sources from India: same scripted session, both servers side by side, empty databases, 14 s after start, 7-9 s pauses between steps.
+One run each, so read the sizes, not the digits. The new column includes the background loading a browser triggers (`net/warmSymbol.ts`).
+
+| Request | before ms | after ms |
+|---|---|---|
+| N / MOV / RATES / ECO / EQS (first open) | 1168 / 1563 / 1297 / 2021 / 1790 | 6 / 3 / 2 / 2 / 20 |
+| MACRO (first open) | 503 error after 1080 | 3 |
+| DES, first screen of a new company | 698 | 290 |
+| then GP / CN / FA / FIL / HDS / COMP peers | 239 / 417 / 4114 / 271 / 691 / 273 | 27 / 2 / 3 / 12 / 2 / 2 |
+| Q / GP of another new symbol (nothing preloaded) | 406 / 131 | 98 / 147 |
+| OMON / DCF (not preloaded) | 956 / 399 | 240 / 87 |
+| 14 charts at once | 9 of 14 loaded | 14 of 14 loaded |
+
+A first fetch of something nobody preloaded still costs one round trip to the source (about 0.1-1 s). That part is the network and the source.
+
+## Interface polish (2026-12-22)
+`node scripts/bench.mjs`: **41 pass, 0 fail**. Startup bundle 135.2 KB gz (budget 400). 10k-row grid scroll 16.7 ms (budget 20) with sideways scrolling in `Grid.tsx`.
+Cold start 156.1 ms, layout load 73.8 ms. A stale quote board (WEI, 31 symbols) now shows fresh prices about 2 s after opening; before, STALE stayed for at least 9 s.

@@ -67,7 +67,7 @@ from .mfapi import MfapiProvider
 from .mof import MofProvider
 from .nager import NagerProvider
 from .nasdaq import NasdaqProvider
-from .news import GdeltProvider, RssProvider, YahooRssProvider
+from .news import BingNewsProvider, GdeltProvider, RssProvider, YahooRssProvider
 from .nse_archive import NseArchiveProvider
 from .nseindices import NseIndicesProvider
 from .nws import NwsProvider
@@ -95,14 +95,14 @@ from .treasurydirect import TreasuryDirectProvider
 from .twelvedata import TwelveDataProvider
 from .usgov import CongressProvider, FederalRegisterProvider, OpenFecProvider, UsaSpendingProvider
 from .worldstats import DbnomicsProvider, WorldBankProvider
-from .yahoo import YahooProvider
+from .yahoo import CrumbSession, YahooProvider
 from .yahoo_screens import YahooMoversProvider, YahooScreenerProvider
 
 # Every source the app can build. The ORDER of this dict is the order of the rows on SOURCES, so keep it stable.
 ADAPTERS: dict[str, type[Provider]] = {
     # Core market data, news and crypto
     "yahoo": YahooProvider, "nasdaq": NasdaqProvider, "rss": RssProvider, "yahoo_rss": YahooRssProvider,
-    "gdelt": GdeltProvider, "coingecko": CoinGeckoProvider, "binance": BinanceProvider,
+    "bing_news": BingNewsProvider, "gdelt": GdeltProvider, "coingecko": CoinGeckoProvider, "binance": BinanceProvider,
     "binance_klines": BinanceKlinesProvider,
     # SEC EDGAR filings and Yahoo ownership
     "sec": SecProvider, "yahoo_own": YahooOwnProvider,
@@ -190,6 +190,10 @@ def build(
         out: dict[str, Provider] = {name: cls(fx, source=f"{name}:fixture", fixture=True) for name, cls in ADAPTERS.items()}
     else:
         out = {name: cls(http) for name, cls in ADAPTERS.items()}
+    session = CrumbSession()
+    for p in out.values():
+        if isinstance(p, YahooProvider):
+            p.session = session  # one Yahoo login for all of them (they already share the HTTP client, and so the cookie)
     if synthetic:
         out["synthetic"] = SyntheticProvider()
     return out

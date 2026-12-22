@@ -187,29 +187,6 @@ def _normalize_interval(interval: str) -> str:
     return token
 
 
-def calc_bars_per_year(interval: str = "1D", source: str = "tushare") -> int:
-    """Number of bars per year for annualisation.
-
-    Args:
-        interval: Bar size (1m / 5m / 15m / 30m / 1H / 4H / 1D / 1W / 1M),
-            case-insensitive like loaders accept (``1h`` → ``1H``, ``4h`` →
-            ``4H``, ``1d`` → ``1D``) except ``1M``, which is a month.
-        source: Data source (any VALID_SOURCES entry). Defaults to 252 days, 1 bar/day
-            when source is missing from the table.
-
-    Returns:
-        Bars per year.
-    """
-    interval_key = _normalize_interval(interval)
-    if interval_key in _CALENDAR_BARS_PER_YEAR:
-        return _CALENDAR_BARS_PER_YEAR[interval_key]
-    source_key = str(source or "").strip().lower()
-    source_key = _SOURCE_ALIASES.get(source_key, source_key)
-    trading_days = _TRADING_DAYS.get(source_key, 252)
-    bars_per_day = _BARS_PER_DAY.get(interval_key, {}).get(source_key, 1)
-    return trading_days * bars_per_day
-
-
 def effective_bars_per_year(index: Any, default: int = 252) -> int:
     """Bars per elapsed calendar year observed on ``index``.
 
@@ -306,34 +283,6 @@ def bar_returns(close: Any, *, label: str = "") -> Any:
     # equal to within floating-point error.
     ret = close / positive_prev - 1
     return ret.replace([np.inf, -np.inf], np.nan).fillna(0.0)
-
-
-def buy_and_hold_return(close: Any) -> float | None:
-    """Total buy-and-hold return as a price relative, not a compounded product.
-
-    ``(1 + close.pct_change()).prod() - 1`` telescopes to ``P_end / P_start - 1``
-    only while every price is positive; once a near-zero price enters the
-    series the product diverges from what a held position actually earned. On
-    the reproduction in #872 it reported ``+39,560%`` where the price relative
-    gives ``-42.7%``. This computes the price relative directly, so the two
-    agree exactly for ordinary series and it stays honest for the rest.
-
-    Args:
-        close: Raw price series, already ``dropna()``-ed.
-
-    Returns:
-        Total return, or ``None`` when the entry price is not strictly
-        positive and no honest percentage exists.
-    """
-    if len(close) < 2:
-        return None
-    first = float(close.iloc[0])
-    last = float(close.iloc[-1])
-    # ``inf > 0`` is True, so an infinite entry price would otherwise yield a
-    # clean-looking -100% instead of "no honest percentage exists".
-    if not (np.isfinite(first) and first > 0) or not np.isfinite(last):
-        return None
-    return last / first - 1.0
 
 
 def win_rate_and_stats(trades: list[TradeRecord]) -> dict[str, float | None]:
@@ -470,49 +419,6 @@ def calc_turnover_series(positions: pd.DataFrame) -> pd.Series:
     filled = positions.fillna(0.0)
     prev = filled.shift(1).fillna(0.0)
     return 0.5 * (filled - prev).abs().sum(axis=1)
-
-
-def calc_trade_turnover_series(
-    trades: list[TradeRecord],
-    equity_curve: pd.Series,
-) -> pd.Series:
-    """Per-bar turnover from actual entry and exit allocations.
-
-    Each filled leg contributes its margin-equivalent traded value. Dividing
-    gross traded value by twice the portfolio equity preserves the existing
-    convention: entering a 100% allocation counts as 0.5 and rotating a 100%
-    allocation between two assets counts as 1.0.
-
-    Args:
-        trades: Completed trades carrying actual entry/exit margin values.
-        equity_curve: Portfolio equity used to normalize traded values.
-
-    Returns:
-        Per-bar realized turnover aligned to ``equity_curve``. Bars without
-        fills are zero and remain part of the average-turnover denominator.
-    """
-    if equity_curve is None or equity_curve.empty:
-        return pd.Series(dtype=float)
-
-    traded_margin = pd.Series(0.0, index=equity_curve.index, dtype=float)
-    for trade in trades:
-        for timestamp, margin in (
-            (trade.entry_time, trade.entry_margin),
-            (trade.exit_time, trade.exit_margin),
-        ):
-            try:
-                margin_value = float(margin)
-            except (TypeError, ValueError):
-                continue
-            if (
-                timestamp in traded_margin.index
-                and np.isfinite(margin_value)
-                and margin_value > 0
-            ):
-                traded_margin.loc[timestamp] += margin_value
-
-    denominator = 2.0 * equity_curve.abs().replace(0.0, np.nan)
-    return (traded_margin / denominator).replace([np.inf, -np.inf], np.nan).fillna(0.0)
 
 
 def calc_fill_turnover_series(

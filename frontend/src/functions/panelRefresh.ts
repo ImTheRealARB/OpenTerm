@@ -57,3 +57,43 @@ export function usePanelRefresh(panelId: number, fn: RefreshFn): void {
     };
   }, [panelId]);
 }
+
+/** When to ask again after a stale answer (ms): most refreshes are done within 1.5 s, slow sources within 5. */
+export const STALE_RETRY_MS = [1_500, 5_000] as const;
+
+/** Stale answers that already have a follow-up planned (a WeakSet: an answer nobody holds any more drops out by itself). */
+const claimed = new WeakSet<object>();
+
+/**
+ * The server answers at once with what it has, marks it STALE when it is old, and fetches the new one in the background. This
+ * asks again shortly after a stale answer, at most twice: if the source is really down, the label stays and no more requests go out.
+ *
+ * `answer` is the object just received (a new one per answer). The first hook that sees a stale answer claims it, so a panel
+ * whose loader (`useEnvelope`) and status line (`EnvStatus`) both use this hook still asks only once.
+ */
+export function useStaleFollowUp(answer: object | null | undefined, stale: boolean, again: () => void): void {
+  const tries = useRef(0);
+  const latest = useRef(again);
+  latest.current = again;
+  useEffect(() => {
+    if (!answer || !stale) {
+      tries.current = 0; // nothing shown yet, or a fresh answer: the next stale one starts over
+      return;
+    }
+    if (claimed.has(answer)) return;
+    // Claimed even when the tries are used up: otherwise the second hook would start its own two tries.
+    claimed.add(answer);
+    const wait = STALE_RETRY_MS[tries.current];
+    const t =
+      wait === undefined
+        ? undefined
+        : setTimeout(() => {
+            tries.current++;
+            latest.current();
+          }, wait);
+    return () => {
+      clearTimeout(t);
+      claimed.delete(answer);
+    };
+  }, [answer, stale]);
+}

@@ -95,13 +95,12 @@ async def test_bars_does_not_retry_other_errors_and_tolerate_collects_them(sleep
     assert ok == {} and list(bad) == ["SYN0001"]
 
 
-async def test_bars_spaces_real_symbols_after_the_first_five(sleeps):
-    """Real symbol number i (from 0) waits (i - 5) * 0.26 s, so the first six start at once and a long list stays under Yahoo's 4 requests/s."""
+async def test_bars_never_sleeps_before_asking(sleeps):
+    """The provider's token bucket does the pacing. A sleep here also delayed bars that were already cached (12 s for 50 symbols)."""
     from openterm import quant_routes as qr
 
-    syms = [f"S{n}" for n in range(8)]
-    await qr._bars(_req(_Svc()), syms, "1Y")
-    assert sorted(s for s in sleeps if s) == pytest.approx([0.26, 0.52])  # indexes 6 and 7 of 0..7 wait; index 5 waits 0
+    ok, _ = await qr._bars(_req(_Svc()), [f"S{n}" for n in range(50)], "1Y")
+    assert len(ok) == 50 and sleeps == []
 
 
 # ================================================================== B9: one identifier module

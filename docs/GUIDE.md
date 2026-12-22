@@ -54,7 +54,7 @@ The screen has three parts:
 
 OpenTerm has two modes. Both show the same data. Press `Alt+G` to switch between them.
 
-- **GUI mode** is the default. It adds a menu bar, a sidebar with every screen grouped by topic, and buttons on each
+- **GUI mode** is the default. It adds a sidebar with every screen grouped by topic (hide it and a menu bar takes its place), and buttons on each
   panel. Start here if you are new.
 - **Terminal mode** shows only the command line and the panels. Use it when you know the codes and want more room.
 
@@ -151,9 +151,16 @@ You can type a request in plain words. OpenTerm turns it into a command:
 | `tesla news` | `TSLA N` |
 | `amazon balance sheet` | `AMZN FA BS` |
 | `tech stocks under 50 dollars` | `EQS` with a sector and a price filter |
+| `top gainers`, `crypto`, `economic calendar` | `MOV GAINERS`, `CRYP`, `ECO` |
+| `us inflation rate` | `ECST US CPI` |
+| `apple dcf`, `who is the ceo of apple` | `AAPL DCF`, `AAPL MGMT` |
+| `alert me when apple drops below 200` | `ALRT AAPL < 200` |
+| `add apple to my tech watchlist` | `WL TECH ADD AAPL` |
 
 Fixed rules on your computer read plain English. No AI is involved, so it is free and instant. If a name matches
 several companies, OpenTerm asks which one you mean. Exact codes always run as typed.
+If OpenTerm does not understand a sentence, it lists screens that may fit, a news search and the AI panel. Nothing in
+that list runs until you pick it. Names that are not on the US list are looked up with Yahoo's name search.
 
 ## Work with panels
 
@@ -203,6 +210,7 @@ press `/` or `Ctrl+K` first.
 |---|---|
 | `J` / `K` or `Down` / `Up` | Move the cursor |
 | `PageDown` / `PageUp` | Move one page |
+| `Shift+Left` / `Shift+Right` | Scroll a wide table sideways (also Shift + mouse wheel) |
 | `Enter` | Open the selected row, usually its chart or its details |
 | `E` or `Alt+X` | Export the table to a CSV file |
 | `F5` | Refresh the data |

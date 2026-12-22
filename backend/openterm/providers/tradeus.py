@@ -19,7 +19,7 @@ import orjson
 
 from ..ratelimit import RateLimited
 from ..redact import redact
-from .base import Provider, ProviderError
+from .base import Provider, ProviderError, Throttled
 
 COMTRADE = "comtrade"
 BLS = "bls"
@@ -41,7 +41,7 @@ class _KeyedHost(Provider):
         try:
             await self.bucket.acquire(self.max_wait)
         except RateLimited as e:
-            raise ProviderError("rate_limited", str(e)) from e
+            raise Throttled(str(e)) from e
         try:
             r = await self.http.request(method, url, params=params, headers={**self.headers, **(headers or {})}, json=body,
                                         timeout=self.timeout)

@@ -50,6 +50,7 @@
 
 /* --- Sidebar --- */
 :root[data-mode="gui"] .gs { flex: none; width: 248px; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg); }
+:root[data-mode="gui"] .gs-bar { display: flex; align-items: center; flex: none; height: 26px; padding: 0 4px; background: var(--bar); border-bottom: 1px solid var(--line); }
 :root[data-mode="gui"] .gs-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 4px; }
 :root[data-mode="gui"] .gs-head { display: flex; align-items: center; height: 22px; gap: 6px; width: 100%; text-align: left; padding: 0 6px; margin-top: 2px; color: var(--hdr); background: var(--bar); text-transform: uppercase; font-weight: bold; cursor: pointer; }
 :root[data-mode="gui"] .gs-head:hover { background: var(--bar-hi); }
@@ -58,7 +59,7 @@
 :root[data-mode="gui"] .gs-code { color: var(--fg); font-weight: bold; }
 :root[data-mode="gui"] .gs-title { overflow: hidden; text-overflow: ellipsis; color: var(--val); }
 :root[data-mode="gui"] .gs-item.dim .gs-code, :root[data-mode="gui"] .gs-item.dim .gs-title { color: var(--fg-dim); }
-:root[data-mode="gui"] .gs-item:hover { background: var(--sel); }
+:root[data-mode="gui"] .gs-item:hover { background: var(--row-sel); }
 :root[data-mode="gui"] .gs-item:hover .gs-title { color: var(--val); }
 
 /* --- Status-bar mode switch: hover highlight and rounding are GUI-only --- */
@@ -70,23 +71,26 @@
 :root[data-mode="gui"] .pt-b:hover:not(:disabled), :root[data-mode="gui"] .pt-b:focus-visible { background: var(--bar-hi); color: var(--val); }
 /* Browser-style tabs: a light-grey strip above the one visible panel. The chrome tokens are GUI-only and the same in every theme
    (a light bar with dark text reads on black and on white bodies); the Light theme gets a darker edge so the strip does not vanish into
-   its white body. --chrome-hi is the active tab. */
+   its white body. The open tab is dark like the command bar under it, so the two read as one sheet; --chrome-hi is a tab under the mouse. */
 :root[data-mode="gui"] { --chrome-bg: #e6e6e6; --chrome-fg: #1a1a1a; --chrome-line: #bdbdbd; --chrome-hi: #f5f5f5; }
 :root[data-mode="gui"][data-theme="light"] { --chrome-line: #8c8c8c; }
-:root[data-mode="gui"] .gt { display: flex; align-items: flex-end; gap: 2px; height: 22px; flex: none; padding: 0 4px; background: var(--chrome-bg); color: var(--chrome-fg); border-bottom: 1px solid var(--chrome-line); overflow: hidden; }
-:root[data-mode="gui"] .gt-tab { display: flex; align-items: center; height: 20px; max-width: 200px; min-width: 0; background: var(--chrome-bg); color: var(--chrome-fg); border: 1px solid var(--chrome-line); border-bottom: 0; border-radius: 4px 4px 0 0; }
-:root[data-mode="gui"] .gt-tab.on { border-color: var(--chrome-fg); background: var(--chrome-hi); font-weight: bold; }
-:root[data-mode="gui"] .gt-name { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 0 6px 0 8px; color: inherit; cursor: pointer; }
-:root[data-mode="gui"] .gt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
-/* The function-code badge: small, bold, filled with the chrome text colour so it reads as a label, not as part of the title. */
-:root[data-mode="gui"] .gt-fn { flex: none; padding: 0 4px; font-size: 10px; font-weight: bold; line-height: 14px; background: var(--chrome-fg); color: var(--chrome-hi); border-radius: 2px; }
-:root[data-mode="gui"] .gt-x, :root[data-mode="gui"] .gt-new, :root[data-mode="gui"] .gt-mode { color: var(--chrome-fg); cursor: pointer; }
-:root[data-mode="gui"] .gt-x { padding: 0 6px 0 2px; }
+:root[data-mode="gui"] .gt { display: flex; align-items: flex-end; gap: 2px; height: 22px; flex: none; padding: 0 4px; background: var(--chrome-bg); color: var(--chrome-fg); overflow: hidden; }
+:root[data-mode="gui"][data-theme="light"] .gt { border-bottom: 1px solid var(--chrome-line); }
+:root[data-mode="gui"] .gt-tab { display: flex; align-items: center; height: 20px; max-width: 260px; min-width: 0; color: var(--chrome-fg); border-radius: 4px 4px 0 0; overflow: hidden; }
+:root[data-mode="gui"] .gt-tab.on { background: var(--bar); color: var(--val); }
+:root[data-mode="gui"][data-theme="light"] .gt-tab.on { background: var(--bg); }
+:root[data-mode="gui"] .gt-tab:not(.on) + .gt-tab:not(.on) { border-left: 1px solid var(--chrome-line); border-radius: 0; }
+:root[data-mode="gui"] .gt-name { display: flex; align-items: center; gap: 7px; height: 100%; min-width: 0; padding: 0 6px 0 10px; color: inherit; cursor: pointer; }
+:root[data-mode="gui"] .gt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The function code: bold, then the ticker or plain title. On the open tab it is amber, like every other code. */
+:root[data-mode="gui"] .gt-fn { flex: none; font-weight: bold; }
+:root[data-mode="gui"] .gt-tab.on .gt-fn { color: var(--fg); }
+:root[data-mode="gui"] .gt-x, :root[data-mode="gui"] .gt-new { color: inherit; cursor: pointer; }
+:root[data-mode="gui"] .gt-x { height: 100%; padding: 0 8px 0 4px; }
 :root[data-mode="gui"] .gt-new { height: 18px; padding: 0 8px; border-radius: 3px; align-self: center; }
 :root[data-mode="gui"] .gt-new:disabled { opacity: 0.4; cursor: default; }
-:root[data-mode="gui"] .gt-mode { height: 18px; padding: 0 8px; border-radius: 3px; align-self: center; }
-:root[data-mode="gui"] .gt-fill { flex: 1 1 auto; }
-:root[data-mode="gui"] .gt-x:hover, :root[data-mode="gui"] .gt-new:hover:not(:disabled), :root[data-mode="gui"] .gt-mode:hover, :root[data-mode="gui"] .gt-name:hover { background: var(--chrome-hi); color: var(--chrome-fg); }
+:root[data-mode="gui"] .gt-tab:not(.on):hover, :root[data-mode="gui"] .gt-new:hover:not(:disabled) { background: var(--chrome-hi); }
+:root[data-mode="gui"] .gt-tab.on .gt-x:hover { background: var(--bar-hi); }
 :root[data-mode="gui"] .pt-sel { padding: 0 2px; font: inherit; }
 :root[data-mode="gui"] .pt-b:disabled { color: var(--fg-dim); cursor: default; }
 :root[data-mode="gui"] .pt-sp { flex: 1 1 auto; }
@@ -94,7 +98,6 @@
 /* --- Panel toolbar: a wrapping row of buttons under the panel title bar --- */
 :root[data-mode="gui"] .pt { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; flex: none; min-height: 20px; padding: 2px 4px; border-bottom: 1px solid var(--line); background: var(--bg); }
 :root[data-mode="gui"] .pt-fn { color: var(--fg); }
-:root[data-mode="gui"] .pt-help { color: var(--accent); font-weight: bold; min-width: 18px; }
 :root[data-mode="gui"] .pt-close:hover { color: var(--err); }
 :root[data-mode="gui"] .pt-ask-l { color: var(--warn); font-weight: bold; }
 :root[data-mode="gui"] .pt-ask { flex: 1 1 160px; min-width: 100px; height: 16px; padding: 0 6px; background: var(--bg); border: 1px solid var(--warn); border-radius: 3px; color: var(--warn); }
@@ -103,7 +106,7 @@
 :root[data-mode="gui"] .gs-start { padding: 2px 0 4px; border-bottom: 1px solid var(--line); }
 :root[data-mode="gui"] .gs-start-title { padding: 0 6px; color: var(--hdr); font-weight: bold; }
 :root[data-mode="gui"] .gs-task { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 22px; text-align: left; padding: 0 6px 0 14px; cursor: pointer; color: var(--val); }
-:root[data-mode="gui"] .gs-task:hover, :root[data-mode="gui"] .gs-task:focus-visible { background: var(--sel); color: var(--val); }
+:root[data-mode="gui"] .gs-task:hover, :root[data-mode="gui"] .gs-task:focus-visible { background: var(--row-sel); color: var(--val); }
 :root[data-mode="gui"] .gs-task small { color: var(--fg); font-size: 11px; font-weight: bold; }
 
 /* --- Glossary tooltip (any [data-term] element; shown on hover and keyboard focus) --- */
@@ -137,16 +140,11 @@
 
 /* FA statement table (functions/FA.tsx). The grid is a canvas, so its colours come from CSS variables that Grid re-reads
    whenever the display settings change (displayVersion). These are defined only inside a GUI-mode FA panel:
-   a quiet header band, a faint rule between rows and no vertical rules, so a statement reads like a printed table. */
+   no vertical rules, so a statement reads like a printed table. */
 :root[data-mode="gui"] .fa {
   --grid-hdr-bg: var(--bar-hi);
-  --grid-hdr-fg: var(--val);
-  --grid-row-rule: var(--line);
   --grid-col-rule: transparent;
-  --grid-sel: var(--sel);
 }
-:root[data-mode="gui"] .fa .tabs { gap: 6px; padding: 2px 4px; }
-:root[data-mode="gui"] .fa .tabs span { padding: 0 8px; border-radius: 3px; }
 
 /* ===== GUI critique fixes (docs/review/cloud/GUI_CRITIQUE.md "Fixes") ===== */
 
@@ -166,7 +164,7 @@
    tokens (--field, --go ...) derive from the theme in styles.css, so nothing is unreadable after THEME GREEN. */
 :root[data-mode="gui"]:not([data-theme="green"]):not([data-theme="white"]):not([data-theme="light"]) {
   --fg: #ffa028; --fg-dim: #a8a8a8; --val: #ffffff; --hdr: #e0e0e0;
-  --bar: #1a1a1a; --bar-hi: #2b2b2b; --line: #333333; --sel: #1f5fa9;
+  --bar: #1a1a1a; --bar-hi: #2b2b2b; --line: #333333; --sel: #0052b4;
   /* Same cool crimson as Terminal's styles.css, so both modes show one band colour. White on it is ~11:1 contrast. */
   --menu: #7e001e; --menu-fg: #ffffff;
   --field: #ffa028; --field-fg: #000000; --go: #2fb344; --go-fg: #000000;
@@ -229,7 +227,8 @@
 :root[data-mode="gui"] .cmd-pr { color: var(--fg); padding-right: 6px; }
 /* GO is a <button> in GUI mode: strip the browser's button chrome so it looks like the old label (bold, flat). `font` first: it also resets line-height. */
 :root[data-mode="gui"] .cmd-go { margin: 0; padding: 0 12px; border: 0; font: inherit; font-weight: bold; line-height: 20px; cursor: pointer; background: var(--go); color: var(--go-fg); border-radius: 0 2px 2px 0; }
-:root[data-mode="gui"] .ac { top: 25px; }
+:root[data-mode="gui"] .ac { top: 25px; min-width: 560px; border-radius: 3px; }
+:root[data-mode="gui"] .ac div { padding: 0 10px; }
 :root[data-mode="gui"] .top-help { flex: none; height: 22px; padding: 0 10px; margin-right: 6px; background: var(--bar-hi); color: var(--hdr); border: 1px solid var(--line); border-radius: 3px; cursor: pointer; font-weight: bold; }
 :root[data-mode="gui"] .top-help:hover, :root[data-mode="gui"] .top-help:focus-visible { background: var(--sel); color: var(--val); }
 /* (The HELP key is only rendered in GUI mode: Terminal has the same thing by typing HELP.) */
@@ -245,6 +244,17 @@
 :root[data-mode="gui"] .ph .ph-rel { display: inline-block; flex: none; align-self: center; height: 18px; line-height: 18px; padding: 0 8px; color: var(--hdr); font-weight: normal; text-transform: none; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
 :root[data-mode="gui"] .ph .ph-rel:hover, :root[data-mode="gui"] .ph .ph-rel.on, :root[data-mode="gui"] .ph .ph-rel:focus-visible { background: var(--bar-hi); color: var(--val); }
 :root[data-mode="gui"] .panel.focus .ph { border-bottom-color: var(--fg); }
+/* Tabs show one panel at a time: there is nothing to tell apart, so the open panel needs no amber frame. */
+:root[data-mode="gui"] .has-tabs .panel.focus, :root[data-mode="gui"] .has-tabs .panel.focus .ph { border-color: var(--line); }
+/* The link chip of a panel in no group is an empty dot: it shows only while the mouse is on the title bar. */
+:root[data-mode="gui"] .ph .ph-link.unlinked { visibility: hidden; }
+:root[data-mode="gui"] .ph:hover .ph-link.unlinked { visibility: visible; }
+/* ...and it stands after the title, so the hidden dot leaves no hole between the panel number and the ticker. */
+:root[data-mode="gui"] .ph .ph-link.unlinked { order: 1; }
+:root[data-mode="gui"] .ph :is(.wm-sp, .ph-rel, .wm-t, .ph-help) { order: 2; }
+/* A narrow tile gives the room to the panel's own title. */
+:root[data-mode="gui"] .ph { container-type: inline-size; }
+@container (max-width: 620px) { :root[data-mode="gui"] .ph-long { display: none; } }
 
 /* --- Function band: the panel's buttons on the dark red menu colour, white labels. The letter before a label is the key it presses. --- */
 :root[data-mode="gui"] .pt { gap: 2px; min-height: 26px; padding: 3px 6px; background: var(--menu); border-bottom: 1px solid var(--line); }
@@ -255,7 +265,6 @@
 :root[data-mode="gui"] .pt-fn { color: var(--menu-fg); }
 /* A fixed pale yellow, not --warn: the band is dark red in every theme, and the light theme's --warn is a dark amber that vanishes on it. */
 :root[data-mode="gui"] .pt-k { color: #ffe14d; font-weight: bold; }
-:root[data-mode="gui"] .pt-help { color: var(--menu-fg); }
 :root[data-mode="gui"] .pt-close:hover { color: var(--menu-fg); }
 /* The active choice (GP range): blue fill, white bold text. */
 :root[data-mode="gui"] .pt .pt-b.on, :root[data-mode="gui"] .pt .pt-b.on:hover { background: var(--sel); color: var(--val); font-weight: bold; border-color: var(--sel); }
@@ -284,12 +293,14 @@
 :root[data-mode="gui"] .pt-chk:focus-within { outline: 1px solid var(--field); outline-offset: 2px; }
 :root[data-mode="gui"] .pt-chk .pt-k { color: var(--hdr); font-weight: normal; }
 
-/* --- Quote strip: one line under the function band (gui/QuoteStrip.tsx). Price large, change green / red, the rest white / grey. --- */
+/* --- Quote strip: one line under the function band (gui/QuoteStrip.tsx). Price large, change green / red, labels grey, figures white. --- */
 :root[data-mode="gui"] .qs { display: flex; align-items: center; gap: 14px; flex: none; height: 28px; padding: 0 8px; overflow: hidden; white-space: nowrap; color: var(--val); background: var(--bg); border-bottom: 1px solid var(--line); }
 :root[data-mode="gui"] .qs-sym { font-weight: bold; color: var(--fg); }
 :root[data-mode="gui"] .qs-name { color: var(--hdr); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 :root[data-mode="gui"] .qs-px { font-size: 17px; font-weight: bold; }
-:root[data-mode="gui"] .qs-ohlv { color: var(--hdr); }
+:root[data-mode="gui"] .qs-f { color: var(--fg-dim); }
+:root[data-mode="gui"] .qs-f b { font-weight: normal; color: var(--val); }
+:root[data-mode="gui"] .qs-f:has(b:empty) { display: none; }
 :root[data-mode="gui"] .qs-fill { flex: 1 1 auto; }
 
 
@@ -297,6 +308,24 @@
 :root[data-mode="gui"] .pb, :root[data-mode="gui"] .pb .desc { color: var(--val); }
 /* Buttons inside the welcome card are 16 px tall by default: give the 13 px text room. */
 :root[data-mode="gui"] .gw .pt-b { height: 22px; }
+
+/* --- Views inside a panel: the shared chips (styles.css) with the GUI's radius and hover. --- */
+:root[data-mode="gui"] .tabs { gap: 3px; padding: 4px 0; }
+:root[data-mode="gui"] .tabs span { padding: 0 10px; border-radius: 3px; }
+:root[data-mode="gui"] .tabs span:not(.on):hover { color: var(--val); background: var(--line); }
+
+/* --- Breathing room: a panel's text starts 8 px in; the first line's band and the canvas grid still reach the edges. --- */
+:root[data-mode="gui"] .pb { padding: 4px 8px; }
+:root[data-mode="gui"] .fn > .line:first-child:not(.err):not(.warn) { margin: -4px -8px 4px; padding: 1px 8px; }
+:root[data-mode="gui"] .fn > .grid { margin: 0 -8px; }
+
+/* --- Small print under a table (components/Notes.tsx) and the one-line KEY REQUIRED note. Long lines wrap here instead of being cut. --- */
+:root[data-mode="gui"] .notes { flex: none; max-height: 40%; overflow-y: auto; margin: 0 -8px; padding: 4px 8px; font-size: 12px; line-height: 17px; border-top: 1px solid var(--line); }
+:root[data-mode="gui"] .notes .summary { border-top: 0; white-space: normal; }
+:root[data-mode="gui"] .notes-more { color: var(--accent); cursor: pointer; white-space: nowrap; }
+:root[data-mode="gui"] .notes-more:hover, :root[data-mode="gui"] .notes-more:focus-visible { color: var(--val); text-decoration: underline; }
+:root[data-mode="gui"] .keyline { display: flex; gap: 12px; flex: none; padding: 2px 0; }
+:root[data-mode="gui"] .keyline > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Title bar: the "2/2" history counter is key-navigation detail; GUI keeps Back / forward on the keys only. */
 :root[data-mode="gui"] .ph-pos { display: none; }

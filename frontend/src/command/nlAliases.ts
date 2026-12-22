@@ -27,6 +27,9 @@ export interface Alias {
 export const aliasKey = (s: string): string =>
   s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9&]+/g, " ").replace(/\s+/g, " ").trim();
 
+/** Marks a row as a fund: `isFund` finds it by this ending. */
+const FUND = (name: string): string => `${name} (fund)`;
+
 /** [names, symbol, label]. Longer names win automatically because callers try the longest word run first. */
 const TABLE: [string[], string, string][] = [
   // ---- indices (same symbols as the WEI board) ----
@@ -69,7 +72,23 @@ const TABLE: [string[], string, string][] = [
   [["dogecoin", "doge"], "DOGE-USD", "Dogecoin in USD"],
   [["ripple", "xrp"], "XRP-USD", "XRP in USD"],
 
+  // ---- ETFs (the stock list holds companies only, so funds need their own names) ----
+  [["spy", "spdr s&p 500", "s&p 500 etf"], "SPY", FUND("SPDR S&P 500 ETF")],
+  [["voo", "vanguard s&p 500", "vanguard s&p 500 etf"], "VOO", FUND("Vanguard S&P 500 ETF")],
+  [["ivv"], "IVV", FUND("iShares Core S&P 500 ETF")],
+  [["vti", "total stock market etf"], "VTI", FUND("Vanguard Total Stock Market ETF")],
+  [["qqq", "nasdaq etf", "nasdaq 100 etf"], "QQQ", FUND("Invesco QQQ, Nasdaq 100 ETF")],
+  [["dia", "dow etf"], "DIA", FUND("SPDR Dow Jones ETF")],
+  [["iwm", "russell 2000 etf"], "IWM", FUND("iShares Russell 2000 ETF")],
+  [["arkk", "ark innovation"], "ARKK", FUND("ARK Innovation ETF")],
+  [["gld", "gold etf"], "GLD", FUND("SPDR Gold ETF")],
+  [["slv", "silver etf"], "SLV", FUND("iShares Silver ETF")],
+  [["tlt"], "TLT", FUND("iShares 20+ Year Treasury ETF")],
+  [["inda", "india etf"], "INDA", FUND("iShares MSCI India ETF")],
+
   // ---- nicknames and old names for US companies ----
+  [["exxon", "exxon mobil", "exxonmobil"], "XOM", "Exxon Mobil"],
+  [["trade desk", "the trade desk"], "TTD", "The Trade Desk"],
   [["google", "alphabet", "alphabet inc", "alphabet class a"], "GOOGL", "Alphabet (Google), class A"],
   [["alphabet class c", "google class c"], "GOOG", "Alphabet (Google), class C"],
   [["facebook", "meta", "meta platforms"], "META", "Meta Platforms (Facebook)"],
@@ -85,6 +104,8 @@ const TABLE: [string[], string, string][] = [
   [["p&g", "procter and gamble", "procter & gamble", "procter gamble"], "PG", "Procter & Gamble"],
   [["j&j", "johnson and johnson", "johnson & johnson"], "JNJ", "Johnson & Johnson"],
   [["tsmc", "taiwan semiconductor"], "TSM", "Taiwan Semiconductor (ADR)"],
+  [["us bank", "u s bank", "us bancorp", "usbank"], "USB", "U.S. Bancorp"],
+  [["tencent", "tencent holdings"], "0700.HK", "Tencent Holdings in Hong Kong"],
   [["disney", "walt disney"], "DIS", "Walt Disney"],
 
   // ---- Indian large caps on the NSE ----
@@ -98,6 +119,14 @@ const TABLE: [string[], string, string][] = [
   [["sbi", "state bank of india", "state bank"], "SBIN.NS", "State Bank of India on NSE"],
   [["hul", "hindustan unilever"], "HINDUNILVR.NS", "Hindustan Unilever on NSE"],
   [["l&t", "larsen and toubro", "larsen & toubro", "larsen toubro"], "LT.NS", "Larsen & Toubro on NSE"],
+  [["pnb", "punjab national bank"], "PNB.NS", "Punjab National Bank on NSE"],
+  [["bank of baroda", "bob"], "BANKBARODA.NS", "Bank of Baroda on NSE"],
+  [["hdfc life"], "HDFCLIFE.NS", "HDFC Life on NSE"],
+  [["hdfc amc"], "HDFCAMC.NS", "HDFC AMC on NSE"],
+  [["yes bank"], "YESBANK.NS", "Yes Bank on NSE"],
+  [["lic", "lic of india", "life insurance corporation"], "LICI.NS", "LIC of India on NSE"],
+  [["zomato", "eternal limited"], "ETERNAL.NS", "Eternal (formerly Zomato) on NSE"],
+  [["paytm", "one97"], "PAYTM.NS", "Paytm (One97 Communications) on NSE"],
   [["bajaj finance"], "BAJFINANCE.NS", "Bajaj Finance on NSE"],
   [["bajaj finserv"], "BAJAJFINSV.NS", "Bajaj Finserv on NSE"],
   [["bajaj auto"], "BAJAJ-AUTO.NS", "Bajaj Auto on NSE"],
@@ -168,6 +197,10 @@ export function closestAliases(word: string, limit = 3): Alias[] {
   }
   return found.sort((x, y) => x.d - y.d).slice(0, limit).map((f) => f.a);
 }
+
+const FUNDS = new Set(TABLE.filter(([, , label]) => label.endsWith(" (fund)")).map(([, symbol]) => symbol));
+/** True for an ETF of the table above: "spy holdings" is the fund's own holdings, not who owns SPY. */
+export const isFund = (symbol: string): boolean => FUNDS.has(symbol);
 
 /** Exact alias for a word run, or null. */
 export const lookupAlias = (run: string): Alias | null => BY_NAME.get(aliasKey(run)) ?? null;

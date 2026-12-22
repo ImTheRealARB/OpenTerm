@@ -10,7 +10,15 @@ from openterm.providers.base import ProviderError
 from openterm.providers.crypto import BinanceProvider, CoinGeckoProvider
 from openterm.providers.fixtures import FIXTURES, _route, fixture_transport
 from openterm.providers.nasdaq import NasdaqProvider
-from openterm.providers.news import FEEDS, GdeltProvider, RssProvider, YahooRssProvider, parse_rss
+from openterm.providers.news import (
+    FEEDS,
+    BingNewsProvider,
+    GdeltProvider,
+    RssProvider,
+    YahooRssProvider,
+    bing_time,
+    parse_rss,
+)
 from openterm.router import AllFailed, Router
 from openterm.userdata import MAX_WATCHLIST
 
@@ -135,6 +143,37 @@ async def test_yahoo_rss_symbol_news(http):
     assert e.value.kind == "not_found"
 
 
+async def test_bing_keyword_news_links_to_the_publisher(http):
+    items = (await BingNewsProvider(http).news_keyword("OIL PRICES"))["items"]
+    # Two calls (pages 1 and 2) return the same two stories here: merged, newest first.
+    assert [i.title[-1] for i in items] == ["2", "1"] and {i.source for i in items} == {"bing_news"}
+    # The click-counter link is replaced by the article's own address, which also names the publisher.
+    assert items[1].url == "https://www.fixture.invalid/oil/1?a=1&b=2" and items[1].publisher == "fixture.invalid"
+    assert items[1].published == datetime(2026, 11, 3, 19, 0, tzinfo=UTC).timestamp()  # "11:00 GMT" is really 11:00 Pacific
+
+
+def test_bing_time_is_pacific_time_labelled_gmt():
+    def fixed(*a):
+        return datetime.fromtimestamp(bing_time(datetime(*a, tzinfo=UTC).timestamp()), UTC)
+
+    assert fixed(2026, 9, 5, 5, 53) == datetime(2026, 9, 5, 12, 53, tzinfo=UTC)  # summer: 7 h
+    assert fixed(2026, 12, 2, 0, 27) == datetime(2026, 12, 2, 8, 27, tzinfo=UTC)  # winter: 8 h
+    now = datetime.now(UTC).timestamp()
+    assert bing_time(now - 60) == now - 60  # +8 h would be the future: the label was right
+    assert bing_time(None) is None
+
+
+@pytest.mark.parametrize("text, kind", [
+    ('<rss version="2.0"><channel><title>x</title></channel></rss>', "not_found"),  # no match
+    ("<html><body>Verify you are human<br></body></html>", "unavailable"),  # a bot check is an outage, never "no news"
+])
+async def test_bing_without_headlines_fails_with_the_right_kind(text, kind):
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, text=text))) as c:
+        with pytest.raises(ProviderError) as e:
+            await BingNewsProvider(c).news_keyword("NVIDIA")
+    assert e.value.kind == kind
+
+
 async def test_gdelt_keyword_news(http):
     items = (await GdeltProvider(http).news_keyword("NVIDIA"))["items"]
     assert len(items) == 5
@@ -172,8 +211,10 @@ def test_news_api(client):
     assert sym["source"] == "yahoo_rss:fixture" and sym["data"]["kind"] == "symbol"
     assert sym["data"]["query"] == "AAPL"
 
-    kw = client.get("/api/news", params={"q": "nvidia"}).json()
-    assert kw["source"] == "gdelt:fixture" and kw["data"]["query"] == "NVIDIA"
+    kw = client.get("/api/news", params={"q": "oil prices"}).json()
+    assert kw["source"] == "bing_news:fixture" and kw["data"]["query"] == "OIL PRICES" and kw["fallback_from"] == []
+    kw = client.get("/api/news", params={"q": "nvidia"}).json()  # Bing has no answer for this one, so GDELT is asked
+    assert kw["source"] == "gdelt:fixture" and kw["data"]["query"] == "NVIDIA" and kw["fallback_from"] == ["bing_news"]
     assert client.get("/api/news", params={"q": "x" * 200}).status_code == 422
 
 

@@ -23,7 +23,8 @@
  * bigger than the next; otherwise `choices` (max 5).
  */
 import { closestCompanies, type UniverseEntry } from "../gui/companySearch";
-import { closestAliases } from "./nlAliases";
+import { closestAliases, isFund, lookupAlias } from "./nlAliases";
+import { COMMON_WORDS } from "./nlWords";
 import { findCompanies, findCompany, isFiller, toYahoo, unresolvedWords } from "./nlIndex";
 import { GP_RANGES, extractRange, take } from "./nlRange";
 
@@ -31,20 +32,36 @@ export { DOMINANCE } from "./nlIndex";
 export { GP_RANGES };
 
 export type NlResult =
-  | { kind: "command"; command: string; why: string }
-  | { kind: "choices"; choices: { command: string; label: string }[] }
+  | { kind: "command"; command: string; why: string; verify?: Lookup }
+  | { kind: "choices"; choices: { command: string; label: string }[]; verify?: Lookup }
   /**
    * Nothing understood. `lookup` (only when a company phrase was left over) lets the async caller try Yahoo's name search for
    * `phrase` and put the symbol it finds where `{S}` is in `template` (e.g. "{S} GP 5Y"). This file never does the search.
    */
-  | { kind: "none"; lookup?: { phrase: string; template: string } };
+  | { kind: "none"; lookup?: Lookup };
+
+/**
+ * A Yahoo name search for the async caller to make. On a result it is called `verify`: the local answer left a word of the name
+ * unused ("hdfc LIFE" -> HDFC Bank, "vodafone IDEA" -> Vodafone), so a listed company matching EVERY word beats it.
+ */
+export interface Lookup {
+  phrase: string;
+  template: string;
+}
 
 export interface NlContext {
   isFunction(code: string): boolean;
+  /** True when the function works on one security ("AAPL GP"). Used for a company name next to a code ("apple dcf"). */
+  needsSecurity?(code: string): boolean;
   /** The screener universe, or null when it is not loaded (then only intent-only phrases and the alias table work). */
   companies: readonly UniverseEntry[] | null;
   /** Today; only used for "since 2020"-style ranges. Defaults to the real date (tests pass a fixed one). */
   now?: Date;
+  /**
+   * The typed text was ALSO a valid command ("home depot" = HOME with an argument). Then only a certain reading may replace it:
+   * the name must cover every word and be an alias, an exact ticker or a clear company. No guesses, no "did you mean", no lookup.
+   */
+  strict?: boolean;
 }
 
 /** Chart indicators (kept in step with chart/indicators by natural.test.ts). Each is [pattern, GP token]. */
@@ -72,30 +89,49 @@ const EMA_PERIODS = new Set([20, 50, 200]);
  * numbers in EE (EPS and revenue estimates) and ANR (ratings, price targets), the option chain in OMON, news in N.
  */
 const INTENTS: [RegExp, string[], string[]?][] = [
-  [/\banalyst(?:s)? (?:price )?targets?\b|\bprice targets?\b|\banalyst ratings?\b|\banalysts?\b|\bupgrades?\b|\bdowngrades?\b|\brecommendations?\b|\bwall street (?:rating|target)s?\b/, ["ANR"]],
+  // Narrow subjects first: each names its own screen, and the broad rows further down would swallow it ("short interest").
+  [/\bwhy (?:is|are|did|has)\b|\breasons?\b/, ["N"]],
+  [/\bdcf\b|\bintrinsic value\b|\bfair value\b|\bdiscounted cash ?flows?\b/, ["DCF"]],
+  [/\bwacc\b|\bcost of capital\b/, ["WACC"]],
+  [/\bshort interest\b|\bshort sellers?\b|\bshorted\b|\bshort (?:float|squeeze|volume)\b/, ["SI"]],
+  [/\bceo\b|\bcfo\b|\bmanagement\b|\bexecutives?\b|\bofficers?\b|\bleadership\b|\bboard of directors\b|\bwho runs\b/, ["MGMT"]],
+  [/\b(?:stock |share )?splits?\b/, ["SPLT"]],
+  [/\besg\b|\bemissions?\b|\bcarbon footprint\b/, ["ESG"]],
+  [/\bbeta\b|(?<!bankruptcy )\brisky?\b/, ["BETA"]],
+  [/\bvolatil(?:ity|e)\b(?<!implied volatility)|\brealized vol\b/, ["HIVG"]],
+  [/\bput[ /-]?call(?: ratio)?\b/, ["PCR"]],
+  [/\blawsuits?\b|\blitigation\b|\blegal\b/, ["LEGAL"]],
+  [/\bcustomers?\b/, ["CUST"]],
+  [/\bdebt\b|\bmaturit(?:y|ies)\b/, ["DDIS"]],
+  [/\bmultiples?\b|\brelative valuation\b|\bpeer valuation\b/, ["RV"]],
+  [/\b(?:altman|piotroski|beneish)(?: z| f| m)?(?: scores?)?\b|\bhealth score\b|\bbankruptcy risk\b/, ["SCORE"]],
+  [/\b(?:eps|earnings) (?:surprises?|revisions?|history)\b/, ["EEO"]],
+  [/\bannual reports?\b|\bquarterly reports?\b|\breports?\b/, ["FIL"]],
+  [/\banalyst(?:s)? (?:price )?targets?\b|\bprice targets?\b|\banalyst ratings?\b|\banalysts?\b|\bupgrades?\b|\bdowngrades?\b|\brecommendations?\b|(?<!\bwhat )\bshould i (?:buy|sell|hold)\b|\b(?:good |a )(?:buy|sell)\b|\bwall street (?:rating|target)s?\b/, ["ANR"]],
   [/\b(?:eps |revenue |earnings |analyst )?estimates?\b|\bconsensus\b|\bforecasts?\b|\bexpected (?:eps|earnings|revenue)\b|\bguidance\b/, ["EE"]],
   [/\boption chains?\b|\boptions?\b|\bcalls and puts\b|\bimplied vol(?:atility)?\b/, ["OMON"]],
   [/\bp\/e\b|\bpe ratios?\b|\bpe\b|\bprice[- ]to[- ]earnings\b|\bprice earnings\b|\bvaluations?\b|\bmarket cap(?:italization|italisation)?\b|\bmarket value\b|\bmcap\b|\bworth\b|\bhow big\b/, ["DES"]],
   [/\bincome statements?\b|\bprofit and loss\b|\bp&l\b|\bp and l\b/, ["FA"], ["IS"]],
   [/\bbalance sheets?\b/, ["FA"], ["BS"]],
   [/\bcash ?flows?\b/, ["FA"], ["CF"]],
-  [/\bfinancials?\b|\bfinancial statements?\b|\bearnings\b|\brevenue\b|\bfundamentals?\b/, ["FA"]],
+  [/\bfinancials\b|\bfinancial (?:statements?|data|results?|performance|reports?)\b|\bearnings\b|\brevenue\b|\bfundamentals?\b/, ["FA"]],
   [/\b10-?k\b|\b10-?q\b|\bfilings?\b|\bsec\b|\bedgar\b/, ["FIL"]],
-  [/\bhold(?:ers?|ings)\b|\bwho owns\b|\binstitutional\b|\b13f\b/, ["HDS", "OWN"]],
+  [/\bhold(?:ers?|ings)\b|\bshareholders?\b|\binvestors\b|\bwho owns\b|\binstitutional\b|\b13f\b/, ["HDS", "OWN"]],
   [/\bownership\b|\binsiders?\b/, ["OWN", "HDS"]],
   [/\bpeers?\b|\bcompetitors?\b|\bcompare(?:d)? to peers\b|\bsimilar companies\b/, ["COMP"]],
   [/\bseasonality\b|\bseasonal\b/, ["SEAS"]],
   [/\bdividends?\b|\bpayouts?\b/, ["DVD"]],
   [/\bnews\b|\bheadlines?\b|\bwhat(?:s| is)? (?:happening|going on|new)(?: with| at| in)?\b|\blatest on\b|\bupdates? on\b|\bany news\b/, ["N"]],
-  [/\boverview\b|\bprofile\b|\bdescription\b|\bdescribe\b|\bwhat does\b|\bwho is\b|\bsummary\b/, ["DES"]],
-  [/\bcharts?\b|\bgraphs?\b|\bplot\b|\bprice history\b|\bstock price\b|\bprices?\b|\bstock\b/, ["GP"]],
+  [/\boverview\b|\bprofile\b|\bemployees\b|\bheadquarters\b|\bdescription\b|\bdescribe\b|\bwhat does\b|\bwho is\b|\bsummary\b/, ["DES"]],
+  [/\bcharts?\b|\bgraphs?\b|\bplot\b|\btechnical(?:s| analysis)?\b|\bprice history\b|\bstock price\b|\bprices?\b|\bstock\b/, ["GP"]],
 ];
 
 /**
  * "earnings date" / "when does X report": no function shows a company's next report date (ERN is a calendar of all companies,
  * EE shows estimates by period), so the words are dropped and the `why` says so, instead of opening financials by mistake.
  */
-const EARNINGS_DATE = /\b(?:earnings|results|report|reporting) dates?\b|\bnext earnings\b|\bwhen (?:does|do|is|will)\b.*\b(?:report|earnings)\b|\bearnings (?:call|report)\b/;
+const WHEN_REPORTS = /\bwhen (?:does|do|is|will)\b(.*?)\b(?:next )?(?:report(?:s|ing)?|earnings|results)\b(?: earnings| results| next)*/; // the company sits in the middle: keep it
+const EARNINGS_DATE = /\b(?:earnings|results|report|reporting) dates?\b|\bnext earnings\b|\bearnings (?:call|report)\b/;
 
 /** Lower case, possessives and apostrophes dropped ("apple's" -> "apple"), sentence punctuation to spaces. */
 const clean = (s: string): string =>
@@ -187,8 +223,8 @@ export function interpretNatural(input: string, ctx: NlContext): NlResult {
   let rest = p.rest;
   const notes = p.notes;
 
-  if (EARNINGS_DATE.test(rest)) {
-    rest = rest.replace(EARNINGS_DATE, " ").replace(/\s+/g, " ").trim();
+  if (EARNINGS_DATE.test(rest) || WHEN_REPORTS.test(rest)) {
+    rest = rest.replace(WHEN_REPORTS, " $1 ").replace(EARNINGS_DATE, " ").replace(/\s+/g, " ").trim();
     notes.push("no screen shows a company's next earnings date yet");
   }
 
@@ -209,8 +245,9 @@ export function interpretNatural(input: string, ctx: NlContext): NlResult {
   if (!fn && chartish && ctx.isFunction("GP")) fn = "GP";
 
   const words = rest.split(" ").filter(Boolean);
-  while (words.length && isFiller(words[0], upper)) words.shift();
-  while (words.length && isFiller(words[words.length - 1], upper)) words.pop();
+  // "us bank" is a name that starts with a filler word, so a phrase that is an alias as it stands is not trimmed.
+  while (words.length && isFiller(words[0], upper) && !lookupAlias(words.join(" "))) words.shift();
+  while (words.length && isFiller(words[words.length - 1], upper) && !lookupAlias(words.join(" "))) words.pop();
   // "3m stock": the range reader took "3m" as three months, but it is also the company 3M.
   if (!words.length && /\b3m\b/.test(text) && p.range === "3M") {
     words.push("3m");
@@ -245,7 +282,17 @@ export function interpretNatural(input: string, ctx: NlContext): NlResult {
   }
 
   const found = findCompany(words, ctx.companies, upper);
+  const names = words.filter((w) => !isFiller(w, upper) && !isNum(w));
+  /** Words that could be part of a name but are not covered by what was found ("life" is common, "idea" and "techne" are not). */
+  const spare = found ? words.filter((w, i) => (i < found.start || i >= found.start + found.len) && !isNum(w) && (!COMMON_WORDS.has(w) || upper.has(w))) : [];
+  const beside = found ? words.filter((w, i) => (i === found.start - 1 || i === found.start + found.len) && !isFiller(w, upper) && !isNum(w)) : [];
+  if (ctx.strict && !(found && !spare.length && found.res.kind === "one" && found.res.strong)) return { kind: "none" };
+  const full = names.length <= 4 ? { phrase: words.filter((w) => !isNum(w)).join(" "), template: "" } : null;
+  /** Ask Yahoo about the whole name when a word right next to the match was left over, or when the match is only a list. */
+  const verify = (): { verify?: Lookup } => (full && !ctx.strict && (beside.length || found?.res.kind !== "one") ? { verify: { ...full, template: make("{S}") } } : {});
   if (found) {
+    // What a fund holds is on the ETF screen; HDS answers "who holds this company".
+    if (found.res.kind === "one" && isFund(found.res.symbol) && fn && ["HDS", "OWN", "DES"].includes(fn) && ctx.isFunction("ETF")) fn = "ETF";
     // "apple microsoft nvidia 1 year": several companies and no "vs" -> one chart comparing them (GP takes up to 3 after VS).
     if (found.len < words.length && (!fn || fn === "GP") && ctx.isFunction("GP")) {
       const many = findCompanies(words, ctx.companies, upper);
@@ -258,9 +305,9 @@ export function interpretNatural(input: string, ctx: NlContext): NlResult {
       }
     }
     const r = found.res;
-    if (r.kind === "one") return { kind: "command", command: make(r.symbol), why: why(`${r.symbol} ${fn ?? ""}`.trim(), r.label) };
+    if (r.kind === "one") return { kind: "command", command: make(r.symbol), why: why(`${r.symbol} ${fn ?? ""}`.trim(), r.label), ...verify() };
     if (r.kind === "many") {
-      return { kind: "choices", choices: r.picks.slice(0, 5).map((h) => ({ command: make(h.symbol), label: `${h.symbol}  ${h.name}` })) };
+      return { kind: "choices", choices: r.picks.slice(0, 5).map((h) => ({ command: make(h.symbol), label: `${h.symbol}  ${h.name}` })), ...verify() };
     }
   }
 
@@ -271,15 +318,15 @@ export function interpretNatural(input: string, ctx: NlContext): NlResult {
         ...closestAliases(w).map((a) => ({ symbol: a.symbol, name: a.label })),
         ...closestCompanies(w, ctx.companies, 3, { strict: true }).map((h) => ({ symbol: toYahoo(h.symbol), name: h.name })),
       ].filter((h, i, all) => all.findIndex((x) => x.symbol === h.symbol) === i);
-      if (near.length) return { kind: "choices", choices: near.slice(0, 4).map((h) => ({ command: make(h.symbol), label: `${h.symbol}  ${h.name}` })) };
+      if (near.length) return { kind: "choices", choices: near.slice(0, 4).map((h) => ({ command: make(h.symbol), label: `${h.symbol}  ${h.name}` })), ...verify() };
     }
   }
   // Still nothing: let the async side try Yahoo's name search for what is left (a short phrase of real words).
   // This runs WITHOUT the company list too: that list comes from the Nasdaq screener, which can be down (Nasdaq's edge
   // answered 403 to our client on 2026-11-26), and Yahoo's search is the fallback for exactly that case.
-  const left = words.filter((w) => !isFiller(w, upper) && !isNum(w));
-  if (left.length && left.length <= 4 && left.join(" ").length >= 3) {
-    return { kind: "none", lookup: { phrase: left.join(" "), template: make("{S}") } };
+  // Everyday words alone ("use", "high", "best") are not a name: Yahoo would answer with some small foreign company.
+  if (full && names.join(" ").length >= 3 && names.some((w) => !COMMON_WORDS.has(w) || upper.has(w))) {
+    return { kind: "none", lookup: { ...full, template: make("{S}") } };
   }
   return { kind: "none" };
 }

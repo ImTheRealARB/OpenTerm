@@ -75,7 +75,7 @@ export default function BRIEF({ panelId }: FunctionProps) {
       </div>
       {err && <PanelNote kind="error">ERR: {err}</PanelNote>}
       {brief === undefined && !err && <PanelNote kind="loading">LOADING LAST BRIEF…</PanelNote>}
-      {brief === null && !err && <PanelNote kind="empty">NO BRIEF YET: press R to build one</PanelNote>}
+      {brief === null && !err && <PanelNote kind="empty" actions={[{ label: "Build brief", onClick: () => void run(false) }]}>NO BRIEF YET: press R to build one</PanelNote>}
       {brief?.sections.map((s) => {
         const meta = sectionMeta(s, fmtAge);
         return (

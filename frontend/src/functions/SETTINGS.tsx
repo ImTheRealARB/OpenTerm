@@ -216,7 +216,7 @@ export default function SETTINGS({ panelId }: FunctionProps) {
       <table className="t">
         <colgroup>
           <col style={{ width: 20 }} />
-          <col style={{ width: 300 }} />
+          <col style={{ width: "54ch" }} />
           <col />
         </colgroup>
         <tbody>

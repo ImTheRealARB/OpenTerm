@@ -47,7 +47,6 @@ export const series = {
   /** Phase 12: `BT` command submit to the painted labelled result (cached run: no simulation in it). */
   btOpen: new Ring(64),
 };
-export type SeriesName = keyof typeof series;
 
 /** Last-value gauges set by subsystems (ws msgs/s, cache hit rate, provider latency...). Absent = not available yet. */
 export const gauges = new Map<string, number>();

@@ -183,7 +183,7 @@ function PortfolioView({ panelId, name }: { panelId: number; name: string }) {
       { title: "QTY", width: 10, align: "right", text: (r) => fmtQty(r.pos.qty), color: (r) => (r.pos.qty < 0 ? "down" : "fg") },
       { title: "AVG COST", width: 11, align: "right", text: (r) => fmtPrice(r.pos.cost) },
       { title: "LAST", width: 11, align: "right", text: (r) => fmtPrice(r.q ? price(r.q) : null), color: (r) => (r.q ? lastColor(r.q) : "fg"), flash: (r, f) => (r.q ? lastFlash(r.q, f) : null) },
-      { title: "DAY CHG", width: 9, align: "right", text: (r) => fmtChg(r.q ? chg(r.q) : null), color: (r) => dirColor(r.q ? chg(r.q) : null) },
+      { title: "DAY CHG", width: 9, align: "right", text: (r) => fmtChg(r.q ? chg(r.q) : null, r.q ? price(r.q) : null), color: (r) => dirColor(r.q ? chg(r.q) : null) },
       { title: "DAY P&L", width: 12, align: "right", text: (r) => fmtChg(c(r).day), color: (r) => pnlColor(c(r).day) },
       { title: "MKT VAL", width: 13, align: "right", text: (r) => fmtMoney(c(r).mv) },
       { title: "UNRL P&L", width: 13, align: "right", text: (r) => fmtChg(c(r).unrl), color: (r) => pnlColor(c(r).unrl) },

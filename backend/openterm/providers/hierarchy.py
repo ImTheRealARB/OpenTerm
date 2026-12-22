@@ -139,7 +139,7 @@ DEFAULT_ORDER: dict[str, list[str]] = {
     # News. The keyed sources (finnhub, alpaca, marketaux) sit after the keyless ones and are inert until a key is set in APIKEYS.
     "news_top": ["rss", "finnhub", "alpaca", "marketaux"],
     "news_symbol": ["yahoo_rss", "finnhub", "alpaca", "marketaux", "gdelt"],
-    "news_keyword": ["gdelt"],
+    "news_keyword": ["bing_news", "gdelt"],  # GDELT covers more but is slow (5-15 s) and often answers 429
     "news_pool": ["rss"],  # the curated feed table (providers/news_feeds.py)
     # Crypto. kraken and coinbase: keyless second exchanges for when Binance is blocked or down.
     "crypto": ["coingecko", "binance", "kraken", "coinbase"],

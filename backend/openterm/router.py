@@ -10,7 +10,7 @@ from typing import TypeVar
 from . import errkinds as K
 from .perf import percentile
 from .pin import PIN
-from .providers.base import Provider, ProviderError
+from .providers.base import Provider, ProviderError, Throttled
 from .providers.hierarchy import rank_of
 from .resample import RESAMPLED
 
@@ -52,6 +52,8 @@ class Health:
         self.calls += 1
         if err.kind in K.NOT_AN_OUTAGE:
             return  # the provider is fine; it just lacks this symbol, or does not reach back that far
+        if isinstance(err, Throttled):
+            return  # our own pacing refused the call: the provider was never asked, so this says nothing about its health
         self.errors += 1
         self.consecutive += 1
         self.last_error = f"{err.kind}: {err}"

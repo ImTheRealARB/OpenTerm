@@ -81,10 +81,6 @@ async def swarm_presets(request: Request):
     return {"presets": rows, "errors": errors, "model": names[0], "spend": spend}
 
 
-class _Stop(Exception):
-    """Raised inside the route to refuse a run with a message (cost cap)."""
-
-
 async def check_cost(request: Request, preset, subject: str, names: tuple[str, str], force: bool) -> dict | Response:
     """Rule: cost is shown before it is spent. Returns the estimate (with dollars when the model's price is known) or a refusal."""
     from . import swarm

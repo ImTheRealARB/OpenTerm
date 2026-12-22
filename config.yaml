@@ -11,6 +11,9 @@ cache:
   news_ttl_s: 120
   movers_ttl_s: 60
   crypto_ttl_s: 60
+  # Fetch the shared boards (news, movers, macro, rates, calendar, crypto, company list) in the background at start, so the
+  # first command is instant. About 40 small requests, fewer when the cache is fresh. false = off (metered connection).
+  warm_start: true
   # Phase 6: SEC company facts, filings list, insider trades, Yahoo holders
   facts_ttl_s: 21600
   filings_ttl_s: 900

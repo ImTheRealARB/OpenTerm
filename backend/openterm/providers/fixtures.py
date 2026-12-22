@@ -39,6 +39,7 @@ PATHS = {
 BINANCE_KLINES = {"/api/v3/klines": "binance_spot_klines_btcusdt_1d", "/fapi/v1/klines": "binance_perp_klines_btcusdt_1d",
                   "/fapi/v1/fundingRate": "binance_perp_funding_btcusdt"}
 YAHOO_RSS = {"AAPL": "yahoo_rss_aapl"}
+BING_NEWS = {"oil prices": "bing_news_oil_prices"}  # HAND-MADE items (Bing does not allow its results to be republished)
 GDELT = {"nvidia": "gdelt_nvidia"}
 COINGECKO = {"usd": "coingecko_markets_usd"}
 # Simulated upstream latency (bench "cold network" budget). 0 = instant.
@@ -146,6 +147,8 @@ def _route_base(request: httpx.Request) -> httpx.Response:
         return _load(BINANCE_KLINES[p]) if q.get("symbol") == "BTCUSDT" else httpx.Response(400, json={"code": -1121})
     if p == "/rss/2.0/headline":
         return _keyed(YAHOO_RSS, q.get("s", ""))
+    if p == "/news/search" and request.url.host == "www.bing.com":
+        return _keyed(BING_NEWS, q.get("q", "").lstrip("+").lower())
     if p == "/api/v2/doc/doc":
         return _keyed(GDELT, (q.get("query") or "").split(" ")[0].strip('"').lower())
     if p == "/api/v3/coins/markets":

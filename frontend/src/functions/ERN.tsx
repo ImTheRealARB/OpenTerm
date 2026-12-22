@@ -142,7 +142,7 @@ export default function ERN({ panelId, args }: FunctionProps) {
       {cur && rows.length > 0 && <div className="dim">SORTED BY MARKET CAP · EPS EST = CONSENSUS ({cur.data.as_of_text?.toUpperCase() ?? calendarName(cur.data.source)}) · ESTIMATES, NOT ACTUALS, UNTIL A COMPANY REPORTS</div>}
       {note && <div className="line acc" data-testid="ern-note">{note}</div>}
       <ErrorLine error={error} hasData={!!cur} usage="ERN [TODAY|TOMORROW|+N|-N|YYYY-MM-DD]" />
-      <Grid ref={grid} columns={COLUMNS} rows={rows} />
+      {(cur || !error) && <Grid ref={grid} columns={COLUMNS} rows={rows} />}
     </div>
   );
 }

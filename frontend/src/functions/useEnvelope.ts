@@ -7,11 +7,15 @@
  * the previous symbol would overwrite the current one: the bug the old crypto-only copy of this hook had).
  *
  * `refreshMs` > 0 also refetches (fresh) on that interval. `reload(true)` is the panel's refresh key.
+ *
+ * A STALE answer is the server saying "here is the last copy, I am fetching a new one now". The hook asks again shortly after
+ * (`useStaleFollowUp`), so the panel shows the old copy at once and the new one a moment later, without a key press.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiError } from "../net/core";
 import type { Envelope } from "../net/types";
 import { keyGate } from "./keyedLoad";
+import { useStaleFollowUp } from "./panelRefresh";
 
 export function useEnvelope<T>(key: string, load: (fresh: boolean) => Promise<Envelope<T>>, refreshMs = 0) {
   const [env, setEnv] = useState<Envelope<T> | null>(null);
@@ -59,6 +63,9 @@ export function useEnvelope<T>(key: string, load: (fresh: boolean) => Promise<En
     const t = setInterval(() => void reload(true), refreshMs);
     return () => clearInterval(t);
   }, [reload, refreshMs]);
+
+  // Ask again after a stale answer. A new key clears `env` first, so its tries start over.
+  useStaleFollowUp(env, !!env?.stale, () => void reload(true));
 
   return { env, error, loading, reload };
 }

@@ -5,6 +5,9 @@ import { subscribe } from "../net/socket";
 import { symId } from "../state/symbols";
 import { live, onTicks, srcLabel } from "../state/ticks";
 
+/** The labelled figures after the price: key into the painted elements, and the label. */
+const OHLV = [["open", "Open"], ["high", "High"], ["low", "Low"], ["vol", "Volume"]] as const;
+
 /**
  * GUI-only "quote line" under a panel's button row: the security, its price and change, and the day's range, in one line.
  *
@@ -23,8 +26,8 @@ export function QuoteStrip({ symbol }: { symbol: string }) {
   const row: QRow | undefined = rows[0];
 
   // One element per piece of the line; `paint` fills them. Kept in one object so the effect below stays short.
-  const el = useRef<Record<string, HTMLSpanElement | null>>({});
-  const set = (k: string) => (n: HTMLSpanElement | null) => void (el.current[k] = n);
+  const el = useRef<Record<string, HTMLElement | null>>({});
+  const set = (k: string) => (n: HTMLElement | null) => void (el.current[k] = n);
 
   // The WebSocket subscription is per symbol, as in LivePrice (not per snapshot refresh).
   useEffect(() => subscribe([symbol]), [symbol]);
@@ -47,7 +50,7 @@ export function QuoteStrip({ symbol }: { symbol: string }) {
         text("px", "");
         text("chg", "");
         text("pct", "");
-        text("ohlv", "");
+        for (const [k] of OHLV) text(k, "");
         text("src", row.error ? `ERR ${row.error}` : loading ? "Loading..." : "ERR no quote", row.error ? "err" : "dim");
         return;
       }
@@ -55,10 +58,12 @@ export function QuoteStrip({ symbol }: { symbol: string }) {
       const cls = (c ?? 0) > 0 ? "up" : (c ?? 0) < 0 ? "down" : "";
       const arrow = (c ?? 0) > 0 ? "▲ " : (c ?? 0) < 0 ? "▼ " : "";
       text("px", fmtPrice(price(row)), "qs-px " + cls);
-      text("chg", arrow + fmtChg(c), cls);
+      text("chg", arrow + fmtChg(c, price(row)), cls);
       text("pct", fmtPct(pct(row)), cls);
-      const open = q.open != null ? `Open ${fmtPrice(q.open)}  ` : "";
-      text("ohlv", `${open}High ${fmtPrice(high(row))}  Low ${fmtPrice(low(row))}  Volume ${fmtBig(vol(row))}`, "qs-ohlv");
+      text("open", q.open != null ? fmtPrice(q.open) : "");
+      text("high", fmtPrice(high(row)));
+      text("low", fmtPrice(low(row)));
+      text("vol", fmtBig(vol(row)));
       // Source: LIVE (with the stream's name) or the REST snapshot's source, marked STALE with its age when it is old.
       const t = fmtTime(quoteTime(row));
       if (isLive) text("src", `LIVE ${srcLabel(live.src[id])} ${t}`, live.src[id] === 115 /* "s" = SYNTHETIC */ ? "warn" : "up");
@@ -88,7 +93,12 @@ export function QuoteStrip({ symbol }: { symbol: string }) {
       <span ref={set("px")} />
       <span ref={set("chg")} />
       <span ref={set("pct")} />
-      <span ref={set("ohlv")} />
+      {/* A value with no number stays empty and CSS hides its label with it (.qs-f:has(b:empty)). */}
+      {OHLV.map(([k, label]) => (
+        <span key={k} className="qs-f">
+          {label} <b ref={set(k)} />
+        </span>
+      ))}
       <span className="qs-fill" />
       <span ref={set("src")} />
     </div>

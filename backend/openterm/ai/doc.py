@@ -154,10 +154,6 @@ OCR_NOT_INSTALLED = ("OCR NOT INSTALLED: THIS PDF IS A SCAN (IT HAS NO TEXT LAYE
 OCR_NEEDS_RENDERER = ("OCR NEEDS THE pypdfium2 PACKAGE (OPTIONAL, TO DRAW THE PDF PAGES FOR TESSERACT): RUN `uv sync --extra ocr` IN backend, RESTART OPENTERM AND LOAD THE FILE AGAIN")
 
 
-def ocr_available() -> bool:
-    return shutil.which("tesseract") is not None
-
-
 def _page_images(data: bytes):
     """Yields each page of a PDF (up to OCR_MAX_PAGES) as binary PGM bytes (grey, 8 bit): a format Tesseract reads, built with no image library."""
     try:
