@@ -1000,3 +1000,22 @@ The three misses are in code this change does not touch, and each also missed in
 Bench 39/41, one run. Missed: 50k-bar pan 33.4 ms (20; the same miss as in earlier runs) and Script 40 lines over 10,000 bars 30.2 ms (30). This change
 touches neither path. Live, one call each: `EQS MARKET=IN` first load 1,083 ms, 640 KB, cached 9 ms (US list first load 1,539 ms). `FA` for an NSE company
 200 to 1,500 ms first, 1 to 6 ms cached.
+
+## India screens, research tools and files, 2026-12-25
+Another program used about 40% of the processor during these runs, so the old code (`main`) and the new code ran one after the other.
+
+| Metric | Old | New | Budget |
+|---|---|---|---|
+| Bench result | 40 pass, 1 fail | 39 pass, 2 fail | 41 pass |
+| Initial bundle (gzip) | 135.3 KB | 136.9 KB | 400 KB |
+| Command to first paint, cached, p95 | 25.7 ms | 43.0 ms | 100 ms |
+| Layout load to paint, p95 | 81.9 ms | 93.8 ms | 100 ms |
+| 50k-bar chart pan, p95 | 16.7 ms | 33.4 ms (missed) | 20 ms |
+| BT 10-year run, p95 of 12 | 180.5 ms | 474.9 ms (missed) | 300 ms |
+| AI first SSE event, p95 | 76.8 ms (missed) | 28.2 ms | 60 ms |
+
+A first run of the new code the same hour passed 35 and missed 6. The backtest miss was tested again with both servers up and 40 runs each in turns:
+old 225 ms median and 271 ms p95, new 227 ms and 294 ms. So the backtest is not slower. The p95 of 12 runs is close to the slowest single run.
+The chart pan was not tested that way. It also missed on 2026-12-25 before this change, at the same 33.4 ms (one dropped frame).
+
+Start: the server is ready in about 1.5 to 1.7 s. The launcher finds that out within 0.1 s. Before, its web request on a closed port took 2.2 s to fail.
