@@ -8,6 +8,15 @@ export type AiArgs =
   | { mode: "filing"; text: string; symbol: string; form: string | null; drivers: boolean; preset?: "guidance" | "chain" | "earnings" }
   | { mode: "bad"; text: string; error: string };
 
+/**
+ * `AI CALL TCS` typed with nothing in front: the first word is the company, whatever company the panel showed before. Only Indian
+ * companies file their calls with NSE, so a plain code gets `.NS`. (`TCS.NS AI CALL margins?` names it in front: every word is the question.)
+ */
+export function callCompany(args: string[]): string[] {
+  if ((args[0] ?? "").toUpperCase() !== "CALL" || !args[1] || args[1].includes(".")) return args;
+  return [args[0], `${args[1].toUpperCase()}.NS`, ...args.slice(2)];
+}
+
 /** `symbol` = the security in front of the command (`TCS.NS AI CALL`), used when AI CALL names none itself. */
 export function aiArgs(args: string[], symbol?: string): AiArgs {
   const first = (args[0] ?? "").toUpperCase();

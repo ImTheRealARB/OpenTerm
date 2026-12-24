@@ -86,35 +86,36 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 | `Q` | Quote monitor (live) |  | `[SYM...]` | `Q` |
 | `QR` | Quote recap (live) | yes |  | `AAPL QR` |
 | `WL` | Watchlists |  | `[NAME] [ADD\|RM SYM...] \| DEL NAME` | `WL` |
-| `WEI` | World equity indices |  |  | `WEI` |
-| `MOV` | Top movers |  | `[GAINERS\|LOSERS\|ACTIVE\|DOLLAR\|NDX100]` | `MOV` |
+| `WEI` | World share indices, and futures (WEI FUT) |  | `[FUT]` | `WEI` |
+| `MOV` | Top movers, US or India |  | `[IN] [GAINERS\|LOSERS\|ACTIVE\|DOLLAR\|NDX100]` | `MOV` |
+| `SECT` | Sector returns: today to one year, India or US |  | `[IN\|US]` | `SECT` |
 | `EQS` | Equity screener |  | `[SECTOR=TECH MCAP>10B PCT>2 PRICE<50 VOL>1M COUNTRY=US SORT=PCT] [SEC: ROE>15 MARGIN>10 OPMARGIN>10 GROWTH>5 DE<1] [INDIA PE<15 PB<3 YIELD>2] \| BT <RULES> UNIV=LIST:...` | `EQS` |
 | `FSRC` | ETF screener: fee, size, category (US ETFs; loads in the background, PARTIAL until complete) |  | `[FEE<0.2] [AUM>1B] [CAT=LARGE] [SORT=FEE\|AUM\|SYMBOL\|NAME\|CAT]` | `FSRC` |
 | `SCAN` | Scan a list of symbols against a rule (RSI, averages, ATR...) |  | `<UNIVERSE> <RULE> \| SAVE NAME UNIVERSE RULE [DAILY=HH:MM] \| SAVED \| RUN\|DEL NAME` | `SCAN` |
 | `MRR` | Index movers: members ranked by return and contribution |  | `<UNIVERSE> [1D\|1W\|1M\|3M\|YTD\|1Y]` | `MRR` |
 | `SECF` | Security finder (fuzzy name or ticker search; ISIN / CUSIP / SEDOL / FIGI lookup via OpenFIGI) |  | `<text \| ISIN \| CUSIP \| SEDOL \| FIGI:id ...>` | `SECF` |
-| `MF` | Indian mutual funds: search by name or open by scheme code for NAV, returns and chart (MFapi.in) |  | `<WORDS> \| <SCHEME CODE>` | `MF` |
 | `WPE` | World index valuation via index ETFs: P/E, P/B, P/S, yield (PROXY) |  |  | `WPE` |
+
+### Markets: India
+
+| Code | What it does | Security | Arguments | Example |
+|---|---|---|---|---|
+| `FLOWS` | Who is buying in India: foreign and Indian funds |  |  | `FLOWS` |
+| `DEALS` | Large trades in India: bulk and block deals |  | `[COMPANY OR BUYER]` | `DEALS` |
+| `DLV` | Shares really delivered, day by day (NSE) | yes |  | `AAPL DLV` |
+| `MF` | Indian mutual funds: ranked by return in their category, or one fund with its price chart |  | `[RANK <CATEGORY>] \| <WORDS> \| <SCHEME CODE>` | `MF` |
 
 ### Markets: Calendars
 
 | Code | What it does | Security | Arguments | Example |
 |---|---|---|---|---|
+| `CAL` | My calendar: results, dividends and meetings of the companies I hold or watch |  |  | `CAL` |
 | `ECO` | Economic calendar |  | `[1-62] [MAJOR] [YYYY-MM-DD]` | `ECO` |
-| `ERN` | Earnings calendar |  | `[TODAY\|TOMORROW\|+N\|-N\|YYYY-MM-DD]` | `ERN` |
+| `ERN` | Results calendar, US or India |  | `[IN [NAME] \| TODAY\|TOMORROW\|+N\|-N\|YYYY-MM-DD]` | `ERN` |
 | `IPO` | IPO calendar: upcoming, priced, filed, withdrawn |  | `[YYYY-MM]` | `IPO` |
 | `CENB` | Central bank calendar: policy rates and rate-decision dates (Fed, ECB, BoE, BoJ, BoC, RBA, RBI, SNB) |  |  | `CENB` |
 | `FOMC` | FOMC: calendar, statement word diff, SEP dots, links to minutes |  |  | `FOMC` |
 | `CDR` | Exchange calendar: holidays, early closes, regular hours |  | `[YEAR]` | `CDR` |
-
-### Markets: Currencies
-
-| Code | What it does | Security | Arguments | Example |
-|---|---|---|---|---|
-| `FX` | Currency rates |  |  | `FX` |
-| `FXC` | Currency cross matrix |  | `[CCY ...]` | `FXC` |
-| `FXFA` | FX forward estimate by covered interest parity (not a dealer quote) |  | `<PAIR> [1W,1M,3M,6M,1Y] [R1= R2=]` | `FXFA` |
-| `WCRS` | Currencies ranked by return vs USD and vs INR |  | `[SORT=1W\|1M\|3M\|6M\|YTD\|1Y]` | `WCRS` |
 
 ### Markets: Crypto
 
@@ -133,10 +134,14 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 | `DOM` | Depth ladder, read only: asks above, bids below (crypto) |  | `[PAIR] [LEVELS 5-50]` | `DOM` |
 | `LIQH` | Liquidity heatmap: order book depth over time while the panel is open (crypto) |  | `[PAIR]` | `LIQH` |
 
-### Markets: Commodities and energy
+### Markets: Currencies and commodities
 
 | Code | What it does | Security | Arguments | Example |
 |---|---|---|---|---|
+| `FX` | Currency rates |  |  | `FX` |
+| `FXC` | Currency cross matrix |  | `[CCY ...]` | `FXC` |
+| `FXFA` | FX forward estimate by covered interest parity (not a dealer quote) |  | `<PAIR> [1W,1M,3M,6M,1Y] [R1= R2=]` | `FXFA` |
+| `WCRS` | Currencies ranked by return vs USD and vs INR |  | `[SORT=1W\|1M\|3M\|6M\|YTD\|1Y]` | `WCRS` |
 | `CMDTY` | Commodities |  |  | `CMDTY` |
 | `NRG` | Energy board: crude, natural gas, refined products, retail fuel (FRED CSV, prices only) |  | `[WTI\|BRENT\|HH\|GASNY\|GASGC\|ULSD\|HEAT\|JET\|PROPANE\|GASRET\|DIESELRET]` | `NRG` |
 | `NRGF` | Energy fundamentals: EIA weekly petroleum status and gas storage (free key) |  |  | `NRGF` |
@@ -206,7 +211,7 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 | Code | What it does | Security | Arguments | Example |
 |---|---|---|---|---|
 | `HOME` | Home page: market numbers and headlines, with a scrolling ticker tape |  |  | `HOME` |
-| `N` | News |  | `[TOP \| keywords]` | `N` |
+| `N` | News |  | `[TOP \| TRENDS \| keywords]` | `N` |
 | `CN` | Company news from every source, keyword-scored (not a model) | yes |  | `AAPL CN` |
 | `EVTS` | Company events: SEC 8-K filings by item | yes |  | `AAPL EVTS` |
 | `BRIEF` | Daily brief |  |  | `BRIEF` |
@@ -218,7 +223,7 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 |---|---|---|---|---|
 | `DES` | Company overview: price, chart, figures, accounts, news, holders | yes |  | `AAPL DES` |
 | `FA` | Financial analysis | yes | `[A\|Q] [IS\|BS\|CF]` | `AAPL FA` |
-| `COMP` | Peer comparison | yes |  | `AAPL COMP` |
+| `COMP` | Compare companies side by side | yes | `[SYM] [SYM] [SYM]` | `AAPL COMP` |
 | `MGMT` | Officers, governance scores and proxy statements | yes |  | `AAPL MGMT` |
 | `DVD` | Dividend history with declaration, record and pay dates | yes |  | `AAPL DVD` |
 | `SPLT` | Stock split history | yes |  | `AAPL SPLT` |
@@ -231,6 +236,7 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 | `ANR` | Analyst ratings, price targets and rating changes | yes |  | `AAPL ANR` |
 | `EE` | Analyst estimates: EPS and revenue consensus by period | yes |  | `AAPL EE` |
 | `EEO` | Estimate revisions and EPS surprises | yes |  | `AAPL EEO` |
+| `MODEL` | Three year forecast: low, base and high case, with an Excel file | yes | `[G=4/8/12] [M=20/24/26] [PE=15/22/28]` | `AAPL MODEL` |
 | `DCF` | Discounted cash flow (Vibe engine): NOT RUNNABLE until every input is given | yes | `ERP=5.5 G=2.5 EXITX=14 GROWTH=5 BASIS=CURRENT\|TARGET CONV=MID\|END TV=PERP\|EXIT OTHER=0 [KD= RF= BETA= TAX= YEARS= EW=]` | `AAPL DCF` |
 | `WACC` | Weighted average cost of capital (Vibe engine) | yes | `ERP=5.5 BASIS=CURRENT\|TARGET [EW= KD= RF= BETA= TAX=]` | `AAPL WACC` |
 | `RV` | Relative valuation: peer multiples from SEC filings (Vibe comps engine) | yes | `[PEERS=SYM,SYM]` | `AAPL RV` |
@@ -252,10 +258,10 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 
 | Code | What it does | Security | Arguments | Example |
 |---|---|---|---|---|
-| `FIL` | SEC filings | yes | `[FORM]` | `AAPL FIL` |
+| `FIL` | Company filings: SEC, or NSE announcements for Indian companies | yes | `[FORM \| WORDS]` | `AAPL FIL` |
 | `SEC` | SEC filings (alias of FIL) | yes | `[FORM]` | `AAPL SEC` |
-| `OWN` | Ownership / insiders | yes |  | `AAPL OWN` |
-| `HDS` | Holders (13F) | yes |  | `AAPL HDS` |
+| `OWN` | Insider trades and ownership | yes |  | `AAPL OWN` |
+| `HDS` | Who owns the company: funds, and promoters in India | yes |  | `AAPL HDS` |
 | `MGR` | Manager 13F positions with quarter-over-quarter changes |  | `<NAME\|CIK>` | `MGR` |
 | `SI` | Short interest (FINRA) and daily short sale volume | yes |  | `AAPL SI` |
 | `ETF` | ETF profile, full N-PORT holdings and sector weights | yes |  | `AAPL ETF` |
@@ -301,7 +307,8 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 
 | Code | What it does | Security | Arguments | Example |
 |---|---|---|---|---|
-| `AI` | AI research assistant over OpenTerm data: tool calls with sources, [T1] citations, UNGROUNDED / UNSOURCED flags (model output, not data; needs OPENROUTER key) |  | `[question... \| BT <strategy idea> \| AUTO <hypothesis> \| CHART \| DOC FILING <SYM> [FORM] \| DOC OFF]` | `AI` |
+| `AI` | Ask AI about markets, your files or an Indian earnings call. Every answer names its sources (needs an OpenRouter key) |  | `[question... \| FILES <question> \| CALL <SYMBOL> [question] \| BT <strategy idea> \| AUTO <hypothesis> \| CHART \| DOC FILING <SYM> [FORM] \| DOC OFF]` | `AI` |
+| `LIB` | My files: search your own reports and documents, and ask AI about them |  | `[<WORDS TO FIND>]` | `LIB` |
 | `SWARM` | Multi-agent desks (built-in, packaged and your own YAML files): analyst roles with their own tools, then a chair; shows coverage, variables and a worst-case cost before a run; stored runs replay without a model (model output, not data; needs OPENROUTER key) |  | `[<DESK> <subject> \| <DESK> NAME=value ... [--force] \| REPLAY <id> \| LIST]` | `SWARM` |
 | `THESIS` | Investment thesis notes per ticker: status, invalidation rule, linked SWARM runs (stored locally) |  | `[SYMBOL \| ADD <SYMBOL> <text> \| INVALID <id> <rule>]` | `THESIS` |
 | `AUDIT` | Audit ledger of AI, SWARM, AI AUTO and BT runs: hash chain verified, manifests and tool calls (hashes; text only if ai.storeText is on) |  |  | `AUDIT` |
@@ -330,7 +337,7 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 | `OPT` | Portfolio optimizer preview (PORT OPT): trades, before/after, risk contributions; A saves <NAME>.OPT, never orders |  | `[PORTFOLIO] [METHOD=EQVOL\|RP\|MV\|MAXDIV\|HRP\|TURN] [CAP=0.25] [LOOKBACK=252] [RF=0] [TC=0]` | `OPT` |
 | `ATTR` | Performance attribution (PORT ATTR): Brinson-Fachler by sector, TWR, MWR, Modified Dietz from stored valuations |  | `[PORTFOLIO] [BENCH=SPY] [RANGE=1y] \| <PORTFOLIO> ADD <DATE> VALUE= [FLOW=] \| <PORTFOLIO> DEL <DATE>` | `ATTR` |
 | `SYNC` | Read-only broker sync into PORT: Zerodha Kite holdings, Interactive Brokers (local gateway); last sync, counts, differences. Never orders |  | `[KITE\|IBKR] [PORTFOLIO] [POS] [ACCT=ID] [GO]` | `SYNC` |
-| `JRNL` | Trade journal: import Zerodha / IBKR Flex / Alpaca / CSV trades, FIFO round trips, statistics, behaviour findings (heuristics, not advice), Shadow Account. Read only |  | `[TRIPS\|STATS\|FINDINGS\|SHADOW\|IMPORT] [CCY]` | `JRNL` |
+| `JRNL` | Trade journal: import your broker's trade file (Zerodha, IBKR, Alpaca, CSV), see what worked, and a capital gains report for India |  | `[TRIPS\|STATS\|FINDINGS\|SHADOW\|IMPORT] [CCY] \| TAX [<YEAR>]` | `JRNL` |
 | `ORD` | Paper order ticket and blotter (OpenTerm never places live orders): mandate and your confirm; kill switch; hash-chained order ledger. Never the AI |  | `[PAPER] [BUY\|SELL] [QTY] [SYMBOL] [LMT PRICE \| STP PRICE] [DAY\|GTC\|IOC]` | `ORD` |
 
 ### Backtest

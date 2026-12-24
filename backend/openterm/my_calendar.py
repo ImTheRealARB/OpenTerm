@@ -105,13 +105,15 @@ async def calendar(svc: Any, userdata: Any) -> dict:
     eco = [{"date": x["date"], "time": x.get("time"), "name": x["name"], "agency": x["agency"], "days": (date.fromisoformat(x["date"]) - today).days} for x in e if x.get("major")]
     week = sum(1 for r in rows if r["days"] <= 7)
     if not mine:
-        notes.insert(0, "NO COMPANIES YET: PRESS + ON A COMPANY OR TYPE W ADD TCS.NS TO WATCH ONE, OR PORT ADD TO ENTER WHAT YOU HOLD")
+        empty = "Add a company first: type WL MAIN ADD TCS.NS to watch one, or PORT MAIN ADD TCS.NS 10 2500 for shares you own."
+    else:
+        empty = f"Nothing is known for your companies in the next {AHEAD_DAYS} days."
     if len(mine) > len(symbols):
         notes.append(f"{len(mine) - len(symbols)} OF YOUR {len(mine)} SYMBOLS ARE INDEXES, CURRENCIES OR OVER THE LIMIT OF {MAX_SYMBOLS} AND HAVE NO DATES HERE")
     out = payload(None, "My calendar", [head("MY COMPANIES", str(len(symbols))), head("NEXT 7 DAYS", str(week))], [
         section("companies", "MY COMPANIES", [col("date", "DATE", "date"), col("days", "IN DAYS", "int"), col("symbol", "STOCK"), col("name", "COMPANY", width=34), col("what", "WHAT", width=40),
-                                              col("sure", "DATE IS"), col("mine", "I")], rows,
-                f"Nothing is known for your companies in the next {AHEAD_DAYS} days." if not rows else "Enter opens the company. An estimate can move until the company announces its date."),
+                                              col("sure", "DATE IS"), col("mine", "YOU")], rows,
+                empty if not rows else "Enter opens the company. An estimate can move until the company announces its date."),
         section("economy", "ECONOMY (US)", [col("date", "DATE", "date"), col("days", "IN DAYS", "int"), col("time", "NEW YORK TIME"), col("name", "WHAT", width=52), col("agency", "FROM")], eco)],
         notes, "yahoo_research" + (" + nse_site" if m else ""))
     return freshness.stamp(envelope({"data": out, "source": out["source"]}, time.time(), stale=False), seen)

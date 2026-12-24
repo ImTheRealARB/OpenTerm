@@ -103,7 +103,7 @@ def test_compare_puts_both_companies_into_one_currency(client):
     fa = client.get("/api/fa", params={"symbol": "AAPL", "period": "A"}).json()["data"]
     sales = next(r for r in fa["statements"]["IS"] if r["key"] == "revenue")["values"][0]
     line = next(r for k, r in rows.items() if k.startswith("Sales last year"))
-    assert line["what"].endswith("INR") and line["c1"] == pytest.approx(sales * rate, rel=0.01)
+    assert line["what"].endswith("Rs crore") and line["c1"] == pytest.approx(sales * rate, rel=0.01)
     margin = rows["Profit margin"]["c1"]
     ni = next(r for r in fa["statements"]["IS"] if r["key"] == "net_income")["values"][0]
     assert margin == pytest.approx(ni / sales) and any("EXCHANGE RATE" in n for n in d["notes"])  # a ratio is never converted

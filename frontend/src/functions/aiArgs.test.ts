@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiArgs } from "./aiArgs";
+import { aiArgs, callCompany } from "./aiArgs";
 
 describe("aiArgs", () => {
   it("no args opens an empty chat; words are one question", () => {
@@ -14,6 +14,13 @@ describe("aiArgs", () => {
     expect(aiArgs(["FILES", "what", "is", "the", "dividend?"])).toEqual({ mode: "files", text: "what is the dividend?" });
     expect(aiArgs(["files"]).mode).toBe("bad");
   });
+  it("a plain code after CALL is an Indian company, not a question about the previous one", () => {
+    expect(aiArgs(callCompany(["CALL", "infy"]), "TCS.NS")).toEqual({ mode: "call", text: "", symbol: "INFY.NS" });
+    expect(callCompany(["CALL", "TCS.NS", "margin?"])).toEqual(["CALL", "TCS.NS", "margin?"]);
+    expect(callCompany(["CALL"])).toEqual(["CALL"]);
+    expect(callCompany(["what", "moved"])).toEqual(["what", "moved"]);
+  });
+
   it("CALL takes the company from the command, or from the security in front of it", () => {
     expect(aiArgs(["CALL", "tcs.ns"])).toEqual({ mode: "call", text: "", symbol: "TCS.NS" });
     expect(aiArgs(["CALL", "TCS.NS", "margin", "outlook?"])).toEqual({ mode: "call", text: "margin outlook?", symbol: "TCS.NS" });

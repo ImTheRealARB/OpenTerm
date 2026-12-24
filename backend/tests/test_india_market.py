@@ -114,7 +114,7 @@ def test_movers_carry_the_delivery_share(client):
 def test_holders_show_quarters_and_funds(client):
     d = get(client, "holders?symbol=INFY.NS")
     row = sec(d, "quarters")["rows"][0]
-    assert row["who"].startswith("PROMOTERS") and row["q0"] == pytest.approx(0.139) and sec(d, "big")["rows"][0]["pct"] > 0.01
+    assert row["who"].startswith("PROMOTERS") and row["q0"] == pytest.approx(0.139) and sec(d, "big")["rows"][0]["owns"] > 0.01
 
 
 def test_filings_can_be_searched(client):

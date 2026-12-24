@@ -102,7 +102,8 @@ def omon_payload(chain: dict, T: float, r: float, y_par: float | None, curve_dat
     vendor = next((c["iv_from"] for c in legs if c.get("iv_from")), "YAHOO")
     from_nse = any(c.get("oi_chg") is not None for c in legs)  # NSE sends the day's change in open interest itself
     notes = ["THETA PER CALENDAR DAY; VEGA AND RHO PER 1 VOL POINT AND PER 1 RATE POINT",
-             "AMERICAN EARLY EXERCISE IS IGNORED: THE GREEKS ARE EUROPEAN BLACK-SCHOLES APPROXIMATIONS",
+             "NSE OPTIONS CAN BE EXERCISED ONLY ON THE LAST DAY, WHICH IS WHAT THE BLACK-SCHOLES GREEKS ASSUME" if from_nse
+             else "AMERICAN EARLY EXERCISE IS IGNORED: THE GREEKS ARE EUROPEAN BLACK-SCHOLES APPROXIMATIONS",
              f"IV SRC: MID = SOLVED FROM THE BID/ASK MID, {vendor} = THE SOURCE'S OWN IV (NO TWO-SIDED MARKET), DASH = NEITHER USABLE"]
     notes += [an.PROB_LABEL, an.TOUCH_LABEL,
               "EXP MOVE: STRADDLE = ATM CALL MID + PUT MID; IV = SPOT x ATM IV x SQRT(T). MAX PAIN AND WALLS FROM OPEN INTEREST",

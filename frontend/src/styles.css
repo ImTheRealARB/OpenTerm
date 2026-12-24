@@ -276,3 +276,5 @@ h2 { font-size: inherit; font-weight: bold; color: var(--val); background: var(-
 .ord-edit { margin: 4px 0; }
 .ord-h { margin-top: 6px; }
 .ord-sel { background: var(--sel); color: var(--val); }
+/* SETTINGS: a click on a line changes it */
+.settings tr[data-row] { cursor: pointer; }

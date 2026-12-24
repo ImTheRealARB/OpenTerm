@@ -11,6 +11,7 @@ from .. import freshness
 from ..errors import DataError
 from ..fund import metrics as mt
 from ..providers import yahoo_statements
+from ..providers.news import short_name
 from ..redact import redact
 from ..research.table import col, payload, section
 from ..research.valuation import Fin, _flow_parts
@@ -116,7 +117,8 @@ class Company:
         def line(title: str, key: str, kind: str, means: str = "", level: bool = True) -> dict:
             return {"what": title, "_kind": kind, "_level": level, "means": means, **{k: v.get(key) for k, v in zip(keys, values, strict=True)}}
 
-        columns = [col("what", "", width=26), *(col(k, f["name"].upper()[:26], "num", 14) for k, f in zip(keys, all_, strict=True)), col("means", "WHAT IT MEANS", width=60)]
+        amount, unit = ("crore", "Rs crore") if common == "INR" else ("money", common)
+        columns = [col("what", "", width=26), *(col(k, short_name(f["name"]).upper()[:26], "num", 14) for k, f in zip(keys, all_, strict=True)), col("means", "WHAT IT MEANS", width=60)]
 
         def group(title: str) -> dict:
             return {"what": title, "_kind": "text", "means": " ", **dict.fromkeys(keys, " ")}  # a blank, not a dash: a title has no figure to miss
@@ -126,9 +128,9 @@ class Company:
             {"what": "SHARE PRICE", "_kind": "text", "means": "each in its own currency",
              **{k: f"{f['price']:,.2f} {f['quoted'] or ''}".strip() if f["price"] else None for k, f in zip(keys, all_, strict=True)}},
             group("SIZE"),
-            line(f"  Company value, {common}", "cap", "money", "what all its shares cost together"),
-            line(f"  Sales last year, {common}", "revenue", "money", "everything it sold"),
-            line(f"  Profit last year, {common}", "profit", "money", "what was left after all costs and tax"),
+            line(f"  Company value, {unit}", "cap", amount, "what all its shares cost together"),
+            line(f"  Sales last year, {unit}", "revenue", amount, "everything it sold"),
+            line(f"  Profit last year, {unit}", "profit", amount, "what was left after all costs and tax"),
             group("HOW EXPENSIVE"),
             line("  P/E", "pe", "num", "price for 1 of yearly profit: lower is cheaper"),
             line("  P/E on next year's profit", "forward_pe", "num", "the same with the profit analysts expect"),

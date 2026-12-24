@@ -137,6 +137,11 @@ export const TOOLBARS: Readonly<Record<string, readonly ToolbarButton[]>> = {
     { label: "Sync IBKR", key: "i", title: "Read Interactive Brokers positions into PORT (I)" },
     { label: "Reload", key: "r", title: "Reload the last-sync status (R)" },
   ],
+  LIB: [
+    { label: "Add files", key: "u", title: "Add PDF, Word, Excel or text files (U)" },
+    { label: "Remove", key: "d", title: "Remove the selected file from this list. Press twice. Your original file stays (D)" },
+  ],
+  MODEL: [{ label: "Save as Excel", key: "x", title: "Save the forecast as an Excel file with live formulas (X)" }],
   JRNL: [
     { label: "Round trips", key: "1", title: "FIFO round trips (1)" },
     { label: "Stats", key: "2", title: "Statistics (2)" },

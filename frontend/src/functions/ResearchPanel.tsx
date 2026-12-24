@@ -205,6 +205,8 @@ export function makeResearchPanel(opts: ResearchOptions) {
           <KeyNeeded key={k.key} text={`KEY REQUIRED: set ${k.key} in APIKEYS · ${k.what}`} keyName={k.key} optional={rows.length > 0} />
         ))}
         {section && rows.length === 0 && !error && <div className="warn">{section.note ?? `NO ROWS IN ${section.title}`}</div>}
+        {/* Nothing to show at all: the first note says why and what to do, so it stands where the table would be. */}
+        {d && !section && d.notes[0] && <div className="warn">{d.notes[0]}</div>}
         {(section || !error) && <Grid ref={grid} columns={columns} rows={rows} />}
         {visual && (
           <div className="vis" data-testid="research-visual">
@@ -216,7 +218,7 @@ export function makeResearchPanel(opts: ResearchOptions) {
             {visual.kind === "chart" ? <XYChart chart={visual.c} /> : <HeatMap ref={heatRef} heat={visual.h} />}
           </div>
         )}
-        <Notes key={d?.title} lines={[rows.length > 0 ? section?.note : null, ...(d?.notes ?? [])]} />
+        <Notes key={d?.title} lines={[rows.length > 0 ? section?.note : null, ...(d?.notes ?? []).slice(section ? 0 : 1)]} />
       </div>
     );
   };

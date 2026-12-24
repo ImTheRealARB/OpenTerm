@@ -180,11 +180,11 @@ class India:
 
         async def build() -> tuple[dict, str]:
             days, more = await self._delivery_days(HISTORY)
-            rows = [{"date": d.isoformat(), "close": r[0], "chg": r[1], "volume": r[2], "delivered": r[3], "pct": r[4], "value": r[5]}
+            rows = [{"date": d.isoformat(), "close": r[0], "chg": r[1], "volume": r[2], "delivered": r[3], "share": r[4], "value": r[5]}
                     for d, v in days if (r := v["rows"].get(name))]
             if not rows:
                 raise DataError("not_found", f"NO NSE DELIVERY FIGURES FOR {symbol}")
-            known = [r["pct"] for r in rows if r["pct"] is not None]
+            known = [r["share"] for r in rows if r["share"] is not None]
             avg = sum(known) / len(known) if known else None
             notes = [("Delivery % is the share of a day's trades where the buyer kept the shares instead of selling them the same day. "
                      "A price move with high delivery is more likely to be real buying or selling than day trading.")]
@@ -192,12 +192,12 @@ class India:
                 notes.append(f"{len(rows)} trading days collected so far. Older days are added each time you open this screen.")
             if not known:
                 notes.append("NSE prints no delivery figure for shares in the BE (trade for trade) series: every trade there is delivered.")
-            points = [[i, r["pct"] * 100 if r["pct"] is not None else None] for i, r in enumerate(reversed(rows))]
+            points = [[i, r["share"] * 100 if r["share"] is not None else None] for i, r in enumerate(reversed(rows))]
             charts = [{"id": "dlv", "title": "DELIVERY %", "xlabel": "TRADING DAY, OLDEST FIRST", "ylabel": "%", "series": [{"name": "DELIVERY %", "points": points}]}]
             return payload(symbol, f"{name}: shares actually delivered", [
-                head("LATEST", pct(rows[0]["pct"]), rows[0]["pct"]), head(f"AVERAGE OF {len(known)} DAYS", pct(avg), avg)], [
+                head("LATEST", pct(rows[0]["share"]), rows[0]["share"]), head(f"AVERAGE OF {len(known)} DAYS", pct(avg), avg)], [
                 section("days", "BY DAY", [col("date", "DATE", "date"), col("close", "CLOSE", "price"), col("chg", "CHANGE", "pct"), col("volume", "SHARES TRADED", "int"),
-                                           col("delivered", "SHARES DELIVERED", "int"), col("pct", "DELIVERY %", "pct"), col("value", "VALUE TRADED", "money")], rows)],
+                                           col("delivered", "SHARES DELIVERED", "int"), col("share", "DELIVERY %", "pct"), col("value", "VALUE TRADED (RS CR)", "crore")], rows)],
                 notes, "nse_site", charts=charts if len(known) > 2 else None), "nse_site"
 
         return await self._cached(f"dlv:{name}", "file", build)
@@ -212,7 +212,7 @@ class India:
         want = (q or "").strip().upper().removesuffix(".NS")
         both = {k: [r for r in rows if not want or want in f"{r['symbol']} {r['name']} {r['client']}".upper()] for k, rows in env["data"].items()}
         cols = [col("symbol", "STOCK"), col("name", "COMPANY", width=26), col("client", "WHO", width=42), col("side", "BOUGHT / SOLD"), col("qty", "SHARES", "int"),
-                col("price", "PRICE", "price"), col("value", "VALUE", "money"), col("date", "DATE", "date")]
+                col("price", "PRICE", "price"), col("value", "VALUE (RS CR)", "crore"), col("date", "DATE", "date")]
         for rows in both.values():
             rows.sort(key=lambda r: -(r["value"] or 0))
         dates = sorted({r["date"] for rows in env["data"].values() for r in rows})
@@ -246,8 +246,8 @@ class India:
             cash_note = off or ("Shares bought minus shares sold, in rupees. NSE shows only the latest day, so this history grows from the first day you opened this "
                                 "screen, and a day you do not open it is missing.")
             return payload(None, "Who is buying Indian shares", heads, [
-                section("cash", "SHARES, BY DAY", [col("date", "DATE", "date"), col("fii", "FOREIGN NET", "money"), col("dii", "INDIAN FUNDS NET", "money"), col("fii_buy", "FOREIGN BOUGHT", "money"),
-                                                   col("fii_sell", "FOREIGN SOLD", "money"), col("dii_buy", "INDIAN BOUGHT", "money"), col("dii_sell", "INDIAN SOLD", "money")], rows, cash_note),
+                section("cash", "SHARES, BY DAY", [col("date", "DATE", "date"), col("fii", "FOREIGN NET (RS CR)", "crore"), col("dii", "INDIAN FUNDS NET (RS CR)", "crore"), col("fii_buy", "FOREIGN BOUGHT (RS CR)", "crore"),
+                                                   col("fii_sell", "FOREIGN SOLD (RS CR)", "crore"), col("dii_buy", "INDIAN BOUGHT (RS CR)", "crore"), col("dii_sell", "INDIAN SOLD (RS CR)", "crore")], rows, cash_note),
                 section("positions", "FUTURES AND OPTIONS HELD", [
                     col("who", "WHO", width=22), col("fut_net", "INDEX FUTURES NET", "int"), col("chg", "CHANGE IN A DAY", "int"), col("long_share", "BETTING ON A RISE", "pct"),
                     col("call_net", "CALLS NET", "int"), col("put_net", "PUTS NET", "int"), col("stock_net", "STOCK FUTURES NET", "int")], pos,
@@ -327,13 +327,13 @@ class India:
             if all(q.get("foreign") is None for q in qs):  # no split at all: the index still gives everything that is not the promoters'
                 rows = [rows[0], {"who": "EVERYBODY ELSE", **{f"q{i}": q.get("public") for i, q in enumerate(qs)}}]
             past = {h["name"]: h["pct"] for h in qs[1]["holders"]} if len(qs) > 1 else {}
-            big = [{**h, "chg": h["pct"] - past[h["name"]] if h["name"] in past else None} for h in now["holders"]]
+            big = [{**h, "owns": h["pct"], "chg": h["pct"] - past[h["name"]] if h["name"] in past else None} for h in now["holders"]]
             return payload(symbol, f"{name}: who owns the company", [
                 head("PROMOTERS", pct(now.get("promoters")), now.get("promoters")), head("FOREIGN FUNDS", pct(now.get("foreign")), now.get("foreign")),
                 head("INDIAN FUNDS", pct(now.get("domestic")), now.get("domestic")), head("AS OF", labels[0])], [
                 section("quarters", "BY QUARTER", [col("who", "WHO", width=58), *(col(f"q{i}", lb.upper(), "pct") for i, lb in enumerate(labels)),
                                                    col("chg", f"CHANGE SINCE {labels[-1].upper()}", "pct")], rows),
-                section("big", "LARGEST FUNDS", [col("name", "NAME", width=56), col("kind", "TYPE", width=18), col("pct", "OWNS", "pct"), col("chg", "CHANGE IN A QUARTER", "pct")], big,
+                section("big", "LARGEST FUNDS", [col("name", "NAME", width=56), col("kind", "TYPE", width=18), col("owns", "OWNS", "pct"), col("chg", "CHANGE IN A QUARTER", "pct")], big,
                         "Funds, insurers and banks that own more than 1% of the company.")],
                 ["Percent of all shares, from the company's own quarterly filing with NSE. Changes are in percentage points."], "nse_site"), "nse_site"
 
@@ -348,7 +348,7 @@ class India:
             market = [r for r in rows if r["market"]]
             total = {side: sum(r["value"] or 0 for r in market if r["side"] == side) for side in ("BUY", "SELL")}
             cols = [col("date", "TRADED", "date"), col("name", "WHO", width=34), col("role", "ROLE", width=20), col("side", "BOUGHT / SOLD"), col("qty", "SHARES", "int"),
-                    col("price", "PRICE", "price"), col("value", "VALUE", "money"), col("how", "HOW", width=20), col("after", "OWNS NOW", "pct"), col("filed", "REPORTED", "date")]
+                    col("price", "PRICE", "price"), col("value", "VALUE (RS CR)", "crore"), col("how", "HOW", width=20), col("after", "OWNS NOW", "pct"), col("filed", "REPORTED", "date")]
             return payload(symbol, f"{name}: shares traded by insiders", [
                 head("BOUGHT IN THE MARKET, 1 YEAR", crore(total["BUY"]), total["BUY"]), head("SOLD IN THE MARKET, 1 YEAR", crore(total["SELL"]), total["SELL"])], [
                 section("market", "BOUGHT OR SOLD IN THE MARKET", cols, market), section("all", "EVERYTHING REPORTED", cols, rows)],
@@ -422,7 +422,7 @@ class India:
             return payload(None, f"{'Indian' if market == 'IN' else 'US'} sectors: what is rising and falling", [
                 head("BEST TODAY", f"{best['sector']} {pct(best['1D'])}"), head("WORST TODAY", f"{worst['sector']} {pct(worst['1D'])}")], [
                 section("sectors", "RETURNS", [col("sector", "SECTOR", width=26), *(col(p, {"1D": "TODAY", "YTD": "THIS YEAR"}.get(p, p), "pct") for p in PERIODS),
-                                               col("count", "COMPANIES", "int"), col("cap", "TOTAL VALUE", "money")], rows)],
+                                               col("count", "COMPANIES", "int"), col("cap", "TOTAL VALUE (RS)" if market == "IN" else "TOTAL VALUE ($)", "money")], rows)],
                 [(f"The 500 largest {'NSE' if market == 'IN' else 'US'} companies, each counted by its size at the start of the period. Dividends are not included. Prices are up to 15 minutes old. "
                  f"Type SECT {'US' if market == 'IN' else 'IN'} for the other market.")], "tradingview"), "tradingview"
 

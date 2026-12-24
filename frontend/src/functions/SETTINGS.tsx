@@ -46,7 +46,7 @@ const poll = (k: PollKey, label: string): SettingRow => ({
 const SETTING_ROWS: SettingRow[] = [
   { kind: "setting", id: "theme", label: "THEME", value: (s) => THEME_LABELS[s.theme], change: (s, d) => ({ ...s, theme: cycle(THEMES, s.theme, d) }) },
   { kind: "setting", id: "vim", label: "VIM MODE", value: (s) => (s.vim ? "ON" : "OFF"), change: (s) => ({ ...s, vim: !s.vim }) },
-  { kind: "setting", id: "nse", label: "NSE WEBSITE DATA", value: (s) => (s.nse ? "ON" : "OFF   INDIAN FILINGS, HOLDERS, RESULTS DATES, OPTIONS"), change: (s) => ({ ...s, nse: !s.nse }) },
+  { kind: "setting", id: "nse", label: "INDIAN COMPANY DATA FROM THE NSE WEBSITE", value: (s) => (s.nse ? "ON" : "OFF") + "   (FILINGS, HOLDERS, RESULTS DATES, OPTIONS)", change: (s) => ({ ...s, nse: !s.nse }) },
   {
     kind: "setting", id: "thousands", label: "THOUSANDS SEPARATOR",
     value: (s) => `${SEP_LABEL[s.numberFormat.thousands]}   ${fmtPrice(1234567.891)}`,
@@ -88,19 +88,19 @@ const SETTING_ROWS: SettingRow[] = [
     change: (s, d) => ({ ...s, ai: { ...s.ai, provider: cycle(AI_PROVIDERS, s.ai.provider, d) } }),
   },
   {
-    kind: "setting", id: "ai.storeText", label: "KEEP AI QUESTION AND ANSWER TEXT (OFF: ONLY HASHES. ON: REDACTED TEXT STAYS ON THIS MACHINE NEXT TO THE AUDIT LEDGER, NEVER SENT; PURGE IN AUDIT)",
-    value: (s) => (s.ai.storeText ? "ON" : "OFF") + "   (SETTINGS AI STORETEXT ON|OFF)",
+    kind: "setting", id: "ai.storeText", label: "KEEP AI QUESTIONS AND ANSWERS",
+    value: (s) => (s.ai.storeText ? "ON" : "OFF") + "   (ONLY ON THIS COMPUTER, KEYS REMOVED. DELETE THEM IN AUDIT)",
     change: (s) => ({ ...s, ai: { ...s.ai, storeText: !s.ai.storeText } }),
   },
   {
-    kind: "setting", id: "ai.web", label: "AI WEB ACCESS (STRANGERS' TEXT; SEE AI_WEB DOC)", value: (s) => (s.ai.web ? `ON, SEARCH VIA ${s.ai.webProvider.toUpperCase()}` : "OFF"),
+    kind: "setting", id: "ai.web", label: "LET AI READ WEB PAGES", value: (s) => (s.ai.web ? `ON, SEARCH VIA ${s.ai.webProvider.toUpperCase()}` : "OFF") + "   (STRANGERS WRITE THESE PAGES AND CAN MISLEAD IT)",
     change: (s) => ({ ...s, ai: { ...s.ai, web: !s.ai.web } }),
   },
   // H / L cycle the presets. Any other installed font: SETTINGS FONT <name>.
   { kind: "setting", id: "font", label: "FONT (ANY INSTALLED: SETTINGS FONT NAME)", value: (s) => fontLabel(s.font), change: (s, d) => ({ ...s, font: cyclePreset(s.font, d).name }) },
   { kind: "setting", id: "startup", label: "ON START-UP OPEN (HOME PAGE OR YOUR LAST LAYOUT)", value: (s) => (s.startup === "home" ? "HOME PAGE" : "LAST LAYOUT"), change: (s, d) => ({ ...s, startup: cycle(STARTUPS, s.startup, d) }) },
-  { kind: "setting", id: "rowNumbers", label: "ROW NUMBERS ON Q, WL, WEI, FX, CMDTY (TYPE A NUMBER, ENTER. AUTO = TERMINAL ON, GUI OFF)", value: (s) => s.rowNumbers.toUpperCase() + "   (SETTINGS ROWNUMBERS AUTO|ON|OFF)", change: (s, d) => ({ ...s, rowNumbers: cycle(ROW_NUMBERS, s.rowNumbers, d) }) },
-  { kind: "setting", id: "tape", label: "TICKER TAPE IN THE TOP BAR (TAPE ADD / DEL / RESET EDITS IT)", value: (s) => (s.tape ? "ON" : "OFF"), change: (s) => ({ ...s, tape: !s.tape }) },
+  { kind: "setting", id: "rowNumbers", label: "ROW NUMBERS IN PRICE LISTS", value: (s) => s.rowNumbers.toUpperCase() + "   (TYPE A NUMBER AND ENTER TO OPEN THAT ROW)", change: (s, d) => ({ ...s, rowNumbers: cycle(ROW_NUMBERS, s.rowNumbers, d) }) },
+  { kind: "setting", id: "tape", label: "MOVING PRICES IN THE TOP BAR", value: (s) => (s.tape ? "ON" : "OFF") + "   (TAPE ADD OR TAPE DEL EDITS THE LIST)", change: (s) => ({ ...s, tape: !s.tape }) },
   // Last on purpose: the rows above keep their positions (THEME is first). Same switch as the status bar toggle and Alt+G.
   { kind: "setting", id: "mode", label: "INTERFACE MODE (TERMINAL OR GUI, ALT+G)", value: (s) => s.mode.toUpperCase(), change: (s, d) => ({ ...s, mode: cycle(MODES, s.mode, d) }) },
 ];
@@ -134,6 +134,20 @@ export default function SETTINGS({ panelId }: FunctionProps) {
     updateSettings((s) => ({ ...s, keys: diffBindings(KEYBINDINGS, next) }));
   };
 
+  /** Changes a setting, or starts a rebind. The keys and a mouse click both come here, so they can never do different things. */
+  const act = (row: Row, dir: 1 | -1, mode: "replace" | "add" = "replace") => {
+    if (row.kind === "setting") {
+      if (row.change) say(`${row.label} ${row.value(updateSettings((cur) => row.change!(cur, dir)))}`);
+      else row.enter?.(state.current.settings);
+    } else if (FIXED_ACTIONS.has(row.action)) say("THIS SHORTCUT IS FIXED", true);
+    else {
+      setMsg({ text: `PRESS THE NEW SHORTCUT FOR ${ACTION_LABELS[row.action].toUpperCase()} (ESC CANCELS)`, err: false });
+      setCapture({ action: row.action, mode });
+    }
+  };
+  const actRef = useRef(act);
+  actRef.current = act; // the key handler below is registered once, so it reads the newest version from here
+
   // Chord capture: a capture-phase window listener so no global binding, panel key or browser default runs.
   useEffect(() => {
     if (!capture) return;
@@ -160,7 +174,7 @@ export default function SETTINGS({ panelId }: FunctionProps) {
   useEffect(
     () =>
       registerPanelKeys(panelId, (e) => {
-        const { rows: rs, sel: i, settings: s, confirmReset: cr } = state.current;
+        const { rows: rs, sel: i, confirmReset: cr } = state.current;
         const row = rs[Math.min(i, rs.length - 1)];
         if (cr && e.key !== "R" && !MODIFIER_KEYS.has(e.key)) setConfirmReset(false); // Shift keydown arrives before "R"
         const to = listNav(e.key, i, rs.length);
@@ -170,23 +184,14 @@ export default function SETTINGS({ panelId }: FunctionProps) {
         }
         if (row.kind === "setting") {
           const dir = e.key === "h" || e.key === "ArrowLeft" ? -1 : e.key === "l" || e.key === "ArrowRight" || e.key === "Enter" || e.key === " " ? 1 : 0;
-          if (dir && row.change) {
-            const next = updateSettings((cur) => row.change!(cur, dir));
-            say(`${row.label} ${row.value(next)}`);
-            return true;
-          }
-          if (e.key === "Enter" && row.enter) {
-            row.enter(s);
+          if ((dir && row.change) || (e.key === "Enter" && row.enter)) {
+            actRef.current(row, dir === -1 ? -1 : 1);
             return true;
           }
         } else {
           const fixed = FIXED_ACTIONS.has(row.action);
           if (e.key === "Enter" || e.key === "a") {
-            if (fixed) say("THIS SHORTCUT IS FIXED", true);
-            else {
-              setMsg({ text: `PRESS THE NEW SHORTCUT FOR ${ACTION_LABELS[row.action].toUpperCase()} (ESC CANCELS)`, err: false });
-              setCapture({ action: row.action, mode: e.key === "a" ? "add" : "replace" });
-            }
+            actRef.current(row, 1, e.key === "a" ? "add" : "replace");
             return true;
           }
           if (e.key === "x" || e.key === "Delete") {
@@ -253,7 +258,8 @@ export default function SETTINGS({ panelId }: FunctionProps) {
                   <th colSpan={2}>SHORTCUTS</th>
                 </tr>
               ),
-              <tr key={r.kind === "key" ? r.action : r.id} ref={on ? selRow : undefined} className={on ? "on" : ""} aria-selected={on} data-row={r.kind === "key" ? r.action : r.id}>
+              <tr key={r.kind === "key" ? r.action : r.id} ref={on ? selRow : undefined} className={on ? "on" : ""} aria-selected={on} data-row={r.kind === "key" ? r.action : r.id}
+                onClick={() => { setSel(k); setConfirmReset(false); act(r, 1); }}>
                 <td className="acc">{on ? ">" : ""}</td>
                 {cells}
               </tr>,
@@ -265,7 +271,7 @@ export default function SETTINGS({ panelId }: FunctionProps) {
         {confirmReset ? <span className="err">RESET ALL SETTINGS? PRESS SHIFT+R AGAIN</span> : (msg?.text ?? " ")}
       </div>
       <div className="dim">
-        J K SELECT · H L / ← → / ENTER CHANGE · SHORTCUTS: ENTER REBIND · A ADD · X DEFAULT · SHIFT+R RESET ALL · SAVED AUTOMATICALLY
+        CLICK A LINE TO CHANGE IT, OR: J K SELECT · H L / ← → / ENTER CHANGE · SHORTCUTS: ENTER REBIND · A ADD · X DEFAULT · SHIFT+R RESET ALL · SAVED AUTOMATICALLY
       </div>
     </div>
   );

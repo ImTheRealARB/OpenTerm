@@ -108,14 +108,15 @@ def table(symbol: str, name: str, currency: str, rows: list[dict], a: dict, p: d
     last = rows[-1]
     labels = _year_labels(last)
     end = f"{date.fromisoformat(last['end']).year + YEARS}"
+    amount, unit = ("crore", " (RS CR)") if currency == "INR" else ("money", "")
     summary = [{"case": c, "growth_pa": a["growth"][c], "margin": a["margin"][c], "revenue": p[c]["years"][-1]["revenue"], "eps": p[c]["years"][-1]["eps"],
                 "pe": a["pe"][c], "price": p[c]["price"], "change_pa": p[c]["per_year"]} for c in CASES]
     sections = [section("summary", "THREE CASES", [
-        col("case", "CASE", width=6), col("growth_pa", "SALES GROWTH A YEAR", "pct"), col("margin", "PROFIT MARGIN", "pct"), col("revenue", f"SALES {labels[-1]}", "money"),
+        col("case", "CASE", width=6), col("growth_pa", "SALES GROWTH A YEAR", "pct"), col("margin", "PROFIT MARGIN", "pct"), col("revenue", f"SALES {labels[-1]}{unit}", amount),
         col("eps", f"PROFIT PER SHARE {labels[-1]}", "num"), col("pe", "P/E", "num"), col("price", f"SHARE PRICE {end}", "price"), col("change_pa", "RETURN A YEAR FROM TODAY", "pct")],
         summary)]
     past = rows[-4:]
-    lines = (("revenue", "SALES", "money"), ("net_income", "PROFIT", "money"), ("eps", "PROFIT PER SHARE", "num"))
+    lines = (("revenue", f"SALES{unit}", amount), ("net_income", f"PROFIT{unit}", amount), ("eps", "PROFIT PER SHARE", "num"))
     columns = [col("line", "", width=18), *(col(f"p{i}", r["label"], "money") for i, r in enumerate(past)), *(col(f"f{i}", lb, "money") for i, lb in enumerate(labels))]
     for c in CASES:
         body = []
