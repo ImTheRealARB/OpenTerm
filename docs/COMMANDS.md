@@ -34,7 +34,7 @@ In GUI mode, hover a table's column header or press Shift+T for a one-line expla
 
 ## One stock (AAPL as the example)
 ```
-AAPL DES              profile, valuation, 52-week range
+AAPL DES              company page: price, 1Y chart, figures, accounts, news, holders (J/K headline, Enter opens it)
 AAPL QR               live quote recap
 AAPL GP               1-year price chart
 AAPL GP 5Y W LOG      5 years, weekly, log scale

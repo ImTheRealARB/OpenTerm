@@ -2,6 +2,12 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## Company page (2026-12-25)
+- `DES` is now one page about a company: price with a one-year chart, key figures, four years of accounts, the newest headlines, the main holders and what the company does. A bare ticker opens it. It works for US and Indian companies.
+- Each part loads by itself and shows its own source, age and errors. Each links to its full screen (`GP`, `EE`, `FA`, `N`, `HDS`).
+- `J` and `K` move through the headlines, `Enter` opens the article, `PageUp` and `PageDown` scroll the page.
+- News for companies on the NSE and BSE is also searched by company name. `RELIANCE.NS N` finds about 20 headlines, where the ticker alone found none to three.
+
 ## India (2026-12-25)
 - `FA` works for companies on the NSE and BSE: income statement, balance sheet and cash flow from Yahoo, about 4 years and 5 quarters, in crore. The panel names the currency, because some companies (Infosys) report in US dollars.
 - `EQS MARKET=IN` screens about 3,250 NSE stocks, with P/E, P/B, dividend yield, ROE, margins, growth and debt to equity. `indian stocks with pe below 15 and roe above 20` works as plain English. `RANK<=100` keeps the 100 largest companies.

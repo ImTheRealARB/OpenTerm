@@ -1,0 +1,9 @@
+/* A selectable one-line row (.hr) and the headline version of it (.hn): source, age, title (components/Headline.tsx; HOME's number
+   rows use .hr too). The row under the keyboard cursor gets the selected-row colour. */
+.hr { display: flex; gap: 8px; padding: 0 6px; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.hr.on { background: var(--row-sel); }
+.hn { color: inherit; text-decoration: none; }
+.hn .hn-s { flex: none; width: 12ch; overflow: hidden; text-overflow: ellipsis; color: var(--fg-dim); }
+.hn .hn-a { flex: none; width: 4ch; text-align: right; color: var(--fg-dim); }
+.hn .hn-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--val); }
+:root[data-mode="gui"] .hr { padding: 0 8px; }
