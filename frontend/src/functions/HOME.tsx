@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { execute } from "../command/execute";
 import { fmtAge } from "../format";
+import { Headline } from "../components/Headline";
 import { Tile } from "../components/Tile";
 import { BLOCKS, BLOCK_DRILL, homeSymbols, mergeNews, newsQuery, type NewsBlock, type QuoteBlock, type QuoteItem } from "../home/homeConfig";
 import { firstBlock, moveNav, type Pos } from "../home/homeNav";
@@ -24,7 +25,7 @@ import { marketApi } from "../net/marketApi";
 import type { NewsItem } from "../net/types";
 import { pollMs, settingsStore } from "../settings/runtime";
 import { useStore } from "../state/store";
-import { openExternal, safeHttpUrl } from "../safeUrl";
+import { openExternal } from "../safeUrl";
 import { type QRow } from "./quoteRows";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
@@ -109,34 +110,14 @@ function QuoteRows({ block, quotes, bi, pos, pick }: { block: QuoteBlock; quotes
 }
 
 function NewsRows({ s, bi, pos, pick }: { s: NewsState; bi: number; pos: Pos; pick: (b: number, r: number, open: boolean) => void }) {
-  const nowS = Date.now() / 1000;
   return (
     <>
       {s.loading && <div className="hb-note dim">LOADING…</div>}
       {s.error && <div className="hb-note err">ERR {s.error} (F5 RETRIES)</div>}
       {!s.loading && !s.error && s.items.length === 0 && <div className="hb-note dim">NO HEADLINES</div>}
-      {s.items.map((it, i) => {
-        const on = pos.b === bi && pos.r === i;
-        const cells = (
-          <>
-            <span className="hn-s">{(it.publisher ?? it.source ?? "").toUpperCase()}</span>
-            <span className="hn-a">{it.published ? fmtAge(Math.max(0, nowS - it.published)) : "–"}</span>
-            <span className="hn-t">{it.title}</span>
-          </>
-        );
-        const cls = "hr hn" + (on ? " on" : "");
-        const href = safeHttpUrl(it.url);
-        // A link that is not http(s) is shown as plain text, never as a link (audit C-05).
-        return href ? (
-          <a key={it.id} href={href} target="_blank" rel="noopener noreferrer" className={cls} aria-selected={on} title={it.title} onClick={() => pick(bi, i, false)}>
-            {cells}
-          </a>
-        ) : (
-          <div key={it.id} className={cls} aria-selected={on} title={it.title} onClick={() => pick(bi, i, false)}>
-            {cells}
-          </div>
-        );
-      })}
+      {s.items.map((it, i) => (
+        <Headline key={it.id} item={it} on={pos.b === bi && pos.r === i} onPick={() => pick(bi, i, false)} />
+      ))}
     </>
   );
 }

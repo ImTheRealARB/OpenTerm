@@ -7,10 +7,16 @@ import { Tile } from "../components/Tile";
 import { isKeyRequired, KeyRequiredLine } from "./KeyRequiredLine";
 import { termProps } from "../gui/term";
 import { runCommand } from "../gui/run";
+import { moveNav } from "../home/homeNav";
+import { registerPanelKeys } from "../keys/panelKeys";
+import { openExternal } from "../safeUrl";
+import { useLatest } from "../state/useLatest";
+import "./des.css";
+import { AccountsTile, HoldersTile, NewsTile, YearChart } from "./desTiles";
 import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
-import type { Envelope, Quote } from "../net/types";
+import type { Envelope, NewsItem, Quote } from "../net/types";
 import { settingsStore } from "../settings/runtime";
 import { useStore } from "../state/store";
 import type { FunctionProps } from "./registry";
@@ -113,6 +119,14 @@ function Description({ text, gui }: { text: string; gui: boolean }) {
   );
 }
 
+/** Things with a price but no company behind them: no accounts and no holders to ask for. Yahoo's names; a source that names no type gets both tiles. */
+const NOT_A_COMPANY = new Set(["ETF", "MUTUALFUND", "INDEX", "CURRENCY", "CRYPTOCURRENCY", "FUTURE", "OPTION"]);
+
+/**
+ * The company page: price and one-year chart, key figures, accounts, news, holders and what the company does, on one screen. A bare
+ * ticker opens it. Every tile links to the full screen behind it.
+ * Keys: J/K move through the headlines, Enter opens the article, PageUp/PageDown scroll, F5 refreshes.
+ */
 export default function DES({ panelId, security, source }: FunctionProps) {
   const symbol = security!.symbol;
   const gui = useStore(settingsStore, (s) => s.mode === "gui");
@@ -179,7 +193,43 @@ export default function DES({ panelId, security, source }: FunctionProps) {
     };
   }, [unknown, symbol]);
 
+  // The keyboard cursor over the headlines. None until J or K is pressed, so Enter on a page just opened does nothing surprising.
+  const [news, setNews] = useState<NewsItem[]>([]);
+  const [cursor, setCursor] = useState<number | null>(null);
+  useEffect(() => setCursor(null), [symbol]);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (cursor !== null) root.current?.querySelector(".hr.on")?.scrollIntoView({ block: "nearest" });
+  }, [cursor]);
+  const live = useLatest({ news, cursor });
+  useEffect(
+    () =>
+      registerPanelKeys(panelId, (e) => {
+        const { news: items, cursor: cur } = live.current;
+        if (e.key === "PageDown" || e.key === "PageUp") {
+          const body = root.current?.closest(".pb");
+          body?.scrollBy({ top: (e.key === "PageDown" ? 0.9 : -0.9) * body.clientHeight });
+          return true;
+        }
+        if (!items.length) return false;
+        if (e.key === "Enter") {
+          if (cur === null) return false;
+          openExternal(items[cur].url); // http/https only; the publisher's page opens in a new tab
+          return true;
+        }
+        // The first J or K lands on the first headline, the next ones move from there.
+        const next = moveNav([items.length], { b: 0, r: cur ?? -1 }, e.key);
+        if (!next) return false;
+        setCursor(next.r);
+        return true;
+      }),
+    [panelId, live],
+  );
+
   const p = prof.env?.data;
+  // Known only once the profile is in. When the profile itself failed (not "no such symbol") the other sources may still answer, so ask.
+  const isCompany = p ? !NOT_A_COMPANY.has((p.quote_type ?? "").toUpperCase()) : !!prof.error && !noData(prof.error);
+  const tile = { panelId, symbol, gui, reload };
   const q = quote.env?.data;
   const name = p?.name ?? q?.name ?? symbol;
   const kv: [string, React.ReactNode][] = p
@@ -202,40 +252,40 @@ export default function DES({ panelId, security, source }: FunctionProps) {
     : [];
 
   return (
-    <div>
+    <div className="des" ref={root}>
       <h2>
         {name} <span className="acc">{symbol}</span>{" "}
         <span className="dim">
           {[p?.exchange ?? q?.exchange, p?.quote_type, p?.currency ?? q?.currency].filter(Boolean).join(" · ")}
         </span>
       </h2>
-      {/* The page is three tiles, each with a header strip. Price: the live quote and the 52-week range, drills to the chart (GP).
-          Key figures: the ratios grid; its forward P/E and EPS come from analyst estimates, so it drills to EE (we show no estimate
-          numbers of our own here). Company: what the company is and does. A tile whose data is missing is simply not drawn. */}
-      <Tile title={gui ? "Price" : "PRICE"} code="GP" security={symbol} panelId={panelId} testId="des-tile-price">
-        {q && quote.env && <LivePrice quote={q} stale={quote.env.stale} ageS={quote.env.age_s} />}
-        {quote.env?.fallback_from.length ? <div className="warn">QUOTE: {fallbackText(quote.env.fallback_from, quote.env.fallback_notes)}</div> : null}
-        {quote.keyError && <KeyRequiredLine error={quote.keyError} />}
-        {quote.error && !quote.keyError && <div className="err">QUOTE: {quote.error}</div>}
-        {gui && quote.error && !unknown && prof.error && (
-          <PanelNote kind="error" plain={plainLine("error", `${quote.error} ${prof.error}`)} onRetry={() => setReload((n) => n + 1)}>
-            Could not load this stock.
-          </PanelNote>
-        )}
-        {!q && !quote.error && <div className="dim">LOADING QUOTE…</div>}
-        {p?.delay_min ? (
-          gui ? <div className="des-delay dim">Prices from the exchange are delayed {p.delay_min} min (per source).</div> : <div className="warn">EXCHANGE DATA DELAYED {p.delay_min} MIN (PER SOURCE)</div>
-        ) : null}
-        {p && (
-          <div style={{ margin: "4px 0" }}>
-            <span className="dim" {...termProps("52-WEEK RANGE", gui)}>{gui ? "52-week range " : "52W RANGE "}</span>
-            <Range52 lo={p.low_52w ?? q?.low_52w ?? null} hi={p.high_52w ?? q?.high_52w ?? null} px={q?.price ?? null} />
-          </div>
-        )}
-      </Tile>
+      {/* Pairs, left to right: price | key figures, accounts | news, holders | company. In a narrow panel they stack in that order.
+          Each tile links to the full screen behind it. The forward P/E and EPS come from analyst estimates, so key figures link to EE. */}
+      <div className="des-grid">
+        <Tile title={gui ? "Price" : "PRICE"} code="GP" security={symbol} panelId={panelId} testId="des-tile-price">
+          {q && quote.env && <LivePrice quote={q} stale={quote.env.stale} ageS={quote.env.age_s} />}
+          {quote.env?.fallback_from.length ? <div className="warn">QUOTE: {fallbackText(quote.env.fallback_from, quote.env.fallback_notes)}</div> : null}
+          {quote.keyError && <KeyRequiredLine error={quote.keyError} />}
+          {quote.error && !quote.keyError && <div className="err">QUOTE: {quote.error}</div>}
+          {gui && quote.error && !unknown && prof.error && (
+            <PanelNote kind="error" plain={plainLine("error", `${quote.error} ${prof.error}`)} onRetry={() => setReload((n) => n + 1)}>
+              Could not load this stock.
+            </PanelNote>
+          )}
+          {!q && !quote.error && <div className="dim">LOADING QUOTE…</div>}
+          {p?.delay_min ? (
+            gui ? <div className="des-delay dim">Prices from the exchange are delayed {p.delay_min} min (per source).</div> : <div className="warn">EXCHANGE DATA DELAYED {p.delay_min} MIN (PER SOURCE)</div>
+          ) : null}
+          {p && (
+            <div style={{ margin: "4px 0" }}>
+              <span className="dim" {...termProps("52-WEEK RANGE", gui)}>{gui ? "52-week range " : "52W RANGE "}</span>
+              <Range52 lo={p.low_52w ?? q?.low_52w ?? null} hi={p.high_52w ?? q?.high_52w ?? null} px={q?.price ?? null} />
+            </div>
+          )}
+          {!unknown && <YearChart symbol={symbol} gui={gui} reload={reload} />}
+        </Tile>
 
-      {p && (
-        <>
+        {p && (
           <Tile title={gui ? "Key figures" : "KEY FIGURES"} code="EE" security={symbol} panelId={panelId} testId="des-tile-figures">
             <div className="kv">
               {kv.map(([k, v]) => (
@@ -246,6 +296,11 @@ export default function DES({ panelId, security, source }: FunctionProps) {
               ))}
             </div>
           </Tile>
+        )}
+        {isCompany && <AccountsTile {...tile} />}
+        {!unknown && <NewsTile {...tile} cursor={cursor} onItems={setNews} onPick={setCursor} />}
+        {isCompany && <HoldersTile {...tile} />}
+        {p && (
           <Tile title={gui ? "Company" : "COMPANY"} panelId={panelId} testId="des-tile-company">
             <div>
               {[p.sector, p.industry, p.country].filter(Boolean).join(" · ")}
@@ -253,8 +308,8 @@ export default function DES({ panelId, security, source }: FunctionProps) {
             </div>
             {p.description && <Description text={p.description} gui={gui} />}
           </Tile>
-        </>
-      )}
+        )}
+      </div>
       {prof.keyError && !quote.keyError && <KeyRequiredLine error={prof.keyError} />}
       {prof.error && !prof.keyError && <div className="err">PROFILE: {prof.error}</div>}
       {unknown && (
@@ -266,7 +321,7 @@ export default function DES({ panelId, security, source }: FunctionProps) {
       <div className="dim" style={{ marginTop: 6 }}>
         {prof.env && `PROFILE: ${prof.env.source?.toUpperCase()} · ${fmtAge(prof.env.age_s)} OLD${prof.env.stale ? " (STALE)" : ""}`}
         {prof.env?.fallback_from.length ? ` · ${fallbackText(prof.env.fallback_from, prof.env.fallback_notes)}` : ""}
-        {!gui && " · F5 REFRESH"}
+        {!gui && " · J/K HEADLINES · ENTER OPEN · F5 REFRESH"}
       </div>
     </div>
   );

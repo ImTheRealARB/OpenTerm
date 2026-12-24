@@ -41,7 +41,7 @@ const run = async (page: Page, t: string) => {
   await page.keyboard.press("Escape"); // the command line keeps focus after a run: hand the keys back to the panel
 };
 
-test("DES is three tiles; the Price tile's GP > link opens the chart from the keyboard", async ({ page }) => {
+test("DES tiles: the Price tile's GP > link opens the chart from the keyboard", async ({ page }) => {
   await setup(page);
   await run(page, "AAPL DES");
   const p = page.locator('[data-panel="1"]');

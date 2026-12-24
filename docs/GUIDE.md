@@ -77,7 +77,7 @@ OpenTerm has two modes. Both show the same data. Press `Alt+G` to switch between
 Most commands are a ticker followed by a function code:
 
 ```text
-AAPL DES        Apple's company profile
+AAPL DES        Apple's company page
 AAPL GP         Apple's price chart
 MSFT FA         Microsoft's financial statements
 ```
@@ -222,14 +222,17 @@ In a chart, `1` to `8` change the date range. Each panel lists its own keys in i
 
 ### Research a company
 
-1. Type `AAPL DES` to read the company profile, valuation and 52-week range.
+1. Type `AAPL` to open the company page (`DES`). It shows the price, a one-year chart, key figures, four years of accounts,
+   the newest headlines, the main holders and a description. It works the same way for an Indian company: `RELIANCE.NS`.
+   Press `J` and `K` to move through the headlines and `Enter` to open one. The link at the top right of each part, such as
+   `FA >`, opens the full screen.
 2. Type `FA` to see the income statement. Add `BS` for the balance sheet or `CF` for the cash flow. Add `Q` for
    quarterly numbers.
 3. Type `FIL` to list the company's SEC filings. Press `Enter` on a filing to read it.
 4. Type `HDS` to see the largest holders, or `OWN` to see insider trades.
 5. Type `ANR` for analyst ratings and price targets, or `COMP` to compare the company with its peers.
 
-![DES: a company profile](screenshots/guide/des.png)
+![DES: the company page](screenshots/guide/des.png)
 
 ![FA: financial statements from SEC filings](screenshots/guide/fa.png)
 
@@ -638,7 +641,7 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 
 | Code | What it does | Try |
 |---|---|---|
-| `DES` | Shows a description and key facts for one ticker. | `AAPL DES` |
+| `DES` | Shows one company on one page: price, chart, key figures, accounts, news, holders and a description. | `AAPL DES` |
 | `FA` | Shows a company's income statement, balance sheet and cash flow, yearly or quarterly. Covers US companies, and Indian companies on the NSE and BSE. | `AAPL FA Q IS` |
 | `COMP` | Compares a company with its peers on key numbers. | `AAPL COMP` |
 | `MGMT` | Lists a company's officers, governance scores and proxy statements (documents for shareholder votes). | `AAPL MGMT` |

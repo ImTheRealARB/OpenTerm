@@ -26,7 +26,7 @@ from .providers import macro as _macro
 from .providers import yahoo_statements
 from .providers.base import ProviderError
 from .providers.crypto import VS
-from .providers.news import merge
+from .providers.news import merge, name_query
 from .providers.sec import US_ONLY, sec_ticker, store_from  # Phase 6
 from .ranges import normalize
 from .resample import RESAMPLED, ResampleError, resample
@@ -343,14 +343,24 @@ class DataService:
         async def fetch() -> dict:
             # Phase 13: a keyed source (Finnhub, Alpaca) adds its headlines to the first keyless answer instead of
             # waiting to be a fallback. Without a key it does not support the capability and nothing changes.
-            extras = [p for p in self.router.candidates(cap, arg) if getattr(p, "has_key", False)] if kind != "keyword" and not PIN.get() else []
-            extra_results = await asyncio.gather(*(self._extra_news(p, call) for p in extras)) if extras else []
-            try:
-                out, failed = await self.router.call(cap, call, arg)
-            except AllFailed:
-                if not any(items for items, _ in extra_results):
-                    raise
+            # An NSE/BSE company is also searched by NAME (see `_name_news`). Then every quick source is asked at once, and the
+            # one-at-a-time chain below (it ends in GDELT, 5-15 s) runs only when none of them had a headline.
+            by_name = kind == "symbol" and arg.endswith((".NS", ".BO")) and not PIN.get()
+            extras = [
+                p for p in self.router.candidates(cap, arg) if getattr(p, "has_key", False) or (by_name and p.name != "gdelt")
+            ] if kind != "keyword" and not PIN.get() else []
+            asked = [self._extra_news(p, call) for p in extras] + ([self._name_news(arg)] if by_name else [])
+            extra_results = await asyncio.gather(*asked) if asked else []
+            found_any = any(items for items, _ in extra_results)
+            if by_name and found_any:
                 out, failed = {"items": [], "failed": []}, []
+            else:
+                try:
+                    out, failed = await self.router.call(cap, call, arg)
+                except AllFailed:
+                    if not found_any:
+                        raise
+                    out, failed = {"items": [], "failed": []}, []
             items = [*out["items"], *(i for found, _ in extra_results for i in found)]
             feeds = [*out["failed"], *(n.upper() for _, n in extra_results if n)]
             if extra_results:
@@ -369,11 +379,27 @@ class DataService:
             raise DataError("not_found", "NO HEADLINES FOUND", e.detail) from e
 
     async def _extra_news(self, provider, call) -> tuple[list, str | None]:
-        """One keyed news source: (its items, None) or ([], its name when it failed)."""
+        """One more news source: (its items, None) or ([], its name when it failed). "No headlines" is an answer, not a failure."""
         try:
             return (await self.router.attempt(provider, call))["items"], None
-        except ProviderError:
-            return [], provider.name
+        except ProviderError as e:
+            return [], None if e.kind == "not_found" else provider.name
+
+    async def _name_news(self, symbol: str) -> tuple[list, str | None]:
+        """Headlines found by the company's NAME. Ticker feeds hardly cover Indian listings (RELIANCE.NS: none), while a search for
+        "Reliance Industries" finds about 20 a day old or less. Same answer shape as `_extra_news`."""
+        search = next((p for p in self.router.candidates("news_keyword") if p.name != "gdelt"), None)  # GDELT is too slow to wait for
+        if search is None:
+            return [], None
+        try:
+            # Its own `collect` scope: the headlines are not older because the profile that gave the name was cached yesterday.
+            with freshness.collect():
+                name = (await self.profile(symbol))["data"]["name"]
+        except DataError:
+            return [], None  # no name, so nothing to search for; the ticker feeds still answer
+        if not name:
+            return [], None
+        return await self._extra_news(search, lambda p: p.news_keyword(name_query(name)))
 
     async def movers(self) -> dict:
         async def fetch() -> dict:

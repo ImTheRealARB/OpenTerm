@@ -251,6 +251,16 @@ def bing_time(ts: float | None) -> float | None:
     return fixed if fixed <= time.time() else ts  # a story from the future means the label was right after all
 
 
+_LEGAL_FORM = re.compile(r"[\s,]+(?:limited|ltd)\.?$", re.IGNORECASE)
+
+
+def name_query(name: str) -> str:
+    """The search words for a company's headlines: its name as one phrase, without "Limited" (news writes "Tata Steel").
+    A one-word name can be an ordinary word (Trent, Eternal), so "shares" is added to keep the search on the stock market."""
+    short = _LEGAL_FORM.sub("", name.strip()).replace('"', "")
+    return f'"{short}"' if " " in short else f'"{short}" shares'
+
+
 class BingNewsProvider(Provider):
     """Keyword search, asked before GDELT because it usually answers in about half a second (GDELT: 5-15 s, often 429)."""
 

@@ -216,7 +216,7 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 
 | Code | What it does | Security | Arguments | Example |
 |---|---|---|---|---|
-| `DES` | Security description | yes |  | `AAPL DES` |
+| `DES` | Company overview: price, chart, figures, accounts, news, holders | yes |  | `AAPL DES` |
 | `FA` | Financial analysis | yes | `[A\|Q] [IS\|BS\|CF]` | `AAPL FA` |
 | `COMP` | Peer comparison | yes |  | `AAPL COMP` |
 | `MGMT` | Officers, governance scores and proxy statements | yes |  | `AAPL MGMT` |

@@ -1,0 +1,35 @@
+/* The company page (DES): tiles in pairs when the panel is wide enough, one under the other when it is not. The panel's own width decides
+   (a container query), because four tiled panels on a big screen are each as narrow as a small window. */
+.des { container-type: inline-size; }
+.des-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.des-grid .tile { margin: 0; }
+.des-grid .tile:only-child { grid-column: 1 / -1; }  /* a wrong ticker shows the price tile alone */
+@container (min-width: 820px) {
+  .des-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+:root[data-mode="gui"] .des-grid { gap: 6px; }
+
+/* Headline rows bring their own side padding, so the row under the cursor is full width (as on HOME). */
+:root[data-mode="gui"] .des-rows .tile-b { padding: 2px 0; }
+.des-rows .des-note { padding: 0 6px; }
+:root[data-mode="gui"] .des-rows .des-note { padding: 0 8px; }
+
+/* One year of closes. The box is stretched to the tile's width, so strokes must not be scaled with it. */
+.des-chart { display: flex; gap: 6px; margin: 4px 0 2px; }
+.des-plot { position: relative; flex: 1 1 auto; min-width: 0; padding-bottom: var(--row); }
+.des-plot svg { display: block; width: 100%; height: 96px; }
+.des-plot polyline { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.des-tick { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.des-month { position: absolute; bottom: 0; transform: translateX(-50%); }
+.des-range { flex: none; display: flex; flex-direction: column; justify-content: space-between; height: 96px; text-align: right; }
+
+/* Accounts and holders: label left, numbers right aligned so the digits line up. */
+.des-table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.des-table th { font-weight: normal; text-align: left; color: var(--fg-dim); padding: 0; }
+.des-table tbody th { max-width: 0; width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.des-names tbody th { width: 60%; }  /* company names need the room more than two short columns do */
+.des-table thead th { text-align: right; }
+.des-table td { text-align: right; color: var(--val); padding: 0 0 0 10px; }
+.des-table td.down { color: var(--down); }
+.des-table td.dim { color: var(--fg-dim); }
+.des-table .des-sub { padding-left: 2ch; }
