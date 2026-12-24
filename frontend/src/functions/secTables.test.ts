@@ -116,3 +116,12 @@ describe("insiderTotals", () => {
     expect(insiderTotals([t("S", 100), t("S", 50), t("P", 20), t("M", 999), t("A", 5), t("S", null)])).toEqual({ bought: 20, sold: 150 });
   });
 });
+
+describe("FA in rupees", () => {
+  it("shows money in crore, per-share values as they are, and names the unit", () => {
+    expect(fmtStatement(10_572_190_000_000, "INR")).toBe("1,057,219");
+    expect(fmtStatement(59.7, "INR/shares")).toBe("59.70");
+    expect([unitNote("INR"), unitNote("INR/shares"), unitNote("USD"), unitNote("USD/shares"), unitNote("shares")]).toEqual(
+      ["INR CRORE", "INR PER SHARE", "USD MILLIONS", "USD PER SHARE", "MILLIONS OF SHARES"]);
+  });
+});

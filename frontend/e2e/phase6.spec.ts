@@ -260,3 +260,16 @@ test("FA: E and Alt+X export the statement shown (CSV hook)", async ({ page }) =
     expect(text).toContain("Revenue");
   }
 });
+
+test("FA in rupees: crore, the real source and the note about left-out years", async ({ page }) => {
+  await setup(page);
+  const d = { ...FA("A"), symbol: "TEST.NS", cik: null, name: null, currency: "INR", source: "yahoo_fa", notes: ["PERIODS NOT SHOWN BECAUSE THEY ARE NOT IN INR: 2022-03-31 (USD)"] };
+  for (const rows of Object.values(d.statements)) for (const r of rows) r.unit = r.unit.replace("USD", "INR");
+  await page.route("**/api/fa?**", (r) => r.fulfill({ json: env(d, { source: "yahoo_fa" }) }));
+  await run(page, "TEST.NS FA");
+  const p = panel(page);
+  await expect(p).toContainText("INR CRORE");
+  await expect(p.getByTestId("fa-note")).toContainText("2022-03-31 (USD)");
+  await expect(p).toContainText("YAHOO_FA");
+  await expect(p).not.toContainText("SEC EDGAR");
+});

@@ -981,3 +981,8 @@ A first fetch of something nobody preloaded still costs one round trip to the so
 ## Interface polish (2026-12-22)
 `node scripts/bench.mjs`: **41 pass, 0 fail**. Startup bundle 135.2 KB gz (budget 400). 10k-row grid scroll 16.7 ms (budget 20) with sideways scrolling in `Grid.tsx`.
 Cold start 156.1 ms, layout load 73.8 ms. A stale quote board (WEI, 31 symbols) now shows fresh prices about 2 s after opening; before, STALE stayed for at least 9 s.
+
+## India (2026-12-25)
+Bench 39/41, one run. Missed: 50k-bar pan 33.4 ms (20; the same miss as in earlier runs) and Script 40 lines over 10,000 bars 30.2 ms (30). This change
+touches neither path. Live, one call each: `EQS MARKET=IN` first load 1,083 ms, 640 KB, cached 9 ms (US list first load 1,539 ms). `FA` for an NSE company
+200 to 1,500 ms first, 1 to 6 ms cached.

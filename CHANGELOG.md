@@ -2,6 +2,12 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## India (2026-12-25)
+- `FA` works for companies on the NSE and BSE: income statement, balance sheet and cash flow from Yahoo, about 4 years and 5 quarters, in crore. The panel names the currency, because some companies (Infosys) report in US dollars.
+- `EQS MARKET=IN` screens about 3,250 NSE stocks, with P/E, P/B, dividend yield, ROE, margins, growth and debt to equity. `indian stocks with pe below 15 and roe above 20` works as plain English. `RANK<=100` keeps the 100 largest companies.
+- Daily charts of Indian and Japanese stocks no longer end one day early after the close.
+- "Indian stocks" in plain English now means the NSE. Before, it meant Indian companies listed in the US.
+
 ## Interface polish (2026-12-22)
 - Views inside a panel (`1 CALLS  2 PUTS`) are buttons now. Before, only the number keys worked.
 - Tables wider than their panel scroll sideways with Shift + Left/Right, Shift + wheel or a trackpad swipe. Before, the last columns of `OMON`, `EQS` and others could not be reached.

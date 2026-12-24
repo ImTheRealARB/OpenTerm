@@ -131,3 +131,52 @@ describe("EQS SEC formula fields", () => {
     expect(parseFilter(["NETMARGIN>5"]).clauses[0]).toMatchObject({ kind: "fund", field: "MARGIN" });
   });
 });
+
+describe("MARKET=IN", () => {
+  // fields: MARGIN OPMARGIN ROE GROWTH DE PE PB YIELD
+  const IN: Universe = {
+    market: "IN", sectors: ["", "Finance"], industries: [""], countries: ["", "India"],
+    rows: [
+      ["BIG.NS", "Big Bank", 100, 1, 1, 10, 3e12, 1, null, 1, 0],
+      ["MID.NS", "Mid Bank", 100, 1, 1, 10, 2e12, 1, null, 1, 0],
+      ["SMALL.NS", "Small Bank", 100, 1, 1, 10, 1e12, 1, null, 1, 0],
+      ["NOCAP.NS", "No Cap", 100, 1, 1, 10, null, 1, null, 1, 0],
+    ] as UniverseRow[],
+  };
+  const F: FundMap = {
+    "BIG.NS": [10, 12, 25, 5, 0.1, 12, 2, 3], "MID.NS": [10, 12, 25, 5, 0.1, 30, 4, 1], "SMALL.NS": [10, 12, 5, 5, 0.1, null, 1, 0],
+  };
+  const run = (a: string) => screen(IN, parseFilter(a.split(" ")), F).rows.map((r) => r[0]);
+
+  it("reads the market in every spelling and refuses others", () => {
+    for (const t of ["MARKET=IN", "market=india", "MARKET=NSE", "INDIA", "nse"]) expect(parseFilter([t])).toMatchObject({ market: "IN", errors: [], clauses: [] });
+    expect(parseFilter(["PRICE<5"]).market).toBe("US");
+    expect(parseFilter(["MARKET=JP"]).errors).toEqual(["MARKET TAKES =US OR =IN"]);
+  });
+
+  it("filters on ratios; a company without the figure never matches", () => {
+    expect(run("MARKET=IN PE<15 ROE>20")).toEqual(["BIG.NS"]);
+    expect(run("MARKET=IN P/E<100")).toEqual(["BIG.NS", "MID.NS"]);
+    expect(run("MARKET=IN PE>0 SORT=+PB")).toEqual(["BIG.NS", "MID.NS"]);
+  });
+
+  it("RANK counts in the whole list, not among the matches", () => {
+    expect(run("MARKET=IN RANK<=2")).toEqual(["BIG.NS", "MID.NS"]);
+    expect(run("MARKET=IN ROE<20 RANK=3")).toEqual(["SMALL.NS"]);
+    expect(run("MARKET=IN RANK>0")).not.toContain("NOCAP.NS");
+  });
+
+  it("the US list says it has no P/E instead of answering no matches", () => {
+    for (const a of [["PE<15"], ["SORT=PE"]]) expect(compileFilter(parseFilter(a), U, {}).errors).toEqual(["PE IS ONLY IN THE INDIA LIST (ADD MARKET=IN)"]);
+  });
+
+  it("a screen that only has the US list (IMAP) refuses MARKET=IN", () => {
+    const r = screen(U, parseFilter(["MARKET=IN", "MCAP>1B"]));
+    expect(r.rows).toEqual([]);
+    expect(r.compiled.errors[0]).toContain("THIS SCREEN HAS THE US LIST");
+  });
+
+  it("understands crore", () => {
+    expect(parseNumber("500CR")).toBe(5e9);
+  });
+});

@@ -6,8 +6,13 @@
  * Text fields (SECTOR, INDUSTRY, COUNTRY) take = or != with comma-separated values; each value is a
  * case-insensitive prefix of the name or of one of its words ("TECH" = Technology, "STAPLES" = Consumer Staples;
  * use _ for spaces: CONSUMER_D). NAME= is a substring match. A bare word is tried as a sector, then an industry.
+ * MARKET=IN (or the bare word INDIA) screens the NSE list instead of the US one. RANK<=100 = the 100 largest companies of the list.
  * SORT=KEY sorts descending for numbers and ascending for text; SORT=+KEY / SORT=-KEY forces the direction.
  */
+
+/** The list a screen runs on: US (the default) or IN, the NSE list. Typed as MARKET=IN, or as the bare word INDIA or NSE. */
+export type Market = "US" | "IN";
+const MARKET_WORDS: Record<string, Market> = { US: "US", USA: "US", IN: "IN", INDIA: "IN", NSE: "IN" };
 
 /** One screener row, as served by /api/screener (columnar, with lookup-table indexes). */
 export type UniverseRow = [
@@ -29,6 +34,8 @@ export interface Universe {
   sectors: string[];
   industries: string[];
   countries: string[];
+  /** "US" or "IN"; missing means US. */
+  market?: string;
 }
 
 const NUMERIC = { PRICE: 2, CHG: 3, PCT: 4, VOL: 5, MCAP: 6, IPO: 8 } as const;
@@ -38,17 +45,22 @@ type TextField = keyof typeof TEXT;
 /**
  * Formula fields from SEC filings (Phase 29 finish): not in the Nasdaq screener rows, so they come from `/api/fund/eqsfund` as
  * `{SYMBOL: [margin, opmargin, roe, growth, de]}` and are joined by symbol. MARGIN OPMARGIN ROE GROWTH are percent, DE is a ratio.
+ * The NSE list brings the same fields with it (TradingView's figures), plus PE, PB and YIELD, which the US list does not have.
  * A name without SEC numbers (a foreign or non-filer) has no value, and an unknown value never passes a numeric filter.
  */
-export const FUND_FIELDS = ["MARGIN", "OPMARGIN", "ROE", "GROWTH", "DE"] as const;
+export const FUND_FIELDS = ["MARGIN", "OPMARGIN", "ROE", "GROWTH", "DE", "PE", "PB", "YIELD"] as const;
 export type FundField = (typeof FUND_FIELDS)[number];
+/** Fields only the NSE list has. */
+const INDIA_ONLY: readonly string[] = ["PE", "PB", "YIELD"];
+/** Fields shown as a plain ratio; the others are percentages. */
+export const RATIO_FIELDS: readonly string[] = ["DE", "PE", "PB"];
 export type FundMap = Record<string, (number | null)[]>;
 const isFund = (f: string): f is FundField => (FUND_FIELDS as readonly string[]).includes(f);
 export type SortKey = NumField | FundField | "SYMBOL" | "NAME";
 
 const ALIASES: Record<string, string> = {
   LAST: "PRICE", PX: "PRICE", "%CHG": "PCT", "CHG%": "PCT", PCTCHG: "PCT", VOLUME: "VOL", CAP: "MCAP",
-  MKTCAP: "MCAP", MARKETCAP: "MCAP", NETMARGIN: "MARGIN", OPM: "OPMARGIN", REVGROWTH: "GROWTH", LEVERAGE: "DE", IND: "INDUSTRY", SEC: "SECTOR", CTRY: "COUNTRY", SYM: "SYMBOL", TICKER: "SYMBOL",
+  MKTCAP: "MCAP", MARKETCAP: "MCAP", NETMARGIN: "MARGIN", OPM: "OPMARGIN", REVGROWTH: "GROWTH", LEVERAGE: "DE", "P/E": "PE", "P/B": "PB", DIVYIELD: "YIELD", IND: "INDUSTRY", SEC: "SECTOR", CTRY: "COUNTRY", SYM: "SYMBOL", TICKER: "SYMBOL",
 };
 
 const COUNTRY_CODES: Record<string, string> = {
@@ -58,12 +70,13 @@ const COUNTRY_CODES: Record<string, string> = {
   TW: "Taiwan", AR: "Argentina", BM: "Bermuda", KY: "Cayman Islands", LU: "Luxembourg", GR: "Greece", SE: "Sweden",
 };
 
-const SUFFIX: Record<string, number> = { K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
+const SUFFIX: Record<string, number> = { K: 1e3, M: 1e6, B: 1e9, T: 1e12, CR: 1e7 };
 
 export type Op = ">" | ">=" | "<" | "<=" | "=" | "!=";
 
 export type Clause =
   | { kind: "num"; field: NumField; op: Op; value: number; text: string }
+  | { kind: "rank"; op: Op; value: number; text: string }
   | { kind: "fund"; field: FundField; op: Op; value: number; text: string }
   | { kind: "text"; field: TextField; neg: boolean; values: string[]; text: string }
   | { kind: "name"; neg: boolean; value: string; text: string }
@@ -73,25 +86,31 @@ export interface ParsedFilter {
   clauses: Clause[];
   sort: { key: SortKey; dir: 1 | -1 } | null;
   errors: string[];
+  market: Market;
 }
 
-/** "10B" -> 1e10, "1.5M" -> 1.5e6, "2%" -> 2, "$50" -> 50, "-3" -> -3. Null if not a number. */
+/** "10B" -> 1e10, "1.5M" -> 1.5e6, "2%" -> 2, "$50" -> 50, "500CR" -> 5e9 (crore), "-3" -> -3. Null if not a number. */
 export function parseNumber(s: string): number | null {
-  const m = /^\$?(-?\d+(?:\.\d+)?|-?\.\d+)([KMBT])?%?$/i.exec(s.trim());
+  const m = /^\$?(-?\d+(?:\.\d+)?|-?\.\d+)(CR|[KMBT])?%?$/i.exec(s.trim());
   if (!m) return null;
   return Number(m[1]) * (m[2] ? SUFFIX[m[2].toUpperCase()] : 1);
 }
 
-const TERM = /^([A-Z%][A-Z%_]*)(>=|<=|!=|=|>|<)(.+)$/i;
+const TERM = /^([A-Z%][A-Z%_/]*)(>=|<=|!=|=|>|<)(.+)$/i;
 
 export function parseFilter(args: string[]): ParsedFilter {
   // Allow spaces around operators: "MCAP > 10B" -> "MCAP>10B".
   const joined = args.join(" ").replace(/\s*(>=|<=|!=|=|>|<)\s*/g, "$1").trim();
   const tokens = joined ? joined.split(/\s+/) : [];
-  const out: ParsedFilter = { clauses: [], sort: null, errors: [] };
+  const out: ParsedFilter = { clauses: [], sort: null, errors: [], market: "US" };
   for (const tok of tokens) {
     const m = TERM.exec(tok);
     if (!m) {
+      const bare = tok.toUpperCase();
+      if (bare === "INDIA" || bare === "NSE") {
+        out.market = "IN";
+        continue;
+      }
       if (/^[A-Z][A-Z_&-]*$/i.test(tok)) out.clauses.push({ kind: "bare", value: norm(tok), text: tok.toUpperCase() });
       else out.errors.push(`CANNOT READ ${tok.toUpperCase()}`);
       continue;
@@ -101,6 +120,18 @@ export function parseFilter(args: string[]): ParsedFilter {
     const op = m[2] as Op;
     const val = m[3];
     const text = `${field}${op}${val.toUpperCase()}`;
+    if (field === "MARKET") {
+      const market = MARKET_WORDS[val.toUpperCase()];
+      if (op !== "=" || !market) out.errors.push("MARKET TAKES =US OR =IN");
+      else out.market = market;
+      continue;
+    }
+    if (field === "RANK") {
+      const n = parseNumber(val);
+      if (n === null) out.errors.push(`RANK: ${val.toUpperCase()} IS NOT A NUMBER`);
+      else out.clauses.push({ kind: "rank", op, value: n, text });
+      continue;
+    }
     if (field === "SORT") {
       if (op !== "=") {
         out.errors.push("SORT TAKES =");
@@ -169,6 +200,12 @@ export function matchTable(table: string[], values: string[], countryCodes = fal
   return hit;
 }
 
+/** Symbol -> its place by market cap in the whole list (1 = largest). Companies without a market cap have no rank. */
+function capRanks(u: Universe): Map<string, number> {
+  const byCap = u.rows.filter((r) => r[6] !== null).sort((a, b) => (b[6] as number) - (a[6] as number));
+  return new Map(byCap.map((r, i) => [r[0], i + 1]));
+}
+
 /** True when the filter or its sort needs the SEC formula fields (the panel then fetches them). */
 export function usesFund(f: ParsedFilter): boolean {
   return f.clauses.some((c) => c.kind === "fund") || (f.sort !== null && isFund(f.sort.key));
@@ -202,10 +239,22 @@ export function compileFilter(f: ParsedFilter, u: Universe, fund?: FundMap | nul
     const names = [...hit].map((i) => table[i].toUpperCase());
     return names.length > 3 ? `${names.slice(0, 3).join(",")} +${names.length - 3}` : names.join(",");
   };
+  // IMAP shares this filter but only has the US list: showing US stocks for MARKET=IN would be a wrong answer.
+  if (f.market === "IN" && u.market !== "IN") {
+    errors.push("MARKET=IN WORKS IN EQS ONLY: THIS SCREEN HAS THE US LIST");
+    tests.push(() => false);
+  }
+  if (u.market !== "IN" && f.sort && INDIA_ONLY.includes(f.sort.key)) errors.push(`${f.sort.key} IS ONLY IN THE INDIA LIST (ADD MARKET=IN)`);
   for (const c of f.clauses) {
-    if (c.kind === "fund") {
+    if (c.kind === "rank") {
+      const ranks = capRanks(u);
+      tests.push((r) => cmp(ranks.get(r[0]) ?? null, c.op, c.value));
+      terms.push(c.text);
+    } else if (c.kind === "fund") {
       const idx = FUND_FIELDS.indexOf(c.field);
-      if (!fund) errors.push(`${c.field}: SEC FIGURES NOT LOADED`);
+      // Without this the US list would just answer "0 match", as if no company qualified.
+      if (u.market !== "IN" && INDIA_ONLY.includes(c.field)) errors.push(`${c.field} IS ONLY IN THE INDIA LIST (ADD MARKET=IN)`);
+      else if (!fund) errors.push(`${c.field}: SEC FIGURES NOT LOADED`);
       tests.push((r) => cmp(fund?.[r[0]]?.[idx] ?? null, c.op, c.value));
       terms.push(c.text);
     } else if (c.kind === "num") {

@@ -322,6 +322,15 @@ EQS PRICE<50 VOL>1M COUNTRY=US
 `MCAP` is market value, `PCT` is the day's percent change and `VOL` is volume. Press `Enter` on a row to open that
 stock.
 
+Add `MARKET=IN` to screen the stocks of the National Stock Exchange of India (NSE). This list also has `PE`, `PB`, `YIELD`,
+`ROE`, `MARGIN`, `GROWTH` and `DE` (debt to equity). `RANK<=100` keeps the 100 largest companies. `CR` means crore.
+
+```text
+EQS MARKET=IN PE<15 ROE>20
+EQS MARKET=IN RANK<=100 YIELD>3 SORT=YIELD
+indian stocks with pe below 15 and roe above 20
+```
+
 ![EQS: a stock screen](screenshots/guide/eqs.png)
 
 `IMAP` shows the same universe as a heat map. `SECF` finds a ticker from a company name or an ISIN code.
@@ -501,7 +510,7 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | `WL` | Shows your watchlists (saved lists of tickers) with live prices. Adds or removes tickers. | `WL TECH ADD AAPL MSFT` |
 | `WEI` | Shows live levels of the main stock indices (baskets of stocks that track a market) around the world. | `WEI` |
 | `MOV` | Lists the biggest gainers, biggest losers or most active stocks today. | `MOV GAINERS` |
-| `EQS` | Filters US stocks by sector, market cap (company value), price, volume and ratios such as return on equity. | `EQS SECTOR=TECH MCAP>10B PCT>2` |
+| `EQS` | Filters US stocks, or NSE stocks with `MARKET=IN`, by sector, market cap (company value), price, volume and ratios such as return on equity. | `EQS SECTOR=TECH MCAP>10B PCT>2` |
 | `FSRC` | Filters US ETFs (funds that trade like stocks) by fee, size and category. Results show PARTIAL until loading ends. | `FSRC FEE<0.2 AUM>1B` |
 | `SCAN` | Tests a list of tickers against a rule, such as RSI (a momentum measure) or moving averages. Saves scans to run daily. | `SCAN SPX RSI14<30 AND CLOSE>SMA200` |
 | `MRR` | Ranks the members of an index by return and by how much each one moved the index. | `MRR SPX 1M` |
@@ -630,7 +639,7 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | Code | What it does | Try |
 |---|---|---|
 | `DES` | Shows a description and key facts for one ticker. | `AAPL DES` |
-| `FA` | Shows a company's income statement, balance sheet and cash flow, yearly or quarterly. | `AAPL FA Q IS` |
+| `FA` | Shows a company's income statement, balance sheet and cash flow, yearly or quarterly. Covers US companies, and Indian companies on the NSE and BSE. | `AAPL FA Q IS` |
 | `COMP` | Compares a company with its peers on key numbers. | `AAPL COMP` |
 | `MGMT` | Lists a company's officers, governance scores and proxy statements (documents for shareholder votes). | `AAPL MGMT` |
 | `DVD` | Shows a company's dividend history with declaration, record and pay dates. | `AAPL DVD` |

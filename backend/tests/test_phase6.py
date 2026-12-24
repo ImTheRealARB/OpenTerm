@@ -302,7 +302,7 @@ def test_api_fa_envelope(client):
 
 
 def test_api_non_us_and_unknown(client):
-    for sym in ("RELIANCE.NS", "ZZZZ"):
+    for sym in ("VOD.L", "ZZZZ"):  # Indian listings have accounts since 2026-12-25 (test_india.py)
         r = client.get("/api/fa", params={"symbol": sym})
         assert r.status_code == 404 and r.json()["error"] == US_ONLY
     r = client.get("/api/filings", params={"symbol": "^GSPC"})

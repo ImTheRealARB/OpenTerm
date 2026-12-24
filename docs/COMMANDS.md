@@ -96,6 +96,7 @@ N COMMODITY GOLD      feeds by commodity (oil gold silver copper gas wheat corn 
 N SEARCH rate cut     quick search over every feed (all words must appear); filters combine: N TECH COUNTRY IN SEARCH chip
 MOV GAINERS           LOSERS ACTIVE DOLLAR NDX100
 EQS SECTOR=TECH MCAP>100B SORT=PCT     screener (PRICE<50 VOL>1M PCT>2 COUNTRY=US ...)
+EQS MARKET=IN PE<15 ROE>20             NSE stocks; also PB YIELD MARGIN OPMARGIN GROWTH DE RANK<=100 MCAP>500CR
 ```
 
 ## Your own data

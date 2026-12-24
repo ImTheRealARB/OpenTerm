@@ -1,0 +1,3094 @@
+{
+ "status": 200,
+ "body": {
+  "timeseries": {
+   "result": [
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyTaxProvision"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyTaxProvision": [
+      {
+       "dataId": 20145,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 64650000000.0,
+        "fmt": "64.65B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 75300000000.0,
+        "fmt": "75.30B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 65790000000.0,
+        "fmt": "65.79B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 76290000000.0,
+        "fmt": "76.29B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 93630000000.0,
+        "fmt": "93.63B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualTaxProvision"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualTaxProvision": [
+      {
+       "dataId": 20145,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 203760000000.0,
+        "fmt": "203.76B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 257070000000.0,
+        "fmt": "257.07B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 252300000000.0,
+        "fmt": "252.30B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 275520000000.0,
+        "fmt": "275.52B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualNetIncome"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualNetIncome": [
+      {
+       "dataId": 20091,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 667020000000.0,
+        "fmt": "667.02B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 696210000000.0,
+        "fmt": "696.21B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 696480000000.0,
+        "fmt": "696.48B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 807750000000.0,
+        "fmt": "807.75B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualTotalAssets"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualTotalAssets": [
+      {
+       "dataId": 23220,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 16074310000000.0,
+        "fmt": "16.07T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 5062380000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 0.0,
+         "segmentType": "Business",
+         "segmentName": "Financial Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 378120000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 3855040000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 2171330000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1683140000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2924300000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 17559860000000.0,
+        "fmt": "17.56T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 5552690000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 366250000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 4163220000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 2524350000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1987650000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2965700000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 19501210000000.0,
+        "fmt": "19.50T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 5980150000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 358630000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 4408590000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 3448530000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2182190000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 3123120000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 21781400000000.0,
+        "fmt": "21.78T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 6337000000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 308330000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 5184320000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 3918690000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2498620000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 3534440000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocated",
+         "isPrimarySegment": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualInterestExpense"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualInterestExpense": [
+      {
+       "dataId": 20057,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 189580000000.0,
+        "fmt": "189.58B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 217720000000.0,
+        "fmt": "217.72B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 221210000000.0,
+        "fmt": "221.21B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 240560000000.0,
+        "fmt": "240.56B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualCashDividendsPaid"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCashDividendsPaid": [
+      {
+       "dataId": 26007,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -50830000000.0,
+        "fmt": "-50.83B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -60890000000.0,
+        "fmt": "-60.89B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -67660000000.0,
+        "fmt": "-67.66B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -74430000000.0,
+        "fmt": "-74.43B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualPretaxIncome"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualPretaxIncome": [
+      {
+       "dataId": 20136,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 940460000000.0,
+        "fmt": "940.46B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1043400000000.0,
+        "fmt": "1.04T"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1060170000000.0,
+        "fmt": "1.06T"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1231620000000.0,
+        "fmt": "1.23T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualLongTermDebt"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualLongTermDebt": [
+      {
+       "dataId": 23123,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1831760000000.0,
+        "fmt": "1.83T"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2227120000000.0,
+        "fmt": "2.23T"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2368990000000.0,
+        "fmt": "2.37T"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2707510000000.0,
+        "fmt": "2.71T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyCostOfRevenue"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyCostOfRevenue": [
+      {
+       "dataId": 20013,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1664920000000.0,
+        "fmt": "1.66T"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1862500000000.0,
+        "fmt": "1.86T"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2158500000000.0,
+        "fmt": "2.16T"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2264640000000.0,
+        "fmt": "2.26T"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2409980000000.0,
+        "fmt": "2.41T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualCurrentDebt"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCurrentDebt": [
+      {
+       "dataId": 23045,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1307900000000.0,
+        "fmt": "1.31T"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1019100000000.0,
+        "fmt": "1.02T"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1106310000000.0,
+        "fmt": "1.11T"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1036700000000.0,
+        "fmt": "1.04T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyTotalAssets"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyTotalAssets": [
+      {
+       "dataId": 23220,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 19501210000000.0,
+        "fmt": "19.50T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 5980150000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 358630000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 4408590000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 3448530000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2182190000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 3123120000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 21781400000000.0,
+        "fmt": "21.78T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 6337000000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 308330000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 5184320000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 3918690000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2498620000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 3534440000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocated",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 22750330000000.0,
+        "fmt": "22.75T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyCurrentDebt"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyCurrentDebt": [
+      {
+       "dataId": 23045,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1106310000000.0,
+        "fmt": "1.11T"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1036700000000.0,
+        "fmt": "1.04T"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 952080000000.0,
+        "fmt": "952.08B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualOperatingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOperatingCashFlow": [
+      {
+       "dataId": 26014,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1150320000000.0,
+        "fmt": "1.15T"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1587880000000.0,
+        "fmt": "1.59T"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1787030000000.0,
+        "fmt": "1.79T"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1921130000000.0,
+        "fmt": "1.92T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyCashAndCashEquivalents"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyCashAndCashEquivalents": [
+      {
+       "dataId": 23030,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1006450000000.0,
+        "fmt": "1.01T"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1373270000000.0,
+        "fmt": "1.37T"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1817230000000.0,
+        "fmt": "1.82T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyInterestExpense"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyInterestExpense": [
+      {
+       "dataId": 20057,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 70360000000.0,
+        "fmt": "70.36B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 66130000000.0,
+        "fmt": "66.13B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 65850000000.0,
+        "fmt": "65.85B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 83370000000.0,
+        "fmt": "83.37B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 84810000000.0,
+        "fmt": "84.81B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualOperatingIncome"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOperatingIncome": [
+      {
+       "dataId": 20109,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1020150000000.0,
+        "fmt": "1.02T"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1116660000000.0,
+        "fmt": "1.12T"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1124620000000.0,
+        "fmt": "1.12T"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1213770000000.0,
+        "fmt": "1.21T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualCurrentAssets"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCurrentAssets": [
+      {
+       "dataId": 23044,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 4252960000000.0,
+        "fmt": "4.25T"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 4701000000000.0,
+        "fmt": "4.70T"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 4992700000000.0,
+        "fmt": "4.99T"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5942490000000.0,
+        "fmt": "5.94T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualCurrentLiabilities"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCurrentLiabilities": [
+      {
+       "dataId": 23047,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 3957430000000.0,
+        "fmt": "3.96T"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 3973670000000.0,
+        "fmt": "3.97T"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 4537370000000.0,
+        "fmt": "4.54T"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5412540000000.0,
+        "fmt": "5.41T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualGrossProfit"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualGrossProfit": [
+      {
+       "dataId": 20046,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2059370000000.0,
+        "fmt": "2.06T"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2264650000000.0,
+        "fmt": "2.26T"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2420060000000.0,
+        "fmt": "2.42T"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2703950000000.0,
+        "fmt": "2.70T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualSellingGeneralAndAdministration"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualSellingGeneralAndAdministration": [
+      {
+       "dataId": 20159,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 316730000000.0,
+        "fmt": "316.73B"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 371420000000.0,
+        "fmt": "371.42B"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 380260000000.0,
+        "fmt": "380.26B"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 382980000000.0,
+        "fmt": "382.98B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualOperatingRevenue"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOperatingRevenue": [
+      {
+       "dataId": 20112,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 8778350000000.0,
+        "fmt": "8.78T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 1197910000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -835530000000.0,
+         "segmentType": "Business",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -1049340000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter Segment Turnover",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 165080000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 5946500000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 884550000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2603940000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 0.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable",
+         "isPrimarySegment": 0
+        }
+       ],
+       "geographicSegmentData": [
+        {
+         "dataValue": -835530000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 3957770000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Outside India",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 5790870000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Within India",
+         "isPrimarySegment": 1
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 9010640000000.0,
+        "fmt": "9.01T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 1131750000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -1093680000000.0,
+         "segmentType": "Business",
+         "segmentName": "Elimination of inter segment turnover",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -856500000000.0,
+         "segmentType": "Business",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -1093680000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter Segment Turnover",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 243310000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 5439070000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 692960000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2731310000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 0.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable",
+         "isPrimarySegment": 0
+        }
+       ],
+       "geographicSegmentData": [
+        {
+         "dataValue": -856500000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 3502580000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Outside India",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 6498640000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Within India",
+         "isPrimarySegment": 1
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 9646930000000.0,
+        "fmt": "9.65T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 1313360000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -1218790000000.0,
+         "segmentType": "Business",
+         "segmentName": "Elimination of inter segment turnover",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -235650000000.0,
+         "segmentType": "Business",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -1218790000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter Segment Turnover",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 248810000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 6050060000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 497490000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2910430000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 0.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable",
+         "isPrimarySegment": 0
+        }
+       ],
+       "geographicSegmentData": [
+        {
+         "dataValue": -910380000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 3846400000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Outside India",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 6865340000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Within India",
+         "isPrimarySegment": 1
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 10572190000000.0,
+        "fmt": "10.57T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 1761640000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -1002440000000.0,
+         "segmentType": "Business",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -1381140000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter Segment Transfers",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 238610000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 6624010000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 805220000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 3710850000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyGrossProfit"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyGrossProfit": [
+      {
+       "dataId": 20046,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 771400000000.0,
+        "fmt": "771.40B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 786550000000.0,
+        "fmt": "786.55B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 782090000000.0,
+        "fmt": "782.09B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 830040000000.0,
+        "fmt": "830.04B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 896030000000.0,
+        "fmt": "896.03B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualFinancingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualFinancingCashFlow": [
+      {
+       "dataId": 26012,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 104550000000.0,
+        "fmt": "104.55B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -166460000000.0,
+        "fmt": "-166.46B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -318910000000.0,
+        "fmt": "-318.91B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -515490000000.0,
+        "fmt": "-515.49B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyTotalLiabilitiesNetMinorityInterest"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyTotalLiabilitiesNetMinorityInterest": [
+      {
+       "dataId": 23259,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 9404950000000.0,
+        "fmt": "9.40T"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 10922740000000.0,
+        "fmt": "10.92T"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 11423850000000.0,
+        "fmt": "11.42T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualRepurchaseOfCapitalStock"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualTotalLiabilitiesNetMinorityInterest"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualTotalLiabilitiesNetMinorityInterest": [
+      {
+       "dataId": 23259,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 7785500000000.0,
+        "fmt": "7.79T"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 8301980000000.0,
+        "fmt": "8.30T"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 9404950000000.0,
+        "fmt": "9.40T"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 10922740000000.0,
+        "fmt": "10.92T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyCurrentLiabilities"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyCurrentLiabilities": [
+      {
+       "dataId": 23047,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 4537370000000.0,
+        "fmt": "4.54T"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5412540000000.0,
+        "fmt": "5.41T"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5597640000000.0,
+        "fmt": "5.60T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualReconciledDepreciation"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualReconciledDepreciation": [
+      {
+       "dataId": 20315,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 403030000000.0,
+        "fmt": "403.03B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 508320000000.0,
+        "fmt": "508.32B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 531360000000.0,
+        "fmt": "531.36B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 576880000000.0,
+        "fmt": "576.88B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyPretaxIncome"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyPretaxIncome": [
+      {
+       "dataId": 20136,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 371460000000.0,
+        "fmt": "371.46B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 296970000000.0,
+        "fmt": "296.97B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 271950000000.0,
+        "fmt": "271.95B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 306300000000.0,
+        "fmt": "306.30B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 386130000000.0,
+        "fmt": "386.13B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyCurrentAssets"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyCurrentAssets": [
+      {
+       "dataId": 23044,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 4992700000000.0,
+        "fmt": "4.99T"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5942490000000.0,
+        "fmt": "5.94T"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 6353050000000.0,
+        "fmt": "6.35T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyOperatingRevenue"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyOperatingRevenue": [
+      {
+       "dataId": 20112,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2436320000000.0,
+        "fmt": "2.44T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 419490000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -245920000000.0,
+         "segmentType": "Business",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -322460000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter Segment Turnover",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 61030000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1548040000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 184700000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 841720000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2649050000000.0,
+        "fmt": "2.65T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 446530000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -243330000000.0,
+         "segmentType": "Business",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -345320000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter Segment Transfers",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 58330000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1620950000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 178680000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 979120000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2940590000000.0,
+        "fmt": "2.94T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 459450000000.0,
+         "segmentType": "Business",
+         "segmentName": "Digital Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -266690000000.0,
+         "segmentType": "Business",
+         "segmentName": "GST recovered",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -378990000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter Segment Transfers",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 58670000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil and Gas",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1849440000000.0,
+         "segmentType": "Business",
+         "segmentName": "Oil to Chemicals (O2C)",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 279760000000.0,
+         "segmentType": "Business",
+         "segmentName": "Others",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 984570000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 3094680000000.0,
+        "fmt": "3.09T"
+       }
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 3306010000000.0,
+        "fmt": "3.31T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualStockholdersEquity"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualStockholdersEquity": [
+      {
+       "dataId": 23215,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 7158720000000.0,
+        "fmt": "7.16T"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 7934810000000.0,
+        "fmt": "7.93T"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 8432000000000.0,
+        "fmt": "8.43T"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 9040300000000.0,
+        "fmt": "9.04T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualCashAndCashEquivalents"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCashAndCashEquivalents": [
+      {
+       "dataId": 23030,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 341560000000.0,
+        "fmt": "341.56B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 935400000000.0,
+        "fmt": "935.40B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1006450000000.0,
+        "fmt": "1.01T"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1373270000000.0,
+        "fmt": "1.37T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyOperatingIncome"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyOperatingIncome": [
+      {
+       "dataId": 20109,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 290630000000.0,
+        "fmt": "290.63B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 313960000000.0,
+        "fmt": "313.96B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 293330000000.0,
+        "fmt": "293.33B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 324170000000.0,
+        "fmt": "324.17B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 413010000000.0,
+        "fmt": "413.01B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualCostOfRevenue"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCostOfRevenue": [
+      {
+       "dataId": 20013,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 6718980000000.0,
+        "fmt": "6.72T"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 6745990000000.0,
+        "fmt": "6.75T"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 7226870000000.0,
+        "fmt": "7.23T"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 7868240000000.0,
+        "fmt": "7.87T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyLongTermDebt"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyLongTermDebt": [
+      {
+       "dataId": 23123,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2368990000000.0,
+        "fmt": "2.37T"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2707510000000.0,
+        "fmt": "2.71T"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2897440000000.0,
+        "fmt": "2.90T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyNetIncome"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyNetIncome": [
+      {
+       "dataId": 20091,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 269940000000.0,
+        "fmt": "269.94B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 186450000000.0,
+        "fmt": "186.45B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 169710000000.0,
+        "fmt": "169.71B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 209460000000.0,
+        "fmt": "209.46B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 255480000000.0,
+        "fmt": "255.48B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualInvestingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualInvestingCashFlow": [
+      {
+       "dataId": 26013,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -912350000000.0,
+        "fmt": "-912.35B"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -1135810000000.0,
+        "fmt": "-1.14T"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -1375350000000.0,
+        "fmt": "-1.38T"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -1010890000000.0,
+        "fmt": "-1.01T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyStockholdersEquity"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyStockholdersEquity": [
+      {
+       "dataId": 23215,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 8432000000000.0,
+        "fmt": "8.43T"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 9040300000000.0,
+        "fmt": "9.04T"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 9444040000000.0,
+        "fmt": "9.44T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualCapitalExpenditure"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCapitalExpenditure": [
+      {
+       "dataId": 26005,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -1409880000000.0,
+        "fmt": "-1.41T"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -1528830000000.0,
+        "fmt": "-1.53T"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -1399670000000.0,
+        "fmt": "-1.40T"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -1229160000000.0,
+        "fmt": "-1.23T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyResearchAndDevelopment"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualDilutedAverageShares"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualTotalRevenue"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyDilutedAverageShares"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyRepurchaseOfCapitalStock"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlySellingGeneralAndAdministration"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyFinancingCashFlow"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyTotalRevenue"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyReconciledDepreciation"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyDilutedEPS"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyOperatingCashFlow"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyCashDividendsPaid"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyBasicEPS"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyInvestingCashFlow"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualBasicEPS"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualResearchAndDevelopment"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "quarterlyCapitalExpenditure"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "RELIANCE.NS"
+      ],
+      "type": [
+       "annualDilutedEPS"
+      ]
+     }
+    }
+   ],
+   "error": null
+  }
+ }
+}

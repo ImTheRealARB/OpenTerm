@@ -420,7 +420,7 @@ REGISTRY: dict[str, Tool] = {t.name: t for t in [
               "bars": {"type": "integer", "description": f"0 or left out = the summary; N = the last N bars, at most {HISTORY_BARS_CAP}"}}, ["symbol"]),
          "/api/history", build=lambda a: {"params": {k: v for k, v in a.items() if k != "bars"}}, shape=shape_history),
     Tool("profile", "Company profile: sector, industry, country, employees, business description.", obj({"symbol": S}, ["symbol"]), "/api/profile", shape=shape_slim),
-    Tool("fa", "Financial statements (income statement, balance sheet, cash flow) from SEC filings. period A = annual, Q = quarterly.",
+    Tool("fa", "Financial statements (income statement, balance sheet, cash flow): SEC filings, or Yahoo for Indian .NS / .BO companies. Amounts are in `currency`, which can differ from the share price currency. period A = annual, Q = quarterly.",
          obj({"symbol": S, "period": {"type": "string", "enum": ["A", "Q"]}}, ["symbol"]), "/api/fa", shape=shape_slim),
     Tool("filings", "Recent SEC filings for a ticker (optionally one form type such as 10-K, 10-Q, 8-K).",
          obj({"symbol": S, "form": S}, ["symbol"]), "/api/filings", shape=shape_filings),

@@ -303,8 +303,8 @@ async def rates_auctions(request: Request):
 # --- Phase 9: screener (EQS) and peers (COMP) ---
 @router.get("/screener")
 @data_errors
-async def screener(request: Request):
-    return await svc(request).screener()
+async def screener(request: Request, market: str = Query("US", max_length=4)):
+    return await svc(request).screener(market)
 
 
 # --- Phase 7: macro ---

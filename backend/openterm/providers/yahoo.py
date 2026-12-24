@@ -109,6 +109,22 @@ def profile_from_summary(symbol: str, r: dict[str, Any], source: str, as_of: flo
     )
 
 
+def last_close_from_meta(meta: dict[str, Any], t: int, high: float | None, low: float | None) -> float | None:
+    """The close of the newest daily bar when Yahoo sent that bar without one, or None when it cannot be known for sure.
+
+    For hours after the close (seen 2026-12-24 on NSE, BSE and Tokyo) Yahoo sends the day's open, high, low and volume but
+    `close: null`, while `meta.regularMarketPrice` in the SAME answer already holds the session's last price. A bar with no
+    close cannot be drawn, so the chart ended a day early. The price is only used when it belongs to that very bar: the same
+    exchange-local date, and inside the day's own range. Otherwise the gap stays a gap."""
+    price, at = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+    if price is None or at is None or high is None or low is None:
+        return None
+    offset = meta.get("gmtoffset") or 0
+    if (at + offset) // 86400 != (t + offset) // 86400:
+        return None
+    return price if low <= price <= high else None
+
+
 def bars_from_chart(result: dict[str, Any], range_: str, interval: str, source: str, as_of: float) -> Bars:
     meta = result["meta"]
     t = result.get("timestamp") or []
@@ -126,6 +142,14 @@ def bars_from_chart(result: dict[str, Any], range_: str, interval: str, source: 
     real = meta.get("dataGranularity")
     if real and real != interval and {real, interval} != {"1h", "60m"}:
         interval = real
+    close = col("close")
+    if interval == "1d" and n and close[-1] is None:
+        last = last_close_from_meta(meta, t[-1], col("high")[-1], col("low")[-1])
+        if last is not None:
+            close = [*close[:-1], last]
+            # The newest bar has no later dividend or split to adjust for, so its adjusted close is its close.
+            if adj is not None and len(adj) == n and adj[-1] is None:
+                adj = [*adj[:-1], last]
     return Bars.model_construct(
         symbol=meta["symbol"],
         range=range_,
@@ -137,7 +161,7 @@ def bars_from_chart(result: dict[str, Any], range_: str, interval: str, source: 
         o=col("open"),
         h=col("high"),
         l=col("low"),
-        c=col("close"),
+        c=close,
         v=[int(x) if x is not None else None for x in vol],
         adj=adj if adj is not None and len(adj) == n else None,
         source=source,

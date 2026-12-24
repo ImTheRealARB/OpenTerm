@@ -105,6 +105,7 @@ class Fund:
 
     async def facts(self, symbol: str) -> dict:
         """The FA company facts (cached with FA): {A, Q, extra, name, cik, source}."""
+        self.svc.sec_only(symbol)
         env = await self.svc._sec(f"fa2:{symbol}", "facts", "fundamentals", symbol, lambda p: p.fundamentals(symbol))
         return env["data"]
 

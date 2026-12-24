@@ -133,6 +133,7 @@ DEFAULT_ORDER: dict[str, list[str]] = {
     # FMP last (2026-11-28): needs FMP_API_KEY (inert without it), three tabs, no volume, three calls of a 250-a-day free key per refresh.
     "movers": ["nasdaq", "tradingview", "yahoo_movers", "fmp"],
     "screener": ["nasdaq_screener", "tradingview", "yahoo_screener"],
+    "screener_in": ["tradingview"],  # EQS MARKET=IN: the NSE list, with ratios
     "peers": ["yahoo_peers"],
     "figi": ["openfigi"],  # SECF identifier mapping
     "mfnav": ["amfi"],  # AMFI NAV for the SECF fund rows
@@ -156,7 +157,8 @@ DEFAULT_ORDER: dict[str, list[str]] = {
     # SEC / ownership
     # SEC EDGAR first: official, free, keyless and deep (12 annual / 16 quarterly periods). FMP then Alpha Vantage only when SEC cannot answer
     # (down, or a ticker it lacks): FMP gives annual statements (quarterly is paid) in 3 calls of 250 a day, Alpha Vantage both views in 3 of 25.
-    "fundamentals": ["sec", "fmp", "alphavantage"],
+    # yahoo_fa answers only NSE / BSE listings, which none of the others cover.
+    "fundamentals": ["sec", "fmp", "alphavantage", "yahoo_fa"],
     "filings": ["sec"],
     "insiders": ["sec", "yahoo_own"],
     "holders": ["yahoo_own"],

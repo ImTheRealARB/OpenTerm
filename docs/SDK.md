@@ -28,7 +28,7 @@ quotes = ot.quote(["AAPL", "MSFT"])                 # index: symbol; per-row sou
 quotes.attrs["errors"]                              # {symbol: OpenTerm's message} for the ones that failed
 ot.profile("AAPL")                                  # dict; provenance under ["_meta"]
 ot.search("tesla"); ot.news("AAPL", limit=20)
-ot.fundamentals("AAPL", period="Q", statement="BS") # US filers (SEC); rows = items, columns = period ends
+ot.fundamentals("AAPL", period="Q", statement="BS") # US filers (SEC), Indian .NS / .BO (Yahoo); rows = items, columns = period ends
 ot.portfolios(); ot.portfolio("main")               # saved positions, as stored
 runs = ot.backtests(); run = ot.backtest(runs["id"].iloc[0])   # run.metrics, run.equity, run.trades
 ot.sources()                                        # valid source names, health, which keys are set
@@ -50,7 +50,7 @@ except OpenTermError as e:    # "SRC=NASDAQ: PROVIDER DOWN", "... DOES NOT SERVE
 
 A pinned source answers alone. If it cannot, you get an exception, never another source's data. Without a pin OpenTerm uses
 its normal source order (and your `SETTINGS SOURCE` preferences) and says in `fallback_from` which sources failed first.
-`source=` applies to market data (quote, history, profile, search, news). `fundamentals` is SEC-only and portfolios and
+`source=` applies to market data (quote, history, profile, search, news). `fundamentals` picks its own source (SEC, or Yahoo for `.NS` / `.BO`) and portfolios and
 backtests are your own local data, so the pin is not sent for them.
 
 ### QRY and the field catalog (Phase 31)
