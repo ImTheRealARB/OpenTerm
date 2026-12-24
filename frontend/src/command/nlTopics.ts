@@ -93,8 +93,10 @@ export const TOPICS: readonly [RegExp, string][] = (
     // ---- the user's own things and the app ----
     ["(?:risk of )(?:my )?portfolio|portfolio risk", "RISK"],
     ["portfolio|holdings|positions|investments", "PORT"],
+    ["my (?:files|documents|library|pdfs?|reports)|(?:file|document) library|(?:upload|add) (?:a |an |my )?(?:files?|documents?|pdfs?|annual reports?)", "LIB"],
     ["watch ?lists?", "WL"],
     ["(?:price )?alerts?", "ALRT"],
+    ["(?:my )?(?:capital gains?|tax report|capital gains? (?:tax|report))(?: report| tax)?", "JRNL TAX"],
     ["(?:trade|trading) journal", "JRNL"],
     ["(?:stocks? |equity |share )?screeners?|screen (?:for )?(?:stocks|shares)", "EQS"],
     ["etfs?(?: screener| list| finder)?", "FSRC"],
@@ -161,7 +163,9 @@ function withSubject(core: string): string | null {
 export function topicCommand(text: string, isFunction: (code: string) => boolean): string | null {
   const core = topicCore(text);
   if (!core) return null;
-  const row = TOPICS.find(([re]) => re.test(core));
+  // "my" is a polite word ("my portfolio"), but in "my calendar" and "my files" it is the point: a row that names it goes first.
+  const own = /\bmy\b/i.test(text) ? `my ${topicCore(text.replace(/^.*?\bmy\b/i, ""))}` : null;
+  const row = (own && TOPICS.find(([re]) => re.source.includes("my ") && re.test(own))) || TOPICS.find(([re]) => re.test(core));
   const cmd = row?.[1] ?? countryStat(core) ?? withSubject(core);
   return cmd && isFunction(cmd.split(" ")[0]) ? cmd : null;
 }

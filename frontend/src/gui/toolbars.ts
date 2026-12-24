@@ -142,6 +142,7 @@ export const TOOLBARS: Readonly<Record<string, readonly ToolbarButton[]>> = {
     { label: "Stats", key: "2", title: "Statistics (2)" },
     { label: "Findings", key: "3", title: "Behaviour findings: heuristics over your own history (3)" },
     { label: "Shadow", key: "4", title: "Shadow Account: your entries with one fixed exit rule (4)" },
+    { label: "Capital gains", key: "t", title: "Indian capital gains for one tax year (T)" },
     { label: "Import", key: "i", title: "Import a trades file (I)" },
     { label: "Currency", key: "c", title: "Next currency (C)" },
     { label: "Run shadow", key: "s", bandHidden: true, title: "Run the Shadow Account job (S, in the Shadow view)" },

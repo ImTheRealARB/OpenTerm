@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TAPE_DEFAULT, TAPE_SYMBOL_RE } from "../settings/schema";
 import { newsQuery as newsArgs } from "../functions/newsArgs";
-import { BLOCKS, BLOCK_DRILL, NEWS_SECTIONS, blockSymbols, homeSymbols, mergeNews, newsQuery, tapeLabel } from "./homeConfig";
+import { BLOCKS, BLOCK_DRILL, NEWS_SECTIONS, blockSymbols, homeSymbols, mergeNews, newsQuery, tapeLabel, withoutRepeats } from "./homeConfig";
 
 describe("home blocks", () => {
   it("every symbol is a valid tape-style symbol and appears once", () => {
@@ -59,5 +59,20 @@ describe("mergeNews / newsQuery", () => {
   it("the query carries the section only when there is one", () => {
     expect(newsQuery("markets", 6)).toEqual({ section: "markets", limit: "6" });
     expect(newsQuery(undefined, 8)).toEqual({ limit: "8" });
+  });
+});
+
+describe("withoutRepeats", () => {
+  const h = (title: string) => ({ title });
+  it("shows a story once, and fills the gap with the next headline of that block", () => {
+    const got = withoutRepeats([{ id: "top", limit: 2 }, { id: "tech", limit: 2 }], {
+      top: [h("Apple rises 3%"), h("Rates held"), h("Oil falls")],
+      tech: [h("Apple Rises 3%!"), h("Chip sales jump"), h("Oil falls"), h("Cloud grows")],
+    });
+    expect(got.top.map((i) => i.title)).toEqual(["Apple rises 3%", "Rates held"]);
+    expect(got.tech.map((i) => i.title)).toEqual(["Chip sales jump", "Oil falls"]);
+  });
+  it("a block that has not loaded is empty and takes nothing from the others", () => {
+    expect(withoutRepeats([{ id: "top", limit: 2 }, { id: "tech", limit: 2 }], { tech: [h("A")] })).toEqual({ top: [], tech: [h("A")] });
   });
 });

@@ -15,7 +15,7 @@ import {
   PriceScaleMode, TickMarkType, createChart,
   type IChartApi, type ISeriesApi, type SeriesType, type Time,
 } from "lightweight-charts";
-import { fmtBig, fmtPrice } from "../format";
+import { fmtBig, isFx, priceOf, rateDigits } from "../format";
 import { gauges } from "../perf/metrics";
 import { displayVersion } from "../settings/runtime";
 import { useStore } from "../state/store";
@@ -186,7 +186,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
     if (el && br) {
       if (i < 0 || i >= brickCount(br)) return;
       const dir = brickDir(br, i);
-      el.textContent = `${fmt.current.full(toTime(brickTime(br, i)))}  ${brickText(br, i, fmtPrice)}`;
+      el.textContent = `${fmt.current.full(toTime(brickTime(br, i)))}  ${brickText(br, i, priceOf(data.symbol))}`;
       el.className = "line " + (dir > 0 ? "up" : "down");
       return;
     }
@@ -197,14 +197,15 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
     const bar = lv ?? { t: data.t[i], o: data.o[i], h: data.h[i], l: data.l[i], c: data.c[i], v: data.v[i] };
     const prev = lv && lv.t !== data.t[i] ? data.c[i] : i > 0 ? data.c[i - 1] : NaN;
     const chg = Number.isFinite(prev) ? ((bar.c - prev) / prev) * 100 : NaN;
+    const px = priceOf(data.symbol);
     if (readoutLabel) {
-      el.textContent = `${fmt.current.full(toTime(bar.t))}  ${readoutLabel} ${fmtPrice(bar.c)}` + (Number.isFinite(chg) ? `  ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` : "");
+      el.textContent = `${fmt.current.full(toTime(bar.t))}  ${readoutLabel} ${px(bar.c)}` + (Number.isFinite(chg) ? `  ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` : "");
       el.className = "line " + (chg > 0 ? "up" : chg < 0 ? "down" : "");
       return;
     }
     el.textContent =
-      `${fmt.current.full(toTime(bar.t))}  O ${fmtPrice(bar.o)}  H ${fmtPrice(bar.h)}  L ${fmtPrice(bar.l)}  ` +
-      `C ${fmtPrice(bar.c)}  V ${fmtBig(bar.v)}` + (Number.isFinite(chg) ? `  ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` : "") +
+      `${fmt.current.full(toTime(bar.t))}  O ${px(bar.o)}  H ${px(bar.h)}  L ${px(bar.l)}  ` +
+      `C ${px(bar.c)}  V ${fmtBig(bar.v)}` + (Number.isFinite(chg) ? `  ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` : "") +
       (gpRef.current?.eventText(i) ?? "");
     el.className = "line " + (chg > 0 ? "up" : chg < 0 ? "down" : "");
   };
@@ -407,6 +408,10 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
               : chart.addSeries(LineSeries, { color: c.cline, lineWidth: 1 });
       }
       s.setData(pts);
+    }
+    if (isFx(data.symbol) && n && !compare) {
+      const digits = rateDigits(data.c[n - 1]);
+      s.applyOptions({ priceFormat: { type: "price", precision: digits, minMove: 10 ** -digits } });
     }
     main.current = s;
     bricks.current = br; // from here on the crosshair and readout index into the bricks (null = the source bars)

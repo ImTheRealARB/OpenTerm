@@ -1,7 +1,7 @@
 /** Historical price table: newest bar first, with change % and (when the source has it) adjusted close. */
 import { useEffect, useMemo, useRef } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
-import { fmtAge, fmtBig, fmtPct, fmtPrice } from "../format";
+import { fmtAge, fmtBig, fmtPct, priceOf } from "../format";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
 import { marketApi } from "../net/marketApi";
@@ -36,20 +36,21 @@ export default function HIST({ panelId, security, args, source }: FunctionProps)
   const latest = useLatest(rows);
 
   const columns = useMemo<Column<HistRow>[]>(() => {
+    const px = priceOf(symbol);
     const cols: Column<HistRow>[] = [
       { title: "DATE", width: 10, text: (r) => dayKey(r.t, tz), color: () => "acc" },
-      { title: "OPEN", width: 11, align: "right", text: (r) => fmtPrice(r.open) },
-      { title: "HIGH", width: 11, align: "right", text: (r) => fmtPrice(r.high) },
-      { title: "LOW", width: 11, align: "right", text: (r) => fmtPrice(r.low) },
-      { title: "CLOSE", width: 11, align: "right", text: (r) => fmtPrice(r.close) },
+      { title: "OPEN", width: 11, align: "right", text: (r) => px(r.open) },
+      { title: "HIGH", width: 11, align: "right", text: (r) => px(r.high) },
+      { title: "LOW", width: 11, align: "right", text: (r) => px(r.low) },
+      { title: "CLOSE", width: 11, align: "right", text: (r) => px(r.close) },
     ];
-    if (hasAdj) cols.push({ title: "ADJ CLOSE", width: 11, align: "right", text: (r) => fmtPrice(r.adj), color: () => "dim" });
+    if (hasAdj) cols.push({ title: "ADJ CLOSE", width: 11, align: "right", text: (r) => px(r.adj), color: () => "dim" });
     cols.push(
       { title: "CHG%", width: 8, align: "right", text: (r) => fmtPct(r.changePct), color: (r) => dirColor(r.changePct) },
       { title: "VOLUME", width: 8, align: "right", text: (r) => fmtBig(r.volume) },
     );
     return cols;
-  }, [tz, hasAdj]);
+  }, [tz, hasAdj, symbol]);
 
   useCsvExport(panelId, () => (rows.length ? gridCsv(`HIST_${symbol}_${range}_${interval}`, columns, rows) : null));
 

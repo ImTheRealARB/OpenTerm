@@ -14,23 +14,34 @@ export function fmtPrice(v: number | null | undefined): string {
   return loc(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 }
 
+/** Decimals a currency rate is shown with. */
+export function rateDigits(v: number): number {
+  const a = Math.abs(v);
+  return a >= 100 ? 2 : a >= 10 ? 3 : a >= 1 || a === 0 ? 4 : a >= 0.1 ? 5 : a >= 0.001 ? 6 : 8;
+}
+
 /** FX rates and crosses: more decimals for smaller numbers (1.0852, 150.51, 0.011364). */
 export function fmtRate(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return DASH;
-  const a = Math.abs(v);
-  const d = a >= 100 ? 2 : a >= 10 ? 3 : a >= 1 || a === 0 ? 4 : a >= 0.1 ? 5 : a >= 0.001 ? 6 : 8;
+  const d = rateDigits(v);
   return loc(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 }
 
+/** A currency pair ("EURUSD=X"). Its whole day's move is in the third and fourth decimal, so two decimals would hide it. */
+export const isFx = (symbol: string): boolean => symbol.endsWith("=X");
+/** The price format of a security: `priceOf(symbol)(value)`. */
+export const priceOf = (symbol: string): typeof fmtPrice => (isFx(symbol) ? fmtRate : fmtPrice);
+
 /**
  * A change with its sign. Pass the `price` it belongs to and it gets that price's decimals: 187.20 moves by +0.33, not +0.3300.
+ * With the `symbol` too, a currency pair gets its extra decimals.
  * Without a price (a P&L amount) it picks decimals by its own size.
  */
-export function fmtChg(v: number | null | undefined, price?: number | null): string {
+export function fmtChg(v: number | null | undefined, price?: number | null, symbol = ""): string {
   if (v == null || !Number.isFinite(v)) return DASH;
   const s = v > 0 ? "+" : "";
   if (price == null || !Number.isFinite(price)) return s + fmtPrice(v);
-  const d = priceDigits(price);
+  const d = isFx(symbol) ? rateDigits(price) : priceDigits(price);
   return s + loc(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 }
 

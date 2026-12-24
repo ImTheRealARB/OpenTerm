@@ -108,6 +108,9 @@ MIGRATIONS: list[str | list[str]] = [
     # 22: OpenTerm Script (Phase 25): the user's saved scripts. `name` is a stored name (idents.STORED_NAME_RE), `source` the
     # script text (capped at 20,000 characters by the route).
     ("CREATE TABLE scripts (name TEXT PRIMARY KEY, source TEXT NOT NULL, created_at REAL NOT NULL, updated_at REAL NOT NULL)"),
+    # 23: LIB, the user's own documents: their text only, one string per page (msgpack, zlib) in `body`. The files themselves are never copied.
+    ("CREATE TABLE library_files (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, bytes INTEGER NOT NULL, pages INTEGER NOT NULL, chars INTEGER NOT NULL, "
+     "ocr INTEGER NOT NULL, added_at REAL NOT NULL, body BLOB NOT NULL)"),
 ]
 
 

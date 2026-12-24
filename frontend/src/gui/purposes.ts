@@ -17,6 +17,7 @@ const PURPOSES: Readonly<Record<string, string>> = {
   CMDTY: "Prices of oil, gold and other commodities.",
   EQS: "Filter all US stocks by size, valuation and other numbers.",
   COMP: "A company next to its peers, or next to the companies you name.",
+  LIB: "Your own reports and documents: search them, or ask AI about them.",
   MODEL: "What the share could be worth in three years: a low, a middle and a high case.",
   ERN: "Earnings: what companies reported and what is expected next.",
   CAL: "What is coming up for the companies you hold or watch.",

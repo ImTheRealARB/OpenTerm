@@ -10,6 +10,18 @@ describe("aiArgs", () => {
     expect(aiArgs(["BT", "buy", "AAPL", "on", "a", "20/50", "cross"])).toEqual({ mode: "bt", text: "buy AAPL on a 20/50 cross" });
     expect(aiArgs(["bt"])).toEqual({ mode: "bad", text: "", error: "USAGE: AI BT <strategy idea in words>" });
   });
+  it("FILES asks the user's own documents", () => {
+    expect(aiArgs(["FILES", "what", "is", "the", "dividend?"])).toEqual({ mode: "files", text: "what is the dividend?" });
+    expect(aiArgs(["files"]).mode).toBe("bad");
+  });
+  it("CALL takes the company from the command, or from the security in front of it", () => {
+    expect(aiArgs(["CALL", "tcs.ns"])).toEqual({ mode: "call", text: "", symbol: "TCS.NS" });
+    expect(aiArgs(["CALL", "TCS.NS", "margin", "outlook?"])).toEqual({ mode: "call", text: "margin outlook?", symbol: "TCS.NS" });
+    expect(aiArgs(["CALL", "margin", "outlook?"], "INFY.NS")).toEqual({ mode: "call", text: "margin outlook?", symbol: "INFY.NS" });
+    expect(aiArgs(["CALL"], "INFY.NS")).toEqual({ mode: "call", text: "", symbol: "INFY.NS" });
+    expect(aiArgs(["CALL", "INFY.NS"], "TCS.NS")).toEqual({ mode: "call", text: "", symbol: "INFY.NS" });
+    expect(aiArgs(["CALL"]).mode).toBe("bad");
+  });
   it("CHART describes the open chart, optionally with a hint", () => {
     expect(aiArgs(["CHART"])).toEqual({ mode: "chart", text: "" });
     expect(aiArgs(["chart", "support", "levels"])).toEqual({ mode: "chart", text: "support levels" });

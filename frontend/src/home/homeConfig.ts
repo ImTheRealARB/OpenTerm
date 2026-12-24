@@ -123,6 +123,26 @@ export function mergeNews<T extends { id: string; published: number | null }>(li
   return all.sort((a, b) => (b.published ?? 0) - (a.published ?? 0)).slice(0, limit);
 }
 
+/** The same story from two feeds has two ids but one headline. */
+const storyKey = (title: string): string => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** One story appears once on the page: the first block that has it keeps it, and the next block shows its next headline instead. */
+export function withoutRepeats<T extends { title: string }>(blocks: readonly { id: string; limit: number }[], items: Readonly<Record<string, readonly T[] | undefined>>): Record<string, T[]> {
+  const shown = new Set<string>();
+  const out: Record<string, T[]> = {};
+  for (const b of blocks) {
+    const mine: T[] = [];
+    for (const i of items[b.id] ?? []) {
+      const key = storyKey(i.title);
+      if (mine.length >= b.limit || shown.has(key)) continue;
+      shown.add(key);
+      mine.push(i);
+    }
+    out[b.id] = mine;
+  }
+  return out;
+}
+
 /** The /api/news query for one section ("top" = none). */
 export function newsQuery(section: NewsSection | undefined, limit: number): { section?: string; limit: string } {
   return section ? { section, limit: String(limit) } : { limit: String(limit) };

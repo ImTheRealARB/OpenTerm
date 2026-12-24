@@ -273,6 +273,17 @@ class India:
             [f"Enter opens the document. To search, add a word: {name}.NS FIL DIVIDEND."], "nse_site")
         return {**rows, "data": data}
 
+    async def transcripts(self, symbol: str) -> list[dict]:
+        """The call transcripts a company filed in the last six months, newest first: {date, kind, text, url}."""
+        env = await self.filings(symbol)
+        return [r for r in env["data"]["sections"][0]["rows"] if r["url"] and "transcript" in f"{r['kind']} {r['text']}".lower()]
+
+    async def announcement_pdf(self, url: str) -> bytes:
+        try:
+            return await self._call("nse_pages", lambda p: p.announcement_pdf(url))
+        except AllFailed as e:
+            raise DataError(e.kind, "NSE DID NOT SEND THE DOCUMENT", "; ".join(f"{n}: {err}" for n, err in e.errors)) from e
+
     async def _gated(self, key: str, ttl: str, build: Any) -> dict:
         """A screen made only of website pages. The switch is checked before the cache, so switching it off takes effect at once."""
         if not self.nse.pages_on:

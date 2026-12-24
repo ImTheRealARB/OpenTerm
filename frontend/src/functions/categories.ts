@@ -52,7 +52,7 @@ export const MENU: Readonly<Record<Category, readonly Subgroup[]>> = {
     { name: "Filings and owners", codes: ["FIL", "OWN", "HDS", "MGR", "SI", "ETF", "MEMB", "FTS", "MA", "BIO", "RELS"] },
     { name: "Options", codes: ["OMON", "PCR", "OV", "OSA", "OVDV", "SKEW", "HIVG", "OSCAN", "OREC", "EMOV", "OIB", "PGRK"] },
     { name: "Statistics", codes: ["QRY", "FLD", "NB", "CORR", "TRA", "BETA", "REGIME", "FACT", "QL", "ALPHA"] },
-    { name: "AI research", codes: ["AI", "SWARM", "THESIS", "AUDIT", "MCP"] },
+    { name: "AI research", codes: ["AI", "LIB", "SWARM", "THESIS", "AUDIT", "MCP"] },
     { name: "Public records", codes: ["FEDREG", "CONGRESS", "FEC", "USASP", "UKCO", "LEGAL", "ESG", "ETS"] },
   ],
   Portfolio: [{ name: "Portfolio", codes: ["PORT", "ALRT", "RISK", "OPT", "ATTR", "SYNC", "JRNL", "ORD"] }],

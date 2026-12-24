@@ -131,12 +131,12 @@ def ban_list(text: str) -> tuple[str | None, set[str]]:
 _ARCHIVE_HOSTS = ("nsearchives.nseindia.in", "nsearchives.nseindia.com")
 
 
-def archive_path(url: str) -> str | None:
-    """`https://nsearchives.nseindia.in/corporate/xbrl/X.xml` -> `corporate/xbrl/X.xml`. Anything else -> None, so an address inside an
+def archive_path(url: str, pattern: str = r"/corporate/xbrl/[\w.-]+\.xml") -> str | None:
+    """`https://nsearchives.nseindia.in/corporate/xbrl/X.xml` -> `corporate/xbrl/X.xml` (or another `pattern`: a filed PDF). Anything else -> None, so an address inside an
     answer can never make OpenTerm fetch from another host or folder (an allowlist, not a denylist)."""
     u = urlsplit(url or "")
     ok = u.scheme == "https" and u.netloc in _ARCHIVE_HOSTS
-    return u.path.lstrip("/") if ok and re.fullmatch(r"/corporate/xbrl/[\w.-]+\.xml", u.path) and ".." not in u.path else None
+    return u.path.lstrip("/") if ok and re.fullmatch(pattern, u.path) and ".." not in u.path else None
 
 
 _PCT = re.compile(r'<[\w-]+:ShareholdingAsAPercentageOfTotalNumberOfShares [^>]*contextRef="([^"]+)"[^>]*>([^<]*)<')

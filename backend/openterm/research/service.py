@@ -101,13 +101,15 @@ class Research:
         async def fetch() -> dict:
             # GDELT is left out: one call per 5 s and 8-12 s answers would hold the panel for every other source.
             live = [p for p in router.candidates("news_symbol", symbol) if p.name != "gdelt"]
-            results = await asyncio.gather(*(one(p) for p in live))
-            items = [i for _, found, _ in results for i in found]
+            # Ticker feeds hardly cover Indian companies, so those are searched by name too (as N and DES do).
+            named = [self.svc._name_news(symbol)] if symbol.endswith((".NS", ".BO")) else []
+            results, by_name = await asyncio.gather(asyncio.gather(*(one(p) for p in live)), asyncio.gather(*named))
+            items = [i for _, found, _ in results for i in found] + [i for found, _ in by_name for i in found]
             errors = [(p.name, e) for p, _, e in results if e is not None]
-            answered = [p.name for p, found, e in results if e is None and found]
+            answered = [p.name for p, found, e in results if e is None and found] + [cn.short_source(found[0].source) for found, _ in by_name if found]
             if not answered:
                 raise AllFailed(errors or [("news", ProviderError("not_found"))])
-            failed = [n for n, e in errors if e.kind not in ("not_found", "unsupported")]
+            failed = [n for n, e in errors if e.kind not in ("not_found", "unsupported")] + [n for _, n in by_name if n]
             missing = [
                 {"key": p.key_name, "what": f"{p.name.upper()} COMPANY HEADLINES"}
                 for n in ("finnhub", "alpaca") if (p := router.providers.get(n)) is not None and not p.has_key

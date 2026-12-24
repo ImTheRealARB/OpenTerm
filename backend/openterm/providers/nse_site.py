@@ -73,6 +73,13 @@ class NseSiteProvider(Provider):
             raise ProviderError("not_found", "NOT AN NSE ARCHIVE FILE")
         return await self.file(path)
 
+    async def announcement_pdf(self, url: str) -> bytes:
+        """A PDF that a company filed (its address comes from NSE's announcement list). Only PDFs in that one folder are ever fetched."""
+        path = parse.archive_path(url, r"/corporate/[\w.()-]+\.pdf")
+        if path is None:
+            raise ProviderError("not_found", "NOT A FILED PDF ON NSE")
+        return await self.get_bytes(f"{FILES}/{path}")
+
     async def page(self, path: str, **params: Any) -> Any:
         if not self.pages_on:
             raise ProviderError("unavailable", OFF)

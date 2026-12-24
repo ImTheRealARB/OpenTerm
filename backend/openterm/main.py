@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 import logging
 import time
+from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -22,7 +23,8 @@ from . import (
     scheduler,
     warm,
 )
-from .ai import routes_filing, routes_run  # noqa: F401 - importing routes_filing registers POST /api/ai/filing on the shared AI router
+from .ai import routes_files, routes_filing, routes_run  # noqa: F401 - importing the first two registers their POST routes on the shared AI router
+from .ai.library import Library
 from .ai.routes import router as ai_router
 from .api import router as api_router
 from .brief_routes import router as brief_router
@@ -73,6 +75,26 @@ KEEPALIVE_S = 120.0
 HTTP1_ONLY = ("https://fred.stlouisfed.org",)
 
 
+class LateTransport(httpx.AsyncBaseTransport):
+    """An HTTP/1.1 transport that is built at its first request. Building one reads the list of trusted certificates (about 0.17 s),
+    which the start of the app should not wait for."""
+
+    def __init__(self, limits: httpx.Limits):
+        self.limits = limits
+        self.lock = asyncio.Lock()
+        self.real: httpx.AsyncHTTPTransport | None = None
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        async with self.lock:
+            if self.real is None:
+                self.real = await asyncio.to_thread(httpx.AsyncHTTPTransport, limits=self.limits)
+        return await self.real.handle_async_request(request)
+
+    async def aclose(self) -> None:
+        if self.real is not None:
+            await self.real.aclose()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logbuf.install()
@@ -81,8 +103,8 @@ async def lifespan(app: FastAPI):
     db_path = Path(settings.openterm_db_path)
     db = await open_db(db_path if db_path.is_absolute() or str(db_path) == ":memory:" else ROOT / db_path)
     limits = httpx.Limits(max_connections=100, max_keepalive_connections=60, keepalive_expiry=KEEPALIVE_S)
-    # Hosts that refuse HTTP/2 from a plain client get HTTP/1.1 (each transport loads the CA bundle, ~0.13 s, so not in fixture mode).
-    mounts = {} if settings.openterm_fixtures else {h: httpx.AsyncHTTPTransport(limits=limits) for h in HTTP1_ONLY}
+    # Hosts that refuse HTTP/2 from a plain client get HTTP/1.1.
+    mounts = {} if settings.openterm_fixtures else {h: LateTransport(limits) for h in HTTP1_ONLY}
     http = httpx.AsyncClient(http2=True, timeout=6.0, limits=limits, mounts=mounts)
     # Capability order (providers/hierarchy.py): ONE table says which source answers first for every capability. A `providers:`
     # entry in config.yaml pins a capability by hand and wins; build_order logs when that hides the source hierarchy.
@@ -180,6 +202,8 @@ async def lifespan(app: FastAPI):
     app.state.service = service
     app.state.hub = hub
     app.state.userdata = UserData(db)
+    app.state.library = Library(db)
+    app.state.ai_calls = OrderedDict()  # the last three parsed earnings calls (AI CALL)
 
     # --- Phase 24: the optional recorder (OFF by default: nothing records until a user starts it). Files live beside the database. ---
     from .recorder import DEFAULT_POLL_S, Recorder
@@ -351,6 +375,7 @@ app.include_router(journal_router)
 app.include_router(ext_router)
 app.include_router(etf_router)
 app.include_router(remote_router)
+app.include_router(routes_files.library_router)
 
 
 @app.get("/api/health")

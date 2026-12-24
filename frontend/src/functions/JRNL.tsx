@@ -2,7 +2,7 @@
  * JRNL: your own trade journal. Import a broker file (Zerodha tradebook, IBKR Flex, Alpaca, or any CSV you map), then read it as FIFO
  * round trips, statistics, behaviour findings (heuristics over YOUR history, not advice) and a Shadow Account (the same entries with one
  * fixed exit rule, replayed through the backtester as a job). Nothing is converted between currencies; one currency is shown at a time.
- * Keys: 1-5 view · C currency · R reload · S run the shadow account · I import · X twice clears the journal · J/K move.
+ * Keys: 1-5 view · C currency · R reload · S run the shadow account · T capital gains · I import · X twice clears the journal · J/K move.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
@@ -12,10 +12,12 @@ import { errText } from "../net/errText";
 import { journalApi } from "../net/journalApi";
 import { adoptJob, useJob } from "../net/jobs";
 import { useLatest } from "../state/useLatest";
+import { navigate } from "../state/workspace";
 import {
   BROKERS, VIEWS, fmtDur, fmtMoney, fmtPct, fmtRatio, importBody, mappingToText, nextOf, parseArgs,
   type JrnlAnalysis, type JrnlFinding, type JrnlPreview, type JrnlTrip, type JrnlView,
 } from "./journalModel";
+import JournalTax from "./journalTax";
 import type { FunctionProps } from "./registry";
 
 const sign = (x: number): "up" | "down" | "fg" => (x > 0 ? "up" : x < 0 ? "down" : "fg");
@@ -33,7 +35,12 @@ const TRIP_COLS: Column<JrnlTrip>[] = [
   { title: "P&L %", width: 8, align: "right", text: (r) => fmtPct(r.pnl_pct, 2), color: (r) => sign(r.pnl) },
 ];
 
-export default function JRNL({ panelId, args }: FunctionProps) {
+/** `JRNL TAX [2025-26]` is the capital gains table. Everything else is the journal itself. */
+export default function JRNL(props: FunctionProps) {
+  return props.args[0]?.toUpperCase() === "TAX" ? <JournalTax {...props} /> : <Journal {...props} />;
+}
+
+function Journal({ panelId, args }: FunctionProps) {
   const parsed = useMemo(() => parseArgs(args), [args]);
   const [view, setView] = useState<JrnlView>(parsed.view);
   const [currency, setCurrency] = useState<string | undefined>(parsed.currency);
@@ -84,6 +91,7 @@ export default function JRNL({ panelId, args }: FunctionProps) {
         }
         const k = e.key.toLowerCase();
         if (k === "i") return setView("IMPORT"), true;
+        if (k === "t") return navigate(panelId, { fn: "JRNL", args: ["TAX"] }), true;
         if (k === "r") return load(latest.current.currency), true;
         if (k === "c" && d && d.currencies.length > 1) {
           setCurrency(nextOf(d.currencies.map((x) => x.currency), d.currency ?? d.currencies[0].currency));
@@ -119,7 +127,7 @@ export default function JRNL({ panelId, args }: FunctionProps) {
         </span>
       ))}
       <span className="dim">
-        · {data && !data.empty ? `${data.currency} (${data.currencies.map((c) => `${c.currency} ${c.round_trips}`).join(", ")})` : ""} · C CURRENCY · R RELOAD
+        · {data && !data.empty ? `${data.currency} (${data.currencies.map((c) => `${c.currency} ${c.round_trips}`).join(", ")})` : ""} · T CAPITAL GAINS (INDIA) · C CURRENCY · R RELOAD
         · X TWICE CLEARS
       </span>
       {confirm && <span className="err"> · CLEAR THE WHOLE JOURNAL? PRESS X AGAIN</span>}
@@ -129,7 +137,7 @@ export default function JRNL({ panelId, args }: FunctionProps) {
   return (
     <div className="fn">
       {tabs}
-      {parsed.bad && <div className="err">{parsed.bad} · USAGE: JRNL [TRIPS|STATS|FINDINGS|SHADOW|IMPORT] [CCY]</div>}
+      {parsed.bad && <div className="err">{parsed.bad} · USAGE: JRNL [TRIPS|STATS|FINDINGS|SHADOW|IMPORT] [CCY], OR JRNL TAX [2025-26]</div>}
       {msg && <div className={msg.startsWith("ERR") ? "err" : "dim"}>{msg}</div>}
       {view === "IMPORT" && <ImportView panelId={panelId} onDone={() => load(undefined)} />}
       {view !== "IMPORT" && !data && !msg && <div className="dim">LOADING…</div>}

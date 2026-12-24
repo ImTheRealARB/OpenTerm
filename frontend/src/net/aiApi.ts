@@ -3,7 +3,7 @@
  * the audit ledger and theses. Model output is never cached, so every call here is uncached; errors come back as `RawReply`
  * (the panels word them) rather than thrown, except a network failure ("BACKEND DOWN").
  */
-import { sendRaw } from "./core";
+import { send, sendRaw } from "./core";
 import { parseSse } from "./sse";
 
 /** The event `streamPost` makes up when the server refuses the request, so a panel shows it like any other stream error. */
@@ -61,6 +61,12 @@ export const aiApi = {
   /** Reads an uploaded file (PDF, text) as the AI document. */
   uploadDoc: <T>(file: File) =>
     sendRaw<T>("POST", `/api/ai/doc/upload?name=${encodeURIComponent(file.name)}`, { body: file, contentType: "application/octet-stream" }),
+  /** LIB: adds a document to the library / takes one out. An error is thrown with the server's words. */
+  libraryAdd: async (file: File) => {
+    const r = await sendRaw<{ error?: string }>("POST", `/api/library/upload?name=${encodeURIComponent(file.name)}`, { body: file, contentType: "application/octet-stream" });
+    if (!r.ok) throw new Error(r.json?.error ?? `HTTP ${r.status}`);
+  },
+  libraryRemove: (id: string) => send("DELETE", `/api/library/${encodeURIComponent(id)}`),
   swarmPresets: <T>() => sendRaw<T>("GET", "/api/ai/swarm/presets"),
   swarmRuns: <T>() => sendRaw<T>("GET", "/api/ai/runs?kind=swarm"),
   ledger: <T>() => sendRaw<T>("GET", "/api/ai/ledger?limit=100"),

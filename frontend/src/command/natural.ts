@@ -98,6 +98,7 @@ const INTENTS: [RegExp, string[], string[]?][] = [
   [/\bceo\b|\bcfo\b|\bmanagement\b|\bexecutives?\b|\bofficers?\b|\bleadership\b|\bboard of directors\b|\bwho runs\b/, ["MGMT"]],
   [/\bdelivery(?: percent(?:age)?| %| data| volume)?\b|\bdelivered\b/, ["DLV"]],
   [/\bpromoters?(?: holdings?| stake| shareholding)?\b|\bshareholding(?: pattern)?\b|\bfii holdings?\b/, ["HDS"]],
+  [/\b(?:earnings|results|conference|analyst|investor|management) calls?\b|\bconcalls?\b|\btranscripts?\b/, ["AI"], ["CALL"]],
   [/\bannouncements?\b/, ["FIL"]],
   [/\bpledg(?:e|ed|ing)\b/, ["DES"]],
   [/\b(?:stock |share )?splits?\b/, ["SPLT"]],
@@ -136,7 +137,7 @@ const INTENTS: [RegExp, string[], string[]?][] = [
  * EE shows estimates by period), so the words are dropped and the `why` says so, instead of opening financials by mistake.
  */
 const WHEN_REPORTS = /\bwhen (?:does|do|is|will)\b(.*?)\b(?:next )?(?:report(?:s|ing)?|earnings|results)\b(?: earnings| results| next)*/; // the company sits in the middle: keep it
-const EARNINGS_DATE = /\b(?:earnings|results|report|reporting) dates?\b|\bnext earnings\b|\bearnings (?:call|report)\b/;
+const EARNINGS_DATE = /\b(?:earnings|results|report|reporting) dates?\b|\bnext earnings\b|\bearnings report\b/;
 
 /** Lower case, possessives and apostrophes dropped ("apple's" -> "apple"), sentence punctuation to spaces. */
 const clean = (s: string): string =>
@@ -273,8 +274,8 @@ export function interpretNatural(input: string, ctx: NlContext): NlResult {
     if (p.type) args.push(p.type);
     if (p.log) args.push("LOG");
     args.push(...p.indicators);
-  } else if (fn === "FA") {
-    if (period) args.push(period);
+  } else {
+    if (fn === "FA" && period) args.push(period);
     args.push(...fnArgs);
   }
 

@@ -60,7 +60,7 @@ Non-US symbols currently have **one** zero-key source (Yahoo). If Yahoo is down 
 | N (top stories) | Publisher RSS: CNBC, MarketWatch, BBC Business, Economic Times markets, Mint markets (override in `config.yaml` `news.feeds`) | Headlines, the feed's own teaser (max 300 chars, tags stripped) and a link only. Articles open on the publisher's site. Feeds that fail are listed as `NOT ANSWERING`. MarketWatch and Mint sometimes send invalid UTF-8; the bad bytes show as `�`. |
 | N (security) | Yahoo headline RSS, then GDELT | Yahoo RSS is unofficial and sparse outside US listings. The GDELT fallback searches the symbol's base as a keyword (3+ letters only). |
 | N (keyword) | Bing News search RSS, then GDELT DOC 2.0 (English, last 7 days) | Bing: about 12-25 headlines per search, personal and non-commercial use only; its feed labels US Pacific time as GMT, which OpenTerm corrects. GDELT asks for one request every 5 s and answers in 8-12 s from India. It often answers 429 even when calls are spaced; a second search inside 5 s waits for its slot (up to 6 s). |
-| N, DES for `.NS` / `.BO` | The company's name in Bing News (`"Reliance Industries"`; a one-word name adds `shares`), plus the ticker feeds | Ticker feeds return 0-3 headlines for most Indian companies. A name search can bring in a story that only mentions the company. `CN` still asks by ticker only. GDELT is asked only when nothing else answers |
+| N, CN, DES for `.NS` / `.BO` | The company's name in Bing News (`"Reliance Industries"`; a one-word name adds `shares`), plus the ticker feeds | Ticker feeds return 0-3 headlines for most Indian companies. A name search can bring in a story that only mentions the company. GDELT is asked only when nothing else answers |
 | MOV | Nasdaq.com market movers (US only) | Includes warrants and penny stocks as Nasdaq reports them. Each tab shows Nasdaq's own "data as of" (tabs can be from different sessions). %CHG on the share-volume tab is derived from the reported last and change. Slow (4-5 s), hence a 12 s timeout. Yahoo predefined screeners returned zero rows on 2026-10-17 (a Saturday, with and without crumb), so they are not used. |
 | CRYP | CoinGecko markets (top 50), then Binance `data-api.binance.vision` 24 h tickers | CoinGecko keyless is roughly 5-30 calls/min (backend TTL 60 s). Binance fallback: 22 fixed USDT pairs, prices in USDT, no rank or market cap (blank). Binance rejects the whole call if one pair does not exist. |
 | WEI, FX, FXC, CMDTY | Yahoo quotes + stream (same path as Q) | Fixed symbol lists in `frontend/src/functions/boards.ts`, all checked on Yahoo spark. FXC crosses are triangulated through USD from `USDxxx=X` legs; a missing leg leaves the cell blank. Commodity units are contract specs (USC = US cents). |
@@ -219,7 +219,7 @@ Probed 2026-10-17. All of it works with zero keys except FRED search and series 
 - **Real-time quotes (`RT IEX`)** are the last trade on IEX only (one exchange, about 2-3% of volume): the price can differ from the consolidated last
   sale and the size is IEX volume. Polled once a second for at most 100 US symbols; Yahoo ticks resume when IEX stops answering for 5 seconds.
 - **CN** leaves GDELT out (one call per 5 s, 8-12 s answers); `N <SYM>` still uses it as a fallback. The score is a fixed positive/negative word list.
-- **News alerts** are evaluated in the open browser app only (like price alerts); a headline older than the alert never fires it.
+- **News alerts** are checked by the OpenTerm server, with or without an open tab; a headline older than the alert never fires it.
 
 ## Imported bars (Phase 12 step 8)
 - `IMPORT` stores daily bars you provide; they are never from a market source and are labelled LOCAL DATA in GP and BT. There is no
@@ -329,7 +329,7 @@ No key is needed for any of them. Each table header shows the source, its age an
 - `IMAP` uses the Nasdaq screener (US names with a market cap); rows without one have no tile; default 3,000 tiles (`N=` up to 5,000). Colour bands: under 0.25% flat, then 1%, 2%, 3%+.
 - `SEAS` uses the UTC date of each bar and daily history (adjusted close when the source has it); the month or ISO week still in progress is left out.
 
-- **Alert delivery (Phase 17).** Alerts are evaluated in the browser on live ticks, so email, Telegram and webhook messages go out only while an OpenTerm tab is open (the tab reports the firing to the backend, which then sends). Nothing is sent when the app is closed. Each firing is delivered once; every attempt is logged (last 500) in `deliveries`.
+- **Alert delivery (Phase 17).** The OpenTerm server checks price, percent and news alerts, so email, Telegram and webhook messages go out with no tab open. The server must be running: a computer that is off or asleep sends nothing. A `SCRIPT=` alert with `ON=BROWSER` still needs an open tab. Each firing is delivered once; every attempt is logged (last 500) in `deliveries`.
 
 ## Phase 29 gaps (2026-11-30)
 

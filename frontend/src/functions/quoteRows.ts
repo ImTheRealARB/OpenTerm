@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { CellColor, Column, GridHandle } from "../components/Grid";
-import { fmtAge, fmtBig, fmtChg, fmtPct, fmtPrice, fmtTime, sign } from "../format";
+import { fmtAge, fmtBig, fmtChg, fmtPct, fmtTime, priceOf, sign } from "../format";
 import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
 import type { Quote, QuoteResult } from "../net/types";
@@ -107,12 +107,12 @@ export const QUOTE_COLUMNS: Column<QRow>[] = [
   { title: "SECURITY", width: 11, text: (r) => r.symbol, color: (r) => (r.error ? "err" : "fg") },
   { title: "SRC", width: 9, text: srcText, color: srcColor },
   { title: "NAME", width: 14, text: (r) => r.error ?? r.q?.name ?? "", color: (r) => (r.error ? "err" : "dim") },
-  { title: "LAST", width: 12, align: "right", text: (r) => fmtPrice(price(r)), color: lastColor, flash: lastFlash },
-  { title: "CHG", width: 10, align: "right", text: (r) => fmtChg(chg(r), price(r)), color: (r) => dirColor(chg(r)) },
+  { title: "LAST", width: 12, align: "right", text: (r) => priceOf(r.symbol)(price(r)), color: lastColor, flash: lastFlash },
+  { title: "CHG", width: 10, align: "right", text: (r) => fmtChg(chg(r), price(r), r.symbol), color: (r) => dirColor(chg(r)) },
   { title: "%CHG", width: 8, align: "right", text: (r) => fmtPct(pct(r)), color: (r) => dirColor(pct(r)) },
   { title: "VOLUME", width: 9, align: "right", text: (r) => fmtBig(vol(r)) },
-  { title: "HIGH", width: 11, align: "right", text: (r) => fmtPrice(high(r)) },
-  { title: "LOW", width: 11, align: "right", text: (r) => fmtPrice(low(r)) },
+  { title: "HIGH", width: 11, align: "right", text: (r) => priceOf(r.symbol)(high(r)) },
+  { title: "LOW", width: 11, align: "right", text: (r) => priceOf(r.symbol)(low(r)) },
   { title: "TIME", width: 8, align: "right", text: (r) => fmtTime(quoteTime(r)) },
   { title: "CCY", width: 4, text: (r) => r.q?.currency ?? "", color: () => "dim" },
 ];

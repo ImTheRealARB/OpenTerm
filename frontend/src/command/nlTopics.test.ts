@@ -142,3 +142,12 @@ describe("nothing understood", () => {
 it("the two lists of codes that use the panel's security are equal (one is in the startup bundle, one is lazy)", () => {
   expect([...USES_STICKY].sort()).toEqual([...TAKES_SECURITY].sort());
 });
+
+describe("screens added in the India build", () => {
+  table([
+    ["my calendar", "CAL"], ["show my upcoming earnings", "CAL"], ["my files", "LIB"], ["upload an annual report", "LIB"], ["search my documents", "LIB"],
+    ["my portfolio", "PORT"], ["capital gains report", "JRNL TAX"], ["my capital gains", "JRNL TAX"], ["best small cap funds", "MF RANK SMALL CAP"],
+    ["mutual fund rankings", "MF RANK"], ["what is trending", "N TRENDS"], ["compare apple and microsoft side by side", "AAPL COMP MSFT"],
+    ["apple forecast model", "AAPL MODEL"], ["trent earnings call", "TRENT.NS AI CALL"],
+  ]);
+});

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LivePrice } from "../components/LivePrice";
-import { fmtAge, fmtBig, fmtNum, fmtPct, fmtPrice } from "../format";
+import { fmtAge, fmtBig, fmtNum, fmtPct, priceOf } from "../format";
 import { fallbackText } from "./fallbackText";
 import { PanelNote, plainLine, type NoteAction } from "../components/PanelNote";
 import { Tile } from "../components/Tile";
@@ -55,14 +55,14 @@ interface Profile {
 
 type Result<T> = { env?: Envelope<T>; error?: string; /** the 424 failure, when the cause is a missing API key */ keyError?: ApiError };
 
-function Range52({ lo, hi, px }: { lo: number | null; hi: number | null; px: number | null }) {
-  if (lo == null || hi == null || px == null || hi <= lo) return <span>{fmtPrice(lo)} - {fmtPrice(hi)}</span>;
+function Range52({ symbol, lo, hi, px }: { symbol: string; lo: number | null; hi: number | null; px: number | null }) {
+  if (lo == null || hi == null || px == null || hi <= lo) return <span>{priceOf(symbol)(lo)} - {priceOf(symbol)(hi)}</span>;
   const width = 20;
   const pos = Math.max(0, Math.min(width - 1, Math.round(((px - lo) / (hi - lo)) * (width - 1))));
   const bar = "-".repeat(pos) + "|" + "-".repeat(width - 1 - pos);
   return (
     <span>
-      {fmtPrice(lo)} <span className="dim">{bar}</span> {fmtPrice(hi)}
+      {priceOf(symbol)(lo)} <span className="dim">{bar}</span> {priceOf(symbol)(hi)}
     </span>
   );
 }
@@ -267,7 +267,7 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
         ["FLOAT", fmtBig(p.float_shares)],
         ["AVG VOLUME", fmtBig(p.avg_volume)],
         ["EMPLOYEES", p.employees == null ? "—" : p.employees.toLocaleString("en-US")],
-        ["DAY RANGE", q ? `${fmtPrice(q.low)} - ${fmtPrice(q.high)}` : "—"],
+        ["DAY RANGE", q ? `${priceOf(symbol)(q.low)} - ${priceOf(symbol)(q.high)}` : "—"],
       ]
     : [];
 
@@ -302,7 +302,7 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
           {p && (
             <div style={{ margin: "4px 0" }}>
               <span className="dim" {...termProps("52-WEEK RANGE", gui)}>{gui ? "52-week range " : "52W RANGE "}</span>
-              <Range52 lo={p.low_52w ?? q?.low_52w ?? null} hi={p.high_52w ?? q?.high_52w ?? null} px={q?.price ?? null} />
+              <Range52 symbol={symbol} lo={p.low_52w ?? q?.low_52w ?? null} hi={p.high_52w ?? q?.high_52w ?? null} px={q?.price ?? null} />
             </div>
           )}
           {!unknown && <YearChart symbol={symbol} gui={gui} reload={reload} />}

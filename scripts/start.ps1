@@ -38,10 +38,16 @@ $url = "http://localhost:$port"
 $env:OPENTERM_STATIC_DIR = $dist
 $be = Start-Process -PassThru -NoNewWindow -WorkingDirectory "$root\backend" uv -ArgumentList "run", "--no-dev", "python", "-m", "openterm"
 try {
+  # Wait for the port first, with a 100 ms limit per try: on Windows a web request to a port that is not open yet takes over 2 s to
+  # fail, so asking with Invoke-WebRequest straight away made every start 1 to 3 s longer than the server needs (about 1.6 s).
   $ready = $false
-  for ($i = 0; $i -lt 60 -and -not $ready -and -not $be.HasExited; $i++) {
+  $deadline = (Get-Date).AddSeconds(60)
+  while (-not $ready -and -not $be.HasExited -and (Get-Date) -lt $deadline) {
+    $probe = New-Object Net.Sockets.TcpClient
+    try { $open = $probe.ConnectAsync("127.0.0.1", [int]$port).Wait(100) } catch { $open = $false } finally { $probe.Dispose() }
+    if (-not $open) { continue }
     # 127.0.0.1, not localhost: PowerShell 5.1 tries IPv6 first and loses ~2 s per request on "localhost".
-    try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "http://127.0.0.1:$port/api/sources" | Out-Null; $ready = $true } catch { Start-Sleep -Milliseconds 500 }
+    try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "http://127.0.0.1:$port/api/sources" | Out-Null; $ready = $true } catch { Start-Sleep -Milliseconds 200 }
   }
   if (-not $ready) { throw "backend did not start on $url (is the port in use?)" }
   Write-Host "OpenTerm is running at $url  (Ctrl+C to stop)"

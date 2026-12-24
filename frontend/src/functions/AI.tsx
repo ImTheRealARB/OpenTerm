@@ -74,7 +74,7 @@ function TurnView({ t }: { t: Turn }) {
       {t.filing && (
         <div className="dim" data-testid="ai-filing">
           {/* Phase 32: every FILING answer (CHAIN customers and suppliers, EARNINGS release numbers, ...) is the model's extraction, checked quote by quote below */}
-          AI-EXTRACTED · {t.filing.source} · {t.filing.symbol} {t.filing.form} · FILED {t.filing.filed} · ACCESSION {t.filing.accession} · {t.filing.sections} SECTIONS · {t.filing.passages} PASSAGES
+          AI-EXTRACTED · {[t.filing.source, `${t.filing.symbol} ${t.filing.form}`.trim(), t.filing.filed && `FILED ${t.filing.filed}`, t.filing.accession && `ACCESSION ${t.filing.accession}`].filter(Boolean).join(" · ")} · {t.filing.sections} {t.filing.mode === "files" || t.filing.mode === "call" ? "PAGES" : "SECTIONS"} · {t.filing.passages} PASSAGES
         </div>
       )}
       {t.passages && t.passages.length > 0 && (
@@ -165,7 +165,7 @@ function TurnView({ t }: { t: Turn }) {
   );
 }
 
-export default function AI({ panelId, args }: FunctionProps) {
+export default function AI({ panelId, args, security }: FunctionProps) {
   const ai = useStore(settingsStore, (s) => s.ai);
   // The chat and the loaded document live in per-panel memory, not in useState: a typed command
   // (`AI what drove margins?`) remounts the panel, and component state would be wiped with it.
@@ -192,10 +192,10 @@ export default function AI({ panelId, args }: FunctionProps) {
   }, []);
 
   const send = useCallback(
-    async (question: string, mode: "ask" | "bt" | "btcode" | "chart" | "auto" | "filing" = "ask", filing?: { symbol: string; form: string | null; drivers: boolean; preset?: "guidance" | "chain" | "earnings" }) => {
+    async (question: string, mode: "ask" | "bt" | "btcode" | "chart" | "auto" | "filing" | "files" | "call" = "ask", filing?: { symbol: string; form: string | null; drivers: boolean; preset?: "guidance" | "chain" | "earnings" }) => {
       const { turns: cur, ai: cfg, doc: curDoc } = state.current;
-      if ((mode !== "chart" && !question.trim()) || cur.some((t) => t.status === "running")) return;
-      const label = mode === "btcode" ? "AI BT CODE" : mode === "bt" ? "AI BT" : mode === "chart" ? "AI CHART" : mode === "auto" ? "AI AUTO" : mode === "filing" ? `AI FILING ${filing?.symbol ?? ""}` : "";
+      if ((mode !== "chart" && mode !== "call" && !question.trim()) || cur.some((t) => t.status === "running")) return;
+      const label = mode === "btcode" ? "AI BT CODE" : mode === "bt" ? "AI BT" : mode === "chart" ? "AI CHART" : mode === "auto" ? "AI AUTO" : mode === "filing" ? `AI FILING ${filing?.symbol ?? ""}` : mode === "files" ? "AI FILES" : mode === "call" ? `AI CALL ${filing?.symbol ?? ""}` : "";
       const shown = label ? `${label} ${question}`.trim() : question;
       const shot = mode === "chart" ? latestChartShot() : null;
       const image = shot?.shot() ?? null;
@@ -230,11 +230,13 @@ export default function AI({ panelId, args }: FunctionProps) {
       try {
         const asking = mode === "ask" && curDoc;
         const url =
-          mode === "btcode" ? "/api/ai/bt_code" : mode === "bt" ? "/api/ai/bt" : mode === "auto" ? "/api/ai/auto" : mode === "chart" ? "/api/ai/chart" : mode === "filing" ? "/api/ai/filing" : asking ? "/api/ai/doc/ask" : "/api/ai/chat";
+          mode === "btcode" ? "/api/ai/bt_code" : mode === "bt" ? "/api/ai/bt" : mode === "auto" ? "/api/ai/auto" : mode === "chart" ? "/api/ai/chart" : mode === "filing" ? "/api/ai/filing" : mode === "files" ? "/api/ai/files" : mode === "call" ? "/api/ai/call" : asking ? "/api/ai/doc/ask" : "/api/ai/chat";
         const payload =
           mode === "bt" || mode === "btcode"
             ? { idea: question, model: cfg.model, provider: cfg.provider }
-            : mode === "filing" && filing
+            : mode === "files" || mode === "call"
+              ? { question, ...(mode === "call" ? { symbol: filing?.symbol } : {}), model: cfg.model, provider: cfg.provider }
+              : mode === "filing" && filing
               ? { symbol: filing.symbol, ...(filing.form ? { form: filing.form } : {}), ...(filing.preset ? { mode: filing.preset } : filing.drivers ? { mode: "drivers" } : { question }), model: cfg.model, provider: cfg.provider }
               : mode === "auto"
               ? { hypothesis: question, model: cfg.model, provider: cfg.provider }
@@ -315,7 +317,7 @@ export default function AI({ panelId, args }: FunctionProps) {
   useEffect(() => {
     void refreshSpend();
     if (consumed.current === args || !args.length) return;
-    const a = aiArgs(args);
+    const a = aiArgs(args, security?.symbol);
     if (a.mode === "ask" && !a.text) return; // nothing to do, leave the args as typed
     consumed.current = args;
     // Clear the args FIRST: this rewrites the panel's view object, and a stream's panel-gone watch
@@ -330,6 +332,10 @@ export default function AI({ panelId, args }: FunctionProps) {
       void loadFiling(a.symbol, a.form);
     } else if (a.mode === "filing") {
       void send(a.text, "filing", { symbol: a.symbol, form: a.form, drivers: a.drivers, preset: a.preset });
+    } else if (a.mode === "files") {
+      void send(a.text, "files");
+    } else if (a.mode === "call") {
+      void send(a.text, "call", { symbol: a.symbol, form: null, drivers: false });
     } else if (a.mode === "bad") {
       setTurns([reduceTurn(newTurn("AI " + args.join(" ")), { type: "error", kind: "usage", text: a.error })]);
     } else if (a.mode !== "ask" || a.text) {
@@ -337,7 +343,7 @@ export default function AI({ panelId, args }: FunctionProps) {
     }
   // loadFiling is re-created every render but only calls setNote/setDoc (stable); listing it would re-run this effect (a spend fetch) each render.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- loadFiling only touches stable setters; re-running would refetch spend every render
-  }, [args, panelId, send, refreshSpend, setDoc, setTurns]);
+  }, [args, panelId, send, refreshSpend, setDoc, setTurns, security?.symbol]);
 
   useEffect(() => {
     const el = log.current;

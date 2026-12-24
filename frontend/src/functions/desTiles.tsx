@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { Headline } from "../components/Headline";
 import { Tile } from "../components/Tile";
-import { fmtAge, fmtPct, fmtPrice } from "../format";
+import { fmtAge, fmtPct, priceOf } from "../format";
 import type { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
 import { researchApi } from "../net/researchApi";
@@ -98,7 +98,7 @@ export function YearChart({ symbol, gui, reload }: Omit<TileArgs, "panelId">) {
         <>
           <div className="des-chart">
             <div className="des-plot">
-              <svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label={`${symbol}: daily closes for one year, low ${fmtPrice(chart.low)}, high ${fmtPrice(chart.high)}`}>
+              <svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label={`${symbol}: daily closes for one year, low ${priceOf(symbol)(chart.low)}, high ${priceOf(symbol)(chart.high)}`}>
                 {chart.ticks.map((t) => (
                   <line key={t.x} x1={t.x} x2={t.x} y1={0} y2={100} className="des-tick" />
                 ))}
@@ -111,8 +111,8 @@ export function YearChart({ symbol, gui, reload }: Omit<TileArgs, "panelId">) {
               ))}
             </div>
             <div className="des-range dim">
-              <span>{fmtPrice(chart.high)}</span>
-              <span>{fmtPrice(chart.low)}</span>
+              <span>{priceOf(symbol)(chart.high)}</span>
+              <span>{priceOf(symbol)(chart.low)}</span>
             </div>
           </div>
           <div>

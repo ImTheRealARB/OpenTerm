@@ -73,18 +73,18 @@ def require_json_type(request: Request) -> None:
         raise UserDataError(K.BAD_REQUEST, "CONTENT-TYPE MUST BE application/json")
 
 
-async def read_capped(request: Request) -> bytes:
-    """The request body, refused above MAX_BODY. Reads the stream chunk by chunk, so a chunked upload with no Content-Length
+async def read_capped(request: Request, limit: int = MAX_BODY) -> bytes:
+    """The request body, refused above `limit`. Reads the stream chunk by chunk, so a chunked upload with no Content-Length
     cannot make us buffer gigabytes before the size is checked."""
     declared = request.headers.get("content-length", "")
-    if declared.isdigit() and int(declared) > MAX_BODY:  # refuse before buffering it
-        raise UserDataError(K.TOO_LARGE, f"BODY OVER {MAX_BODY // 1_000_000} MB")
+    if declared.isdigit() and int(declared) > limit:  # refuse before buffering it
+        raise UserDataError(K.TOO_LARGE, f"BODY OVER {limit // 1_000_000} MB")
     chunks: list[bytes] = []
     size = 0
     async for chunk in request.stream():
         size += len(chunk)
-        if size > MAX_BODY:
-            raise UserDataError(K.TOO_LARGE, f"BODY OVER {MAX_BODY // 1_000_000} MB")
+        if size > limit:
+            raise UserDataError(K.TOO_LARGE, f"BODY OVER {limit // 1_000_000} MB")
         chunks.append(chunk)
     return b"".join(chunks)
 
