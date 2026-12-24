@@ -1,0 +1,3419 @@
+{
+ "status": 200,
+ "body": {
+  "timeseries": {
+   "result": [
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualCurrentLiabilities"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCurrentLiabilities": [
+      {
+       "dataId": 23047,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4769000000.0,
+        "fmt": "4.77B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4651000000.0,
+        "fmt": "4.65B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5012000000.0,
+        "fmt": "5.01B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5516000000.0,
+        "fmt": "5.52B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualOperatingRevenue"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOperatingRevenue": [
+      {
+       "dataId": 20112,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 18212000000.0,
+        "fmt": "18.21B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 520000000.0,
+         "segmentType": "Business",
+         "segmentName": "All Other Segments",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2246000000.0,
+         "segmentType": "Business",
+         "segmentName": "Communication",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2300000000.0,
+         "segmentType": "Business",
+         "segmentName": "Energy, Utilities, Resources and Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 5434000000.0,
+         "segmentType": "Business",
+         "segmentName": "Financial Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 1472000000.0,
+         "segmentType": "Business",
+         "segmentName": "Hi-Tech",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1251000000.0,
+         "segmentType": "Business",
+         "segmentName": "Life Sciences",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2357000000.0,
+         "segmentType": "Business",
+         "segmentName": "Manufacturing",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2632000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        }
+       ],
+       "geographicSegmentData": [
+        {
+         "dataValue": 4670000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Europe",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 478000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "India",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 11262000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "North America",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 1802000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Rest of the World",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 18562000000.0,
+        "fmt": "18.56B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 575000000.0,
+         "segmentType": "Business",
+         "segmentName": "All Other Segments",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2173000000.0,
+         "segmentType": "Business",
+         "segmentName": "Communication",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2417000000.0,
+         "segmentType": "Business",
+         "segmentName": "Energy, Utilities, Resources and Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 5093000000.0,
+         "segmentType": "Business",
+         "segmentName": "Financial Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 1498000000.0,
+         "segmentType": "Business",
+         "segmentName": "Hi-Tech",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1391000000.0,
+         "segmentType": "Business",
+         "segmentName": "Life Sciences",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2696000000.0,
+         "segmentType": "Business",
+         "segmentName": "Manufacturing",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2719000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        }
+       ],
+       "geographicSegmentData": [
+        {
+         "dataValue": 5105000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Europe",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 469000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "India",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 11163000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "North America",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 1825000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Rest of the World",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 19277000000.0,
+        "fmt": "19.28B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 570000000.0,
+         "segmentType": "Business",
+         "segmentName": "All Other Segments",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2260000000.0,
+         "segmentType": "Business",
+         "segmentName": "Communication",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2568000000.0,
+         "segmentType": "Business",
+         "segmentName": "Energy, Utilities, Resources and Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 5342000000.0,
+         "segmentType": "Business",
+         "segmentName": "Financial Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 1548000000.0,
+         "segmentType": "Business",
+         "segmentName": "Hi-Tech",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1400000000.0,
+         "segmentType": "Business",
+         "segmentName": "Life Sciences",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2980000000.0,
+         "segmentType": "Business",
+         "segmentName": "Manufacturing",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 2609000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        }
+       ],
+       "geographicSegmentData": [
+        {
+         "dataValue": 5745000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Europe",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 593000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "India",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 11166000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "North America",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 1773000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Rest of the World",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 20158000000.0,
+        "fmt": "20.16B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyCostOfRevenue"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyCostOfRevenue": [
+      {
+       "dataId": 20013,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3516000000.0,
+        "fmt": "3.52B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3660000000.0,
+        "fmt": "3.66B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3485000000.0,
+        "fmt": "3.48B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3482000000.0,
+        "fmt": "3.48B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3547000000.0,
+        "fmt": "3.55B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyInterestExpense"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyInterestExpense": [
+      {
+       "dataId": 20057,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 12000000.0,
+        "fmt": "12.00M"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 11000000.0,
+        "fmt": "11.00M"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 12000000.0,
+        "fmt": "12.00M"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 13000000.0,
+        "fmt": "13.00M"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 12000000.0,
+        "fmt": "12.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyCapitalExpenditure"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyCapitalExpenditure": [
+      {
+       "dataId": 26005,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -56000000.0,
+        "fmt": "-56.00M"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -47000000.0,
+        "fmt": "-47.00M"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -104000000.0,
+        "fmt": "-104.00M"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -81000000.0,
+        "fmt": "-81.00M"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -86000000.0,
+        "fmt": "-86.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyOperatingIncome"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyOperatingIncome": [
+      {
+       "dataId": 20109,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1065000000.0,
+        "fmt": "1.06B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 937000000.0,
+        "fmt": "937.00M"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 8000000.0,
+         "segmentType": "Business",
+         "segmentName": "All Other Segments",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 105000000.0,
+         "segmentType": "Business",
+         "segmentName": "Communication",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 167000000.0,
+         "segmentType": "Business",
+         "segmentName": "Energy, Utilities, Resources and Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 362000000.0,
+         "segmentType": "Business",
+         "segmentName": "Financial Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 86000000.0,
+         "segmentType": "Business",
+         "segmentName": "Hi-Tech",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 78000000.0,
+         "segmentType": "Business",
+         "segmentName": "Life Sciences",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 195000000.0,
+         "segmentType": "Business",
+         "segmentName": "Manufacturing",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 209000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -273000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable expenses",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1055000000.0,
+        "fmt": "1.05B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1072000000.0,
+        "fmt": "1.07B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1079000000.0,
+        "fmt": "1.08B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyCurrentDebt"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualCashAndCashEquivalents"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCashAndCashEquivalents": [
+      {
+       "dataId": 23030,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1481000000.0,
+        "fmt": "1.48B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1773000000.0,
+        "fmt": "1.77B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 2861000000.0,
+        "fmt": "2.86B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 2341000000.0,
+        "fmt": "2.34B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyStockholdersEquity"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyStockholdersEquity": [
+      {
+       "dataId": 23215,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 11634000000.0,
+        "fmt": "11.63B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 9233000000.0,
+        "fmt": "9.23B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 9786000000.0,
+        "fmt": "9.79B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 9619000000.0,
+        "fmt": "9.62B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 10333000000.0,
+        "fmt": "10.33B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualReconciledDepreciation"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualReconciledDepreciation": [
+      {
+       "dataId": 20315,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 524000000.0,
+        "fmt": "524.00M"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 565000000.0,
+        "fmt": "565.00M"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 569000000.0,
+        "fmt": "569.00M"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 552000000.0,
+        "fmt": "552.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualInterestExpense"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualInterestExpense": [
+      {
+       "dataId": 20057,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 35000000.0,
+        "fmt": "35.00M"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 56000000.0,
+        "fmt": "56.00M"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 49000000.0,
+        "fmt": "49.00M"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 47000000.0,
+        "fmt": "47.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyTotalLiabilitiesNetMinorityInterest"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyTotalLiabilitiesNetMinorityInterest": [
+      {
+       "dataId": 23259,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 6377000000.0,
+        "fmt": "6.38B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 6666000000.0,
+        "fmt": "6.67B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 6606000000.0,
+        "fmt": "6.61B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 6685000000.0,
+        "fmt": "6.68B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 6671000000.0,
+        "fmt": "6.67B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualPretaxIncome"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualPretaxIncome": [
+      {
+       "dataId": 20136,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4125000000.0,
+        "fmt": "4.12B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4346000000.0,
+        "fmt": "4.35B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4447000000.0,
+        "fmt": "4.45B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4506000000.0,
+        "fmt": "4.51B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualFinancingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualFinancingCashFlow": [
+      {
+       "dataId": 26012,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -3288000000.0,
+        "fmt": "-3.29B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -2116000000.0,
+        "fmt": "-2.12B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -2875000000.0,
+        "fmt": "-2.88B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -4485000000.0,
+        "fmt": "-4.49B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyInvestingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyInvestingCashFlow": [
+      {
+       "dataId": 26013,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -630000000.0,
+        "fmt": "-630.00M"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 868000000.0,
+        "fmt": "868.00M"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -719000000.0,
+        "fmt": "-719.00M"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 158000000.0,
+        "fmt": "158.00M"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -642000000.0,
+        "fmt": "-642.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyTotalAssets"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyTotalAssets": [
+      {
+       "dataId": 23220,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 18064000000.0,
+        "fmt": "18.06B"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 15953000000.0,
+        "fmt": "15.95B"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 16446000000.0,
+        "fmt": "16.45B"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 16359000000.0,
+        "fmt": "16.36B"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 17060000000.0,
+        "fmt": "17.06B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualCostOfRevenue"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCostOfRevenue": [
+      {
+       "dataId": 20013,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 12709000000.0,
+        "fmt": "12.71B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 12975000000.0,
+        "fmt": "12.97B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 13405000000.0,
+        "fmt": "13.40B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 14079000000.0,
+        "fmt": "14.08B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyReconciledDepreciation"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyReconciledDepreciation": [
+      {
+       "dataId": 20315,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 135000000.0,
+        "fmt": "135.00M"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 130000000.0,
+        "fmt": "130.00M"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 154000000.0,
+        "fmt": "154.00M"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 131000000.0,
+        "fmt": "131.00M"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 142000000.0,
+        "fmt": "142.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualCashDividendsPaid"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCashDividendsPaid": [
+      {
+       "dataId": 26007,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -1697000000.0,
+        "fmt": "-1.70B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -1777000000.0,
+        "fmt": "-1.78B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -2416000000.0,
+        "fmt": "-2.42B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -2133000000.0,
+        "fmt": "-2.13B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyGrossProfit"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyGrossProfit": [
+      {
+       "dataId": 20046,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1560000000.0,
+        "fmt": "1.56B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1439000000.0,
+        "fmt": "1.44B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1555000000.0,
+        "fmt": "1.55B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1600000000.0,
+        "fmt": "1.60B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1598000000.0,
+        "fmt": "1.60B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualNetIncome"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualNetIncome": [
+      {
+       "dataId": 20091,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 2981000000.0,
+        "fmt": "2.98B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3167000000.0,
+        "fmt": "3.17B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3158000000.0,
+        "fmt": "3.16B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3313000000.0,
+        "fmt": "3.31B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualOperatingIncome"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOperatingIncome": [
+      {
+       "dataId": 20109,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3825000000.0,
+        "fmt": "3.83B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 42000000.0,
+         "segmentType": "Business",
+         "segmentName": "All Other Segments",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 465000000.0,
+         "segmentType": "Business",
+         "segmentName": "Communication",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 639000000.0,
+         "segmentType": "Business",
+         "segmentName": "Energy, Utilities, Resources and Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1346000000.0,
+         "segmentType": "Business",
+         "segmentName": "Financial Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 366000000.0,
+         "segmentType": "Business",
+         "segmentName": "Hi-Tech",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 318000000.0,
+         "segmentType": "Business",
+         "segmentName": "Life Sciences",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 380000000.0,
+         "segmentType": "Business",
+         "segmentName": "Manufacturing",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 793000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -524000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable expenses",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3849000000.0,
+        "fmt": "3.85B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 92000000.0,
+         "segmentType": "Business",
+         "segmentName": "All Other Segments",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 445000000.0,
+         "segmentType": "Business",
+         "segmentName": "Communication",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 664000000.0,
+         "segmentType": "Business",
+         "segmentName": "Energy, Utilities, Resources and Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1127000000.0,
+         "segmentType": "Business",
+         "segmentName": "Financial Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 379000000.0,
+         "segmentType": "Business",
+         "segmentName": "Hi-Tech",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 350000000.0,
+         "segmentType": "Business",
+         "segmentName": "Life Sciences",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 510000000.0,
+         "segmentType": "Business",
+         "segmentName": "Manufacturing",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 832000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -565000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable expenses",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4077000000.0,
+        "fmt": "4.08B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 98000000.0,
+         "segmentType": "Business",
+         "segmentName": "All Other Segments",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 395000000.0,
+         "segmentType": "Business",
+         "segmentName": "Communication",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 721000000.0,
+         "segmentType": "Business",
+         "segmentName": "Energy, Utilities, Resources and Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1312000000.0,
+         "segmentType": "Business",
+         "segmentName": "Financial Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 381000000.0,
+         "segmentType": "Business",
+         "segmentName": "Hi-Tech",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 315000000.0,
+         "segmentType": "Business",
+         "segmentName": "Life Sciences",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 574000000.0,
+         "segmentType": "Business",
+         "segmentName": "Manufacturing",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 844000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -569000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable expenses",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4089000000.0,
+        "fmt": "4.09B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 80000000.0,
+         "segmentType": "Business",
+         "segmentName": "All Other Segments",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 434000000.0,
+         "segmentType": "Business",
+         "segmentName": "Communication",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 675000000.0,
+         "segmentType": "Business",
+         "segmentName": "Energy, Utilities, Resources and Services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 1427000000.0,
+         "segmentType": "Business",
+         "segmentName": "Financial Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 363000000.0,
+         "segmentType": "Business",
+         "segmentName": "Hi-Tech",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 276000000.0,
+         "segmentType": "Business",
+         "segmentName": "Life Sciences",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 726000000.0,
+         "segmentType": "Business",
+         "segmentName": "Manufacturing",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 799000000.0,
+         "segmentType": "Business",
+         "segmentName": "Retail",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": -695000000.0,
+         "segmentType": "Business",
+         "segmentName": "Unallocable expenses",
+         "isPrimarySegment": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualCapitalExpenditure"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCapitalExpenditure": [
+      {
+       "dataId": 26005,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -319000000.0,
+        "fmt": "-319.00M"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -266000000.0,
+        "fmt": "-266.00M"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -263000000.0,
+        "fmt": "-263.00M"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -306000000.0,
+        "fmt": "-306.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualOperatingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOperatingCashFlow": [
+      {
+       "dataId": 26014,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 2853000000.0,
+        "fmt": "2.85B"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3148000000.0,
+        "fmt": "3.15B"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4351000000.0,
+        "fmt": "4.35B"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 4039000000.0,
+        "fmt": "4.04B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyCashAndCashEquivalents"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyCashAndCashEquivalents": [
+      {
+       "dataId": 23030,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 3539000000.0,
+        "fmt": "3.54B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 2216000000.0,
+        "fmt": "2.22B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 2341000000.0,
+        "fmt": "2.34B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 2287000000.0,
+        "fmt": "2.29B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 2541000000.0,
+        "fmt": "2.54B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyCurrentLiabilities"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyCurrentLiabilities": [
+      {
+       "dataId": 23047,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5224000000.0,
+        "fmt": "5.22B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5555000000.0,
+        "fmt": "5.55B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5516000000.0,
+        "fmt": "5.52B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5588000000.0,
+        "fmt": "5.59B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5590000000.0,
+        "fmt": "5.59B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyCurrentAssets"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyCurrentAssets": [
+      {
+       "dataId": 23044,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 11913000000.0,
+        "fmt": "11.91B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 10065000000.0,
+        "fmt": "10.06B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 10912000000.0,
+        "fmt": "10.91B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 10405000000.0,
+        "fmt": "10.40B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 11035000000.0,
+        "fmt": "11.04B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyOperatingRevenue"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyOperatingRevenue": [
+      {
+       "dataId": 20112,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5076000000.0,
+        "fmt": "5.08B"
+       }
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5099000000.0,
+        "fmt": "5.10B"
+       }
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5040000000.0,
+        "fmt": "5.04B"
+       }
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5082000000.0,
+        "fmt": "5.08B"
+       }
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5145000000.0,
+        "fmt": "5.14B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyCashDividendsPaid"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyCashDividendsPaid": [
+      {
+       "dataId": 26007,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -1000000.0,
+        "fmt": "-1.00M"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -1070000000.0,
+        "fmt": "-1.07B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 0.0,
+        "fmt": "0.00"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -1070000000.0,
+        "fmt": "-1.07B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 0.0,
+        "fmt": "0.00"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualSellingGeneralAndAdministration"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualSellingGeneralAndAdministration": [
+      {
+       "dataId": 20159,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1678000000.0,
+        "fmt": "1.68B"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1578000000.0,
+        "fmt": "1.58B"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1631000000.0,
+        "fmt": "1.63B"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1826000000.0,
+        "fmt": "1.83B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyRepurchaseOfCapitalStock"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200
+     ],
+     "quarterlyRepurchaseOfCapitalStock": [
+      {
+       "dataId": 26184,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 0.0,
+        "fmt": "0.00"
+       }
+      },
+      {
+       "dataId": 26184,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -1000000.0,
+        "fmt": "-1.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualGrossProfit"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualGrossProfit": [
+      {
+       "dataId": 20046,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5503000000.0,
+        "fmt": "5.50B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5587000000.0,
+        "fmt": "5.59B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5872000000.0,
+        "fmt": "5.87B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 6079000000.0,
+        "fmt": "6.08B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualInvestingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualInvestingCashFlow": [
+      {
+       "dataId": 26013,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -218000000.0,
+        "fmt": "-218.00M"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -708000000.0,
+        "fmt": "-708.00M"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -361000000.0,
+        "fmt": "-361.00M"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 10000000.0,
+        "fmt": "10.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyNetIncome"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyNetIncome": [
+      {
+       "dataId": 20091,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 839000000.0,
+        "fmt": "839.00M"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 747000000.0,
+        "fmt": "747.00M"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 919000000.0,
+        "fmt": "919.00M"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 819000000.0,
+        "fmt": "819.00M"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 817000000.0,
+        "fmt": "817.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlySellingGeneralAndAdministration"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlySellingGeneralAndAdministration": [
+      {
+       "dataId": 20159,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 454000000.0,
+        "fmt": "454.00M"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 455000000.0,
+        "fmt": "455.00M"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 500000000.0,
+        "fmt": "500.00M"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 488000000.0,
+        "fmt": "488.00M"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 469000000.0,
+        "fmt": "469.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyOperatingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyOperatingCashFlow": [
+      {
+       "dataId": 26014,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1157000000.0,
+        "fmt": "1.16B"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 962000000.0,
+        "fmt": "962.00M"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 937000000.0,
+        "fmt": "937.00M"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1036000000.0,
+        "fmt": "1.04B"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1014000000.0,
+        "fmt": "1.01B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualRepurchaseOfCapitalStock"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualRepurchaseOfCapitalStock": [
+      {
+       "dataId": 26184,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -1398000000.0,
+        "fmt": "-1.40B"
+       }
+      },
+      {
+       "dataId": 26184,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 0.0,
+        "fmt": "0.00"
+       }
+      },
+      {
+       "dataId": 26184,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 0.0,
+        "fmt": "0.00"
+       }
+      },
+      {
+       "dataId": 26184,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -2006000000.0,
+        "fmt": "-2.01B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyFinancingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyFinancingCashFlow": [
+      {
+       "dataId": 26012,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -93000000.0,
+        "fmt": "-93.00M"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -3152000000.0,
+        "fmt": "-3.15B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -90000000.0,
+        "fmt": "-90.00M"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -1258000000.0,
+        "fmt": "-1.26B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": -94000000.0,
+        "fmt": "-94.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualTotalLiabilitiesNetMinorityInterest"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualTotalLiabilitiesNetMinorityInterest": [
+      {
+       "dataId": 23259,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 6088000000.0,
+        "fmt": "6.09B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 5918000000.0,
+        "fmt": "5.92B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 6164000000.0,
+        "fmt": "6.16B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 6606000000.0,
+        "fmt": "6.61B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualTaxProvision"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualTaxProvision": [
+      {
+       "dataId": 20145,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1142000000.0,
+        "fmt": "1.14B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1177000000.0,
+        "fmt": "1.18B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1285000000.0,
+        "fmt": "1.28B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1190000000.0,
+        "fmt": "1.19B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualTotalAssets"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualTotalAssets": [
+      {
+       "dataId": 23220,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 15312000000.0,
+        "fmt": "15.31B"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 16523000000.0,
+        "fmt": "16.52B"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 17419000000.0,
+        "fmt": "17.42B"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 16446000000.0,
+        "fmt": "16.45B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualCurrentAssets"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCurrentAssets": [
+      {
+       "dataId": 23044,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 8626000000.0,
+        "fmt": "8.63B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 10722000000.0,
+        "fmt": "10.72B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 11359000000.0,
+        "fmt": "11.36B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 10912000000.0,
+        "fmt": "10.91B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualStockholdersEquity"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualStockholdersEquity": [
+      {
+       "dataId": 23215,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 9172000000.0,
+        "fmt": "9.17B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 10559000000.0,
+        "fmt": "10.56B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 11205000000.0,
+        "fmt": "11.21B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 9786000000.0,
+        "fmt": "9.79B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyTaxProvision"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyTaxProvision": [
+      {
+       "dataId": 20145,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 325000000.0,
+        "fmt": "325.00M"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 287000000.0,
+        "fmt": "287.00M"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 248000000.0,
+        "fmt": "248.00M"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 343000000.0,
+        "fmt": "343.00M"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 337000000.0,
+        "fmt": "337.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyPretaxIncome"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyPretaxIncome": [
+      {
+       "dataId": 20136,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1165000000.0,
+        "fmt": "1.17B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1035000000.0,
+        "fmt": "1.03B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1168000000.0,
+        "fmt": "1.17B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1163000000.0,
+        "fmt": "1.16B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 1156000000.0,
+        "fmt": "1.16B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyResearchAndDevelopment"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualDilutedAverageShares"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualTotalRevenue"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyLongTermDebt"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyDilutedAverageShares"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyTotalRevenue"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyDilutedEPS"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualCurrentDebt"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "quarterlyBasicEPS"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualBasicEPS"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualResearchAndDevelopment"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualLongTermDebt"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "INFY.NS"
+      ],
+      "type": [
+       "annualDilutedEPS"
+      ]
+     }
+    }
+   ],
+   "error": null
+  }
+ }
+}

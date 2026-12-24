@@ -12,6 +12,7 @@ from .http import UA
 from .nasdaq import num
 
 SCREENER = "screener"
+SCREENER_IN = "screener_in"  # the NSE list (EQS MARKET=IN)
 PEERS = "peers"
 
 COLUMNS = ["symbol", "name", "last", "chg", "pct", "volume", "mcap", "country", "ipo", "sector", "industry"]

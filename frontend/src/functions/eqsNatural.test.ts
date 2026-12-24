@@ -74,7 +74,7 @@ describe("interpretScreener: honesty", () => {
     expect(interpretScreener("stocks over 50").unknown.length).toBe(1);
   });
   it("empty text gives nothing", () => {
-    expect(interpretScreener("")).toEqual({ args: [], summary: [], unknown: [], unavailable: [] });
+    expect(interpretScreener("")).toEqual({ args: [], summary: [], unknown: [], unavailable: [], market: "US" });
   });
   it("summary reads like a filter line", () => {
     const r = interpretScreener("tech stocks under $50 with volume over 1 million");
@@ -126,5 +126,30 @@ describe("fmtNum", () => {
     expect(fmtNum(50)).toBe("50");
     expect(fmtNum(-3)).toBe("-3");
     expect(fmtNum(2.5)).toBe("2.5");
+  });
+});
+
+describe("Indian stocks", () => {
+  it.each([
+    ["indian stocks with pe below 15 and roe above 20", ["MARKET=IN", "PE<15", "ROE>20"]],
+    ["nse stocks with dividend yield over 3%", ["MARKET=IN", "YIELD>3"]],
+    ["indian banks with price to book under 1", ["MARKET=IN", "INDUSTRY=BANK", "PB<1"]],
+    ["large cap indian tech stocks", ["MARKET=IN", "SECTOR=TECH", "RANK<=100"]],
+    ["indian mid cap stocks with roe above 15", ["MARKET=IN", "RANK>100", "RANK<=250", "ROE>15"]],
+    ["indian stocks with market cap over 500 crore", ["MARKET=IN", "MCAP>5B"]],
+    ["indian stocks with market cap over 2 lakh crore", ["MARKET=IN", "MCAP>2T"]],
+    ["indian stocks sorted by roe", ["MARKET=IN", "SORT=ROE"]],
+  ])("%s", (text, want) => {
+    const r = interpretScreener(text);
+    expect(r.args).toEqual(want);
+    expect([...r.unknown, ...r.unavailable]).toEqual([]);
+    expect(parseFilter(r.args)).toMatchObject({ errors: [], market: "IN" });
+  });
+
+  it("shows rupees, and still reports figures no list has", () => {
+    expect(interpretScreener("indian stocks under 500 rupees").summary).toEqual(["INDIA (NSE)", "PRICE < \u20b9500"]);
+    const r = interpretScreener("indian stocks with beta below 1");
+    expect(r.unavailable).toEqual(["BETA"]);
+    expect(interpretNotes(r)[0]).toContain("P/B");
   });
 });

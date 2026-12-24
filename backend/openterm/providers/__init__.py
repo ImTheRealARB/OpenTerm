@@ -97,6 +97,7 @@ from .usgov import CongressProvider, FederalRegisterProvider, OpenFecProvider, U
 from .worldstats import DbnomicsProvider, WorldBankProvider
 from .yahoo import CrumbSession, YahooProvider
 from .yahoo_screens import YahooMoversProvider, YahooScreenerProvider
+from .yahoo_statements import YahooStatementsProvider
 
 # Every source the app can build. The ORDER of this dict is the order of the rows on SOURCES, so keep it stable.
 ADAPTERS: dict[str, type[Provider]] = {
@@ -105,7 +106,7 @@ ADAPTERS: dict[str, type[Provider]] = {
     "bing_news": BingNewsProvider, "gdelt": GdeltProvider, "coingecko": CoinGeckoProvider, "binance": BinanceProvider,
     "binance_klines": BinanceKlinesProvider,
     # SEC EDGAR filings and Yahoo ownership
-    "sec": SecProvider, "yahoo_own": YahooOwnProvider,
+    "sec": SecProvider, "yahoo_own": YahooOwnProvider, "yahoo_fa": YahooStatementsProvider,
     # Macro: FRED (official API needs a key, CSV is keyless), Treasury curve, earnings and release calendars
     "fred": FredApiProvider, "fred_csv": FredCsvProvider, "treasury": TreasuryProvider,
     "nasdaq_earnings": NasdaqEarningsProvider, "agency_ics": AgencyCalendarProvider,

@@ -480,6 +480,9 @@ export interface ScreenerPayload {
   count: number;
   as_of_text: string | null;
   market: string;
+  /** Only in the India list: "INR", and each company's ratios (`rows` in FUND_FIELDS order) with the quarter end they run to. */
+  currency?: string;
+  fund?: { fields: string[]; rows: Record<string, (number | null)[]>; end: Record<string, string | null> };
   source: string;
   as_of: number;
 }

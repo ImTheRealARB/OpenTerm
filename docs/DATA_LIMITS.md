@@ -133,11 +133,24 @@ Probed 2026-10-17. All of it works with zero keys except FRED search and series 
   agency's feed is down the panel says which one is missing.
 - **Cache TTLs (config.yaml):** FRED values 1 h, FRED search 24 h, curve 30 min, earnings 15 min, calendar 6 h.
 
+## India: FA and EQS MARKET=IN (2026-12-25)
+- **`FA` for `.NS` and `.BO` comes from Yahoo** (keyless, unofficial): about 4 fiscal years and 5 quarters. Most companies have no EPS, share
+  count or quarterly cash flow there, banks have no gross profit or operating income, and some quarters are missing (HDFC Bank's stopped at
+  June 2025 when checked). A missing line stays blank.
+- **The accounts are in the company's reporting currency.** Infosys reports in USD while its share trades in INR. When Yahoo mixes currencies
+  between years (HCL Technologies), only the years in the newest currency are shown and a note names the others.
+- **`DCF`, `WACC`, `SCORE`, `GF`, `EM`, `DDIS` and `CUST` still cover SEC filers only**, so that no share price is combined with accounts in another currency.
+- **`EQS MARKET=IN` is the NSE list from TradingView** (about 3,250 stocks, 15 minutes late). BSE-only companies are not in it. Ratios are TradingView's own:
+  last 12 months for P/E, margins and growth, newest balance sheet for P/B and debt. A company without a figure never passes a filter on it.
+- **`RANK` counts by today's market value in that list.** SEBI's large, mid and small cap lists use a six-month average, so companies near a limit can differ.
+- **The newest daily bar:** for some hours after the close Yahoo sends it without a closing price. OpenTerm then uses the session price of the same
+  answer, only if it is from the same day and inside the day's range. Otherwise the bar stays empty.
+
 ## Phase 9: EQS, COMP, HIST, CORR
 - **EQS universe = Nasdaq screener download** (`api.nasdaq.com/api/screener/stocks?tableonly=true&download=true`): about 7,000 US-listed
   rows (Nasdaq, NYSE, AMEX), roughly 2.2 MB and 2-3 s to fetch. Cached 15 min server-side (`screener_ttl_s`), 5 min in the browser;
   the payload is reduced to a columnar form of about 1 MB. Prices are the last session's (not live). Rows with no market cap or sector
-  stay in the universe but never pass a numeric / sector filter on that field. Non-US markets are not covered.
+  stay in the universe but never pass a numeric / sector filter on that field. `MARKET=IN` is a separate list (see India above); other markets are not covered.
 - **COMP peers = Yahoo `v6/finance/recommendationsbysymbol/SYM`** (keyless, no crumb): about 5 "people also viewed" symbols with a
   score. An unknown symbol returns an empty list; then COMP falls back to the largest same-industry names in the screener (US only) and
   says so (`SAME INDUSTRY, LARGEST FIRST`). Peers come from a recommender, not an official peer group. Cached 24 h.

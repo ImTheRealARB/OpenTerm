@@ -25,6 +25,8 @@ FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 ROUTES = {
     ("/v8/finance/chart/AAPL", "1y", "1d"): "yahoo_chart_aapl_1y_1d",
     ("/v8/finance/chart/RELIANCE.NS", "1d", "5m"): "yahoo_chart_reliance_1d_5m",
+    # Recorded in the hours after the NSE close, when Yahoo sends the newest daily bar with `close: null`.
+    ("/v8/finance/chart/RELIANCE.NS", "1mo", "1d"): "yahoo_chart_reliance_1mo_1d_noclose",
     ("/v1/finance/search", "relian"): "yahoo_search_relian",
     ("/api/quote/AAPL/info", "stocks"): "nasdaq_info_aapl",
 }
@@ -120,7 +122,7 @@ _TV_RECORDINGS: list[tuple[object, str]] = []
 
 
 def _route_tradingview(request: httpx.Request) -> httpx.Response | None:
-    if request.url.host != "scanner.tradingview.com" or request.url.path != "/america/scan":
+    if request.url.host != "scanner.tradingview.com" or request.url.path not in ("/america/scan", "/india/scan"):
         return None
     if not _TV_RECORDINGS:  # read once, on the first scan request
         _TV_RECORDINGS.extend((json.loads(f.read_text(encoding="utf-8"))["request"], f.stem)
@@ -129,7 +131,8 @@ def _route_tradingview(request: httpx.Request) -> httpx.Response | None:
         body = json.loads(request.content or b"null")
     except ValueError:
         return httpx.Response(404, text="not recorded")
-    name = next((n for req, n in _TV_RECORDINGS if req == body), None)
+    india = request.url.path == "/india/scan"  # the same body means another list on the other path
+    name = next((n for req, n in _TV_RECORDINGS if req == body and n.startswith("tv_india_") == india), None)
     return _load(name) if name else httpx.Response(404, text="not recorded")
 
 
@@ -145,6 +148,11 @@ def _route_base(request: httpx.Request) -> httpx.Response:
         if sym in SUMMARIES:
             return _load(SUMMARIES[sym])
         return httpx.Response(404, json={"quoteSummary": {"result": None, "error": {"code": "Not Found"}}})
+    if p.startswith("/ws/fundamentals-timeseries/"):  # accounts of Indian companies (scripts/record_india.py)
+        name = "yahoo_fa_" + p.rsplit("/", 1)[1].lower().replace(".", "_")
+        if (FIXTURES / f"{name}.json").exists():
+            return _load(name)
+        return httpx.Response(200, json={"timeseries": {"result": [], "error": None}})  # Yahoo's own answer for an unknown symbol
     if p in PATHS:
         return _load(PATHS[p])
     if p in BINANCE_KLINES:

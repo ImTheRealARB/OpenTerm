@@ -25,7 +25,8 @@ export const marketApi = {
   movers: (fresh = false) => get<Envelope<MoversPayload>>("/api/movers", undefined, TTL.s30, fresh),
   crypto: (vs: string, fresh = false) => get<Envelope<{ vs: string; coins: Coin[] }>>("/api/crypto", { vs }, TTL.s15, fresh),
   /** About 1 MB, cached server-side for 15 min; the client keeps it 5 min. */
-  screener: (fresh = false) => get<Envelope<ScreenerPayload>>("/api/screener", undefined, TTL.m5, fresh),
+  screener: (fresh = false, market: "US" | "IN" = "US") =>
+    get<Envelope<ScreenerPayload>>("/api/screener", market === "US" ? undefined : { market }, TTL.m5, fresh),
   peers: (symbol: string) => get<Envelope<PeersPayload>>("/api/peers", { symbol }, TTL.m10),
 };
 

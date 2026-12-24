@@ -66,7 +66,9 @@ async def err(coro) -> ProviderError:
 # The chain exactly as it was before these four sources existed.
 BEFORE = {"quotes": ["kite", "yahoo", "frankfurter", "nasdaq"],
           "history": ["kite", "binance_klines", "yahoo", "coinbase", "kraken", "frankfurter", "nasdaq", "nse_archive"],
-          "search": ["yahoo"], "fundamentals": ["sec"]}
+          "search": ["yahoo"],
+          # yahoo_fa (2026-12-25) is keyless and answers .NS / .BO only, so a US symbol still sees SEC alone (router test below).
+          "fundamentals": ["sec", "yahoo_fa"]}
 
 
 def test_the_four_sources_are_registered_and_have_keys():
@@ -127,7 +129,7 @@ def test_ranks_keep_yahoo_first_and_slot_the_keyed_sources_in_the_documented_ord
     assert q.index("yahoo") < q.index("twelvedata") < q.index("fmp") < q.index("polygon") < q.index("alphavantage") < q.index("frankfurter")
     assert h.index("yahoo") < h.index("twelvedata") < h.index("polygon") < h.index("fmp") < h.index("alphavantage") < h.index("coinbase")
     assert h.index("kite") < h.index("yahoo")  # a real-time exchange source still beats a quota-limited key
-    assert DEFAULT_ORDER["fundamentals"] == ["sec", "fmp", "alphavantage"]  # SEC stays first
+    assert DEFAULT_ORDER["fundamentals"] == ["sec", "fmp", "alphavantage", "yahoo_fa"]  # SEC stays first; yahoo_fa is India only
     assert DEFAULT_ORDER["search"][0] == "yahoo"
     for cap in ("quotes", "history"):
         for r in HIERARCHY[cap]:

@@ -67,3 +67,34 @@ test("EQS with real syntax is unchanged (no interpreted line)", async ({ page })
   await expect(panel(page)).toContainText("2 MATCH");
   await expect(panel(page).getByTestId("eqs-interp")).toHaveCount(0);
 });
+
+test("Indian stocks: English opens the NSE list with its ratios, and US stocks come back after it", async ({ page }) => {
+  await setup(page);
+  // Made-up rows, not market data. fund rows are in FUND_FIELDS order: MARGIN OPMARGIN ROE GROWTH DE PE PB YIELD.
+  const india = {
+    ...UNIVERSE, market: "IN", currency: "INR", source: "tradingview", count: 2, countries: ["", "India"],
+    rows: [
+      ["CHEAP.NS", "Cheap Industries Limited", 500, 5, 1, 1e6, 2e12, 1, null, 1, 1],
+      ["DEAR.NS", "Dear Industries Limited", 900, 5, 0.5, 1e6, 3e12, 1, null, 1, 1],
+    ],
+    fund: {
+      fields: ["MARGIN", "OPMARGIN", "ROE", "GROWTH", "DE", "PE", "PB", "YIELD"],
+      rows: { "CHEAP.NS": [10, 12, 25, 5, 0.1, 12.5, 2, 3], "DEAR.NS": [10, 12, 30, 5, 0.1, 60, 9, 1] },
+      end: { "CHEAP.NS": "2026-09-30", "DEAR.NS": "2026-09-30" },
+    },
+  };
+  await page.route("**/api/screener?market=IN", (r) => r.fulfill({ json: env(india, { source: "tradingview" }) }));
+  await run(page, "EQS indian stocks with pe below 15 and roe above 20");
+  const p = panel(page);
+  await expect(p).toContainText("2 IN UNIVERSE (INDIA, NSE)");
+  await expect(p).toContainText("1 MATCH");
+  await expect(p).toContainText("CHEAP.NS");
+  await expect(p).toContainText("12.50");
+  // Typing a US screen in the same panel must bring the US list, not filter the Indian one.
+  await run(page, "EQS PRICE<50");
+  await expect(p).toContainText("5 IN UNIVERSE (US)");
+  await expect(p).toContainText("Advanced Micro Devices"); // the grid's text is the selected row
+  // P/E is not in the US list: it says so instead of showing an empty result.
+  await run(page, "EQS PE<15");
+  await expect(p).toContainText("PE IS ONLY IN THE INDIA LIST (ADD MARKET=IN)");
+});

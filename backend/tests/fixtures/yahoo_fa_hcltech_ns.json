@@ -1,0 +1,2930 @@
+{
+ "status": 200,
+ "body": {
+  "timeseries": {
+   "result": [
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyReconciledDepreciation"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyReconciledDepreciation": [
+      {
+       "dataId": 20315,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 10930000000.0,
+        "fmt": "10.93B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 11270000000.0,
+        "fmt": "11.27B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 10920000000.0,
+        "fmt": "10.92B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 10390000000.0,
+        "fmt": "10.39B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 10120000000.0,
+        "fmt": "10.12B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyTotalAssets"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyTotalAssets": [
+      {
+       "dataId": 23220,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1055440000000.0,
+        "fmt": "1.06T"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1162580000000.0,
+        "fmt": "1.16T"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1204220000000.0,
+        "fmt": "1.20T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualOperatingRevenue"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOperatingRevenue": [
+      {
+       "dataId": 20112,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1014560000000.0,
+        "fmt": "1.01T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 168020000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 111090000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 740150000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": -4700000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter-segment revenue",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1099130000000.0,
+        "fmt": "1.10T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 176670000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 114540000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 811790000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": -3870000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter-segment revenue",
+         "isPrimarySegment": 0
+        }
+       ],
+       "geographicSegmentData": [
+        {
+         "dataValue": 634350000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "America",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": 292700000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Europe",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 38150000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "India",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 133930000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Rest of The World",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 634350000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "United States of America (USA)",
+         "isPrimarySegment": 1
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1170550000000.0,
+        "fmt": "1.17T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 189600000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 120490000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 864380000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": -3920000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter-segment revenue",
+         "isPrimarySegment": 0
+        }
+       ],
+       "geographicSegmentData": [
+        {
+         "dataValue": 312400000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Europe",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 36670000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "India",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 141610000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "Rest of The World",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 679870000000.0,
+         "segmentType": "Geographic",
+         "segmentName": "United States of America (USA)",
+         "isPrimarySegment": 1
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1301440000000.0,
+        "fmt": "1.30T"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 220630000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 123970000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 960950000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": -4110000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter-segment revenue",
+         "isPrimarySegment": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualTotalAssets"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualTotalAssets": [
+      {
+       "dataId": 23220,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 934110000000.0,
+        "fmt": "934.11B"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 997770000000.0,
+        "fmt": "997.77B"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1055440000000.0,
+        "fmt": "1.06T"
+       }
+      },
+      {
+       "dataId": 23220,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1162580000000.0,
+        "fmt": "1.16T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyInvestingCashFlow"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyCostOfRevenue"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyCostOfRevenue": [
+      {
+       "dataId": 20013,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 189210000000.0,
+        "fmt": "189.21B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 196390000000.0,
+        "fmt": "196.39B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 200860000000.0,
+        "fmt": "200.86B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 205420000000.0,
+        "fmt": "205.42B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 207760000000.0,
+        "fmt": "207.76B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualCurrentDebt"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCurrentDebt": [
+      {
+       "dataId": 23045,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1400000000.0,
+        "fmt": "1.40B"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1040000000.0,
+        "fmt": "1.04B"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 22240000000.0,
+        "fmt": "22.24B"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1220000000.0,
+        "fmt": "1.22B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyTaxProvision"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyTaxProvision": [
+      {
+       "dataId": 20145,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 13450000000.0,
+        "fmt": "13.45B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 14270000000.0,
+        "fmt": "14.27B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 12120000000.0,
+        "fmt": "12.12B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 14820000000.0,
+        "fmt": "14.82B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 13350000000.0,
+        "fmt": "13.35B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualLongTermDebt"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualLongTermDebt": [
+      {
+       "dataId": 23123,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 21110000000.0,
+        "fmt": "21.11B"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 22230000000.0,
+        "fmt": "22.23B"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 700000000.0,
+        "fmt": "700.00M"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 370000000.0,
+        "fmt": "370.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualNetIncome"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualNetIncome": [
+      {
+       "dataId": 20091,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 148510000000.0,
+        "fmt": "148.51B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 157020000000.0,
+        "fmt": "157.02B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 173900000000.0,
+        "fmt": "173.90B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 166420000000.0,
+        "fmt": "166.42B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualCurrentAssets"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCurrentAssets": [
+      {
+       "dataId": 23044,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 535770000000.0,
+        "fmt": "535.77B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 593310000000.0,
+        "fmt": "593.31B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 621090000000.0,
+        "fmt": "621.09B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 705420000000.0,
+        "fmt": "705.42B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualCashDividendsPaid"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCashDividendsPaid": [
+      {
+       "dataId": 26007,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -129950000000.0,
+        "fmt": "-129.95B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -140730000000.0,
+        "fmt": "-140.73B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -162500000000.0,
+        "fmt": "-162.50B"
+       }
+      },
+      {
+       "dataId": 26007,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -146180000000.0,
+        "fmt": "-146.18B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyFinancingCashFlow"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyCurrentDebt"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyCurrentDebt": [
+      {
+       "dataId": 23045,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 22240000000.0,
+        "fmt": "22.24B"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1220000000.0,
+        "fmt": "1.22B"
+       }
+      },
+      {
+       "dataId": 23045,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 9300000000.0,
+        "fmt": "9.30B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyCashAndCashEquivalents"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyCashAndCashEquivalents": [
+      {
+       "dataId": 23030,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 82260000000.0,
+        "fmt": "82.26B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 82120000000.0,
+        "fmt": "82.12B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 100460000000.0,
+        "fmt": "100.46B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualReconciledDepreciation"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualReconciledDepreciation": [
+      {
+       "dataId": 20315,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 41450000000.0,
+        "fmt": "41.45B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 41730000000.0,
+        "fmt": "41.73B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 40840000000.0,
+        "fmt": "40.84B"
+       }
+      },
+      {
+       "dataId": 20315,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 43550000000.0,
+        "fmt": "43.55B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualInterestExpense"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualInterestExpense": [
+      {
+       "dataId": 20057,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 3530000000.0,
+        "fmt": "3.53B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5530000000.0,
+        "fmt": "5.53B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 6440000000.0,
+        "fmt": "6.44B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 8690000000.0,
+        "fmt": "8.69B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualOperatingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOperatingCashFlow": [
+      {
+       "dataId": 26014,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 180090000000.0,
+        "fmt": "180.09B"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 224480000000.0,
+        "fmt": "224.48B"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 222610000000.0,
+        "fmt": "222.61B"
+       }
+      },
+      {
+       "dataId": 26014,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 199750000000.0,
+        "fmt": "199.75B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualResearchAndDevelopment"
+      ]
+     },
+     "timestamp": [
+      1648684800
+     ],
+     "annualResearchAndDevelopment": [
+      {
+       "dataId": 20151,
+       "asOfDate": "2022-03-31",
+       "periodType": "12M",
+       "currencyCode": "USD",
+       "reportedValue": {
+        "raw": 205000000.0,
+        "fmt": "205.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualPretaxIncome"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualPretaxIncome": [
+      {
+       "dataId": 20136,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 194880000000.0,
+        "fmt": "194.88B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 209670000000.0,
+        "fmt": "209.67B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 232610000000.0,
+        "fmt": "232.61B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 221020000000.0,
+        "fmt": "221.02B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualCurrentLiabilities"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCurrentLiabilities": [
+      {
+       "dataId": 23047,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 214310000000.0,
+        "fmt": "214.31B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 227260000000.0,
+        "fmt": "227.26B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 280390000000.0,
+        "fmt": "280.39B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 318260000000.0,
+        "fmt": "318.26B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyInterestExpense"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyInterestExpense": [
+      {
+       "dataId": 20057,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2090000000.0,
+        "fmt": "2.09B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2050000000.0,
+        "fmt": "2.05B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2400000000.0,
+        "fmt": "2.40B"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 840000000.0,
+        "fmt": "840.00M"
+       }
+      },
+      {
+       "dataId": 20057,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1940000000.0,
+        "fmt": "1.94B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyRepurchaseOfCapitalStock"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyCurrentAssets"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyCurrentAssets": [
+      {
+       "dataId": 23044,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 621090000000.0,
+        "fmt": "621.09B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 705420000000.0,
+        "fmt": "705.42B"
+       }
+      },
+      {
+       "dataId": 23044,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 705830000000.0,
+        "fmt": "705.83B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyPretaxIncome"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyPretaxIncome": [
+      {
+       "dataId": 20136,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 51890000000.0,
+        "fmt": "51.89B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 55090000000.0,
+        "fmt": "55.09B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 57020000000.0,
+        "fmt": "57.02B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 61080000000.0,
+        "fmt": "61.08B"
+       }
+      },
+      {
+       "dataId": 20136,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 64670000000.0,
+        "fmt": "64.67B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualGrossProfit"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualGrossProfit": [
+      {
+       "dataId": 20046,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 431340000000.0,
+        "fmt": "431.34B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 522360000000.0,
+        "fmt": "522.36B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 553150000000.0,
+        "fmt": "553.15B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 611100000000.0,
+        "fmt": "611.10B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualSellingGeneralAndAdministration"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualSellingGeneralAndAdministration": [
+      {
+       "dataId": 20159,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 11580000000.0,
+        "fmt": "11.58B"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 13090000000.0,
+        "fmt": "13.09B"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 14200000000.0,
+        "fmt": "14.20B"
+       }
+      },
+      {
+       "dataId": 20159,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 15950000000.0,
+        "fmt": "15.95B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyCurrentLiabilities"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyCurrentLiabilities": [
+      {
+       "dataId": 23047,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 280390000000.0,
+        "fmt": "280.39B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 318260000000.0,
+        "fmt": "318.26B"
+       }
+      },
+      {
+       "dataId": 23047,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 355940000000.0,
+        "fmt": "355.94B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyCashDividendsPaid"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyOperatingRevenue"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyOperatingRevenue": [
+      {
+       "dataId": 20112,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 303490000000.0,
+        "fmt": "303.49B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 51740000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 28260000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 224540000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": -1050000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter-segment revenue",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 338720000000.0,
+        "fmt": "338.72B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 56790000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 37910000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 245050000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": -1030000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter-segment revenue",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 339810000000.0,
+        "fmt": "339.81B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 57870000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 28570000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 254430000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": -1060000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter-segment revenue",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 345790000000.0,
+        "fmt": "345.79B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 56990000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 29600000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 260490000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        },
+        {
+         "dataValue": -1290000000.0,
+         "segmentType": "Business",
+         "segmentName": "Inter-segment revenue",
+         "isPrimarySegment": 0
+        }
+       ]
+      },
+      {
+       "dataId": 20112,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 356200000000.0,
+        "fmt": "356.20B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualFinancingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualFinancingCashFlow": [
+      {
+       "dataId": 26012,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -158810000000.0,
+        "fmt": "-158.81B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -154640000000.0,
+        "fmt": "-154.64B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -185610000000.0,
+        "fmt": "-185.61B"
+       }
+      },
+      {
+       "dataId": 26012,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -193690000000.0,
+        "fmt": "-193.69B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualRepurchaseOfCapitalStock"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualRepurchaseOfCapitalStock": [
+      {
+       "dataId": 26184,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 0.0,
+        "fmt": "0.00"
+       }
+      },
+      {
+       "dataId": 26184,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 0.0,
+        "fmt": "0.00"
+       }
+      },
+      {
+       "dataId": 26184,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -6760000000.0,
+        "fmt": "-6.76B"
+       }
+      },
+      {
+       "dataId": 26184,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -7110000000.0,
+        "fmt": "-7.11B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyTotalLiabilitiesNetMinorityInterest"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyTotalLiabilitiesNetMinorityInterest": [
+      {
+       "dataId": 23259,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 358710000000.0,
+        "fmt": "358.71B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 410610000000.0,
+        "fmt": "410.61B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 442960000000.0,
+        "fmt": "442.96B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyResearchAndDevelopment"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyGrossProfit"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyGrossProfit": [
+      {
+       "dataId": 20046,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 130210000000.0,
+        "fmt": "130.21B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 142330000000.0,
+        "fmt": "142.33B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 138950000000.0,
+        "fmt": "138.95B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 140370000000.0,
+        "fmt": "140.37B"
+       }
+      },
+      {
+       "dataId": 20046,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 148440000000.0,
+        "fmt": "148.44B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualCostOfRevenue"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCostOfRevenue": [
+      {
+       "dataId": 20013,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 583220000000.0,
+        "fmt": "583.22B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 576770000000.0,
+        "fmt": "576.77B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 617400000000.0,
+        "fmt": "617.40B"
+       }
+      },
+      {
+       "dataId": 20013,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 690340000000.0,
+        "fmt": "690.34B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualOperatingIncome"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOperatingIncome": [
+      {
+       "dataId": 20109,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 334330000000.0,
+        "fmt": "334.33B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 33890000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 27910000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 123030000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        }
+       ]
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 346050000000.0,
+        "fmt": "346.05B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 34220000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 28160000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 137890000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        }
+       ]
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 365820000000.0,
+        "fmt": "365.82B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 34150000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 32090000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 147960000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        }
+       ]
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 408190000000.0,
+        "fmt": "408.19B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyOperatingIncome"
+      ]
+     },
+     "timestamp": [
+      1759190400,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyOperatingIncome": [
+      {
+       "dataId": 20109,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 99770000000.0,
+        "fmt": "99.77B"
+       },
+       "businessSegmentData": [
+        {
+         "dataValue": 9440000000.0,
+         "segmentType": "Business",
+         "segmentName": "Engineering and Research & Development (R&D) services",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 7740000000.0,
+         "segmentType": "Business",
+         "segmentName": "HCL Software",
+         "isPrimarySegment": 0
+        },
+        {
+         "dataValue": 38320000000.0,
+         "segmentType": "Business",
+         "segmentName": "Information Technology (IT) and Business Services",
+         "isPrimarySegment": 1
+        }
+       ]
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 110600000000.0,
+        "fmt": "110.60B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 106540000000.0,
+        "fmt": "106.54B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 109390000000.0,
+        "fmt": "109.39B"
+       }
+      },
+      {
+       "dataId": 20109,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 118090000000.0,
+        "fmt": "118.09B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlySellingGeneralAndAdministration"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyStockholdersEquity"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyStockholdersEquity": [
+      {
+       "dataId": 23215,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 696550000000.0,
+        "fmt": "696.55B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 751650000000.0,
+        "fmt": "751.65B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 760920000000.0,
+        "fmt": "760.92B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyCapitalExpenditure"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualStockholdersEquity"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualStockholdersEquity": [
+      {
+       "dataId": 23215,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 654050000000.0,
+        "fmt": "654.05B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 682630000000.0,
+        "fmt": "682.63B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 696550000000.0,
+        "fmt": "696.55B"
+       }
+      },
+      {
+       "dataId": 23215,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 751650000000.0,
+        "fmt": "751.65B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyLongTermDebt"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1774915200,
+      1790726400
+     ],
+     "quarterlyLongTermDebt": [
+      {
+       "dataId": 23123,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 700000000.0,
+        "fmt": "700.00M"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 370000000.0,
+        "fmt": "370.00M"
+       }
+      },
+      {
+       "dataId": 23123,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 240000000.0,
+        "fmt": "240.00M"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyOperatingCashFlow"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualTaxProvision"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualTaxProvision": [
+      {
+       "dataId": 20145,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 46430000000.0,
+        "fmt": "46.43B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 52570000000.0,
+        "fmt": "52.57B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 58620000000.0,
+        "fmt": "58.62B"
+       }
+      },
+      {
+       "dataId": 20145,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 54500000000.0,
+        "fmt": "54.50B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualCashAndCashEquivalents"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCashAndCashEquivalents": [
+      {
+       "dataId": 23030,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 90570000000.0,
+        "fmt": "90.57B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 94410000000.0,
+        "fmt": "94.41B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 82260000000.0,
+        "fmt": "82.26B"
+       }
+      },
+      {
+       "dataId": 23030,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 82120000000.0,
+        "fmt": "82.12B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualCapitalExpenditure"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCapitalExpenditure": [
+      {
+       "dataId": 26005,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -16610000000.0,
+        "fmt": "-16.61B"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -10480000000.0,
+        "fmt": "-10.48B"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -11080000000.0,
+        "fmt": "-11.08B"
+       }
+      },
+      {
+       "dataId": 26005,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -14220000000.0,
+        "fmt": "-14.22B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualTotalLiabilitiesNetMinorityInterest"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualTotalLiabilitiesNetMinorityInterest": [
+      {
+       "dataId": 23259,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 280130000000.0,
+        "fmt": "280.13B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 315060000000.0,
+        "fmt": "315.06B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 358710000000.0,
+        "fmt": "358.71B"
+       }
+      },
+      {
+       "dataId": 23259,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 410610000000.0,
+        "fmt": "410.61B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualInvestingCashFlow"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualInvestingCashFlow": [
+      {
+       "dataId": 26013,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -39310000000.0,
+        "fmt": "-39.31B"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -67230000000.0,
+        "fmt": "-67.23B"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -49140000000.0,
+        "fmt": "-49.14B"
+       }
+      },
+      {
+       "dataId": 26013,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": -14730000000.0,
+        "fmt": "-14.73B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyNetIncome"
+      ]
+     },
+     "timestamp": [
+      1751241600,
+      1767139200,
+      1774915200,
+      1782777600,
+      1790726400
+     ],
+     "quarterlyNetIncome": [
+      {
+       "dataId": 20091,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 38430000000.0,
+        "fmt": "38.43B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2025-12-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 40760000000.0,
+        "fmt": "40.76B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 44880000000.0,
+        "fmt": "44.88B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 46240000000.0,
+        "fmt": "46.24B"
+       }
+      },
+      {
+       "dataId": 20091,
+       "asOfDate": "2026-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 51320000000.0,
+        "fmt": "51.32B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualDilutedAverageShares"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualTotalRevenue"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyDilutedAverageShares"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyTotalRevenue"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyDilutedEPS"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "quarterlyBasicEPS"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualBasicEPS"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HCLTECH.NS"
+      ],
+      "type": [
+       "annualDilutedEPS"
+      ]
+     }
+    }
+   ],
+   "error": null
+  }
+ }
+}

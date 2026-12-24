@@ -297,6 +297,10 @@ class Research:
             return e
 
     async def _fin(self, symbol: str, period: str = "A"):
+        try:
+            self.svc.sec_only(symbol)
+        except DataError as e:
+            return None, str(e.detail or e)
         r = await self._safe(self.svc.fundamentals(symbol, period))
         if isinstance(r, Exception):
             return None, str(getattr(r, "detail", None) or r)

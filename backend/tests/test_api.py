@@ -35,6 +35,7 @@ def test_search_and_sources(client):
             "twelvedata", "polygon", "fmp", "alphavantage",  # keyed market data (workstream 07)
         "usaspending", "federalregister", "openfec", "congressgov",  # USASP, FEDREG, FEC, CONGRESS
         "nasdaq_trader", "yahoo_funds",  # FSRC (ETF screener)
+        "yahoo_fa",  # FA for NSE / BSE companies
         "yahoo_screener", "yahoo_movers",  # EQS universe and MOV when Nasdaq is down (it blocks OpenTerm since 2026-11-26)
         "tradingview",  # TradingView scanner: EQS universe and MOV, ahead of the Yahoo screens
         "nseindices",  # SCAN / MRR / IMAP NIFTY member lists

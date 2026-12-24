@@ -23,6 +23,7 @@ from .models import Bars
 from .news_tags import Filters, item_matches, validate
 from .pin import PIN
 from .providers import macro as _macro
+from .providers import yahoo_statements
 from .providers.base import ProviderError
 from .providers.crypto import VS
 from .providers.news import merge
@@ -607,10 +608,19 @@ class DataService:
         try:
             return await self.swr(key, self.ttl.get(ttl, self.PHASE6_TTL[ttl]), fetch)
         except DataError as e:
+            if cap == "fundamentals" and yahoo_statements.covers(symbol):
+                raise  # Indian accounts come from Yahoo, so "US filers only" would be the wrong reason
             not_filer = sec_ticker(symbol) is None or "no SEC filer" in (e.detail or "")
             if e.kind == "not_found" and cap != "holders" and not_filer:
                 raise DataError("not_found", US_ONLY, e.detail or f"{symbol}: not an SEC filer") from e
             raise
+
+    @staticmethod
+    def sec_only(symbol: str) -> None:
+        """Refuse a symbol whose accounts do not come from US filings. The calculators (DCF, SCORE, GF ...) call this: they put
+        a share price next to the accounts, and an Indian company's two can be in different currencies (Infosys: INR and USD)."""
+        if yahoo_statements.covers(symbol):
+            raise DataError("not_found", US_ONLY, f"{symbol}: not an SEC filer")
 
     async def fundamentals(self, raw_symbol: str, period: str = "A") -> dict:
         """FA. One upstream call (company facts) serves both views; the envelope carries only `period`."""
@@ -818,8 +828,19 @@ class DataService:
         return env
 
     # --- Phase 9: screener (EQS) and peers (COMP) ---
-    async def screener(self) -> dict:
-        """The whole US universe as one columnar table (see providers/screener.py). Filtered in the browser."""
+    async def screener(self, market: str = "US") -> dict:
+        """One market's whole universe as one columnar table (see providers/screener.py). Filtered in the browser.
+        US is the default; IN is the NSE list, whose rows also carry ratios (`fund`)."""
+        market = (market or "US").strip().upper()
+        if market not in ("US", "IN"):
+            raise DataError("bad_request", f"UNKNOWN MARKET {market}. USE US OR IN")
+        if market == "IN":
+
+            async def fetch_in() -> dict:
+                data, failed = await self.router.call("screener_in", lambda p: p.screener_india())
+                return {"data": data, "fallback_from": failed}
+
+            return await self.swr("scr:in", self.ttl.get("screener", 900.0), fetch_in)
 
         async def fetch() -> dict:
             data, failed = await self.router.call("screener", lambda p: p.screener())

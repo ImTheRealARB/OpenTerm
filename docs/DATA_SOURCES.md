@@ -96,7 +96,7 @@ account was available to check the live plans, and free tiers change. Re-check o
 
 - **Where they rank and why** is in `providers/hierarchy.py` (each `Rank` carries covers, depth, freshness, limits and the reason). None sits above Yahoo
   because quotas of 25 a day to 800 a day cannot feed a chart or a 50-row grid and Yahoo needs no key; among themselves, depth first, then limits, then
-  freshness. For `quotes`: Twelve Data, FMP, Polygon, Alpha Vantage. For `history`: Twelve Data, Polygon, FMP, Alpha Vantage. `fundamentals`: SEC, FMP, Alpha Vantage.
+  freshness. For `quotes`: Twelve Data, FMP, Polygon, Alpha Vantage. For `history`: Twelve Data, Polygon, FMP, Alpha Vantage. `fundamentals`: SEC, FMP, Alpha Vantage, and `yahoo_fa` for `.NS` / `.BO` only.
 - **No key, no change.** The adapters are skipped (`supports()` is false), so the chains, SOURCES order and answers are exactly what they were; a test
   (`tests/test_keyed_market.py`) compares the order with the old one.
 - **Not live data.** Polygon's quote is the previous session (its `market_time` is that session); Alpha Vantage sends only a date, so its quote time is that day
@@ -212,6 +212,7 @@ on 2026-11-26 (free keys for Finnhub and FMP). Fixtures are real recordings, tri
 
 | Capability (functions) | Order | Replacement | What it lacks next to Nasdaq |
 |---|---|---|---|
+| `screener_in` (EQS `MARKET=IN`) | `tradingview` | none: no other keyless source has the NSE list with ratios | NSE only, 15 minutes late |
 | `screener` (EQS, COMP peer fallback, ALPHA TOP100, quant sectors, QRY, plain-English company list) | `nasdaq_screener`, `tradingview`, `yahoo_screener` | **TradingView** (see below), then the Yahoo screener, keyless (session crumb). One query per Yahoo industry (145, listed by Yahoo with their sectors), 250 rows a page: about 150 calls, 7 to 18 s measured, cached 15 min | No headquarters country (column blank). About 6,800 stocks instead of 7,000: Yahoo files about 600 listings under no industry. The IPO year is the first trading year. Sectors are mapped onto the Nasdaq names (`quantjobs/sectors.py` `from_yahoo_name`); industries are Yahoo's own names. |
 | `movers` (MOV) | `nasdaq`, `tradingview`, `yahoo_movers`, `fmp` | **TradingView** (see below, all five tabs), then Yahoo predefined screens `day_gainers`, `day_losers`, `most_actives`, keyless, then **FMP** (`FMP_API_KEY`, added 2026-11-28): `/stable/biggest-gainers`, `biggest-losers`, `most-actives` | Yahoo's own definitions (larger US companies only). Yahoo and FMP have no $-volume or Nasdaq-100 table (MOV says NOT IN THIS SOURCE). FMP is a keyed backup, last in the chain: three tabs, no volume (the column stays empty) and no time, so MOV shows FETCHED. Three calls of the free key's 250 a day per refresh (MOV caches 60 s). Fixtures `fmp_real_movers_*` are real recordings (`scripts/record_fmp_movers.py`). |
 | `earnings` (ERN, BRIEF "Earnings today") | `nasdaq_earnings`, `finnhub` | Finnhub `calendar/earnings` (FINNHUB_API_KEY, free) | No company name, analyst count, last year's EPS or market cap. `service._earnings_names` fills names and market caps from the screener and sorts largest first; the source line then names both. The free plan reaches about a month back. |

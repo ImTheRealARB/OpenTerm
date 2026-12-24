@@ -27,7 +27,8 @@ export interface FaPeriodInfo {
 export interface FaRowData {
   key: string;
   label: string;
-  unit: "USD" | "USD/shares" | "shares" | string;
+  /** The money currency ("USD", "INR"), the same with "/shares", or "shares". */
+  unit: string;
   values: (number | null)[];
   /** Per period: "" reported, "d" derived by subtraction, "c" computed by formula. */
   flags: string[];
@@ -43,6 +44,8 @@ export interface FaPayload {
   currency: string;
   period: FaPeriod;
   periods: FaPeriodInfo[];
+  /** What the source left out, in words (e.g. years reported in another currency). */
+  notes?: string[];
   statements: Record<StatementTab, FaRowData[]>;
   source: string;
 }
@@ -137,11 +140,11 @@ export function faArgs(args: string[]): { period: FaPeriod; tab: StatementTab } 
   return { period, tab };
 }
 
-/** Statement cells: USD and share counts in millions, per-share values with 2 decimals. */
+/** Statement cells: money and share counts in millions (rupees in crore, the unit Indian companies report in), per-share values with 2 decimals. */
 export function fmtStatement(v: number | null | undefined, unit: string): string {
   if (v == null || !Number.isFinite(v)) return DASH;
-  if (unit === "USD/shares") return v.toFixed(2);
-  const m = v / 1e6;
+  if (unit.endsWith("/shares")) return v.toFixed(2);
+  const m = v / (unit === "INR" ? 1e7 : 1e6);
   const d = Math.abs(m) < 10 ? 1 : 0;
   return m.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
@@ -174,7 +177,12 @@ export function faRows(p: FaPayload, tab: StatementTab, offset = 0, max = 12): {
   return { periods: p.periods.slice(start, end), rows };
 }
 
-export const unitNote = (unit: string) => (unit === "USD/shares" ? "USD PER SHARE" : unit === "shares" ? "MILLIONS OF SHARES" : "USD MILLIONS");
+/** What the numbers of a row are in: "USD MILLIONS", "INR CRORE", "INR PER SHARE". 1 crore = 10 million. */
+export function unitNote(unit: string): string {
+  if (unit === "shares") return "MILLIONS OF SHARES";
+  if (unit.endsWith("/shares")) return `${unit.slice(0, -"/shares".length)} PER SHARE`;
+  return unit === "INR" ? "INR CRORE" : `${unit} MILLIONS`;
+}
 
 /** FIL form filter: `FIL 10-K` matches 10-K and 10-K/A. Empty = all. */
 export function filingForm(args: string[]): string {

@@ -16,6 +16,7 @@ so EQS, COMP, ALPHA, QRY and the plain-English company list read it unchanged. I
 
 import asyncio
 import re
+from datetime import UTC, datetime
 from typing import Any, ClassVar
 
 from ..models import Mover, Movers
@@ -23,7 +24,7 @@ from ..quantjobs.sectors import from_tradingview
 from .base import MOVERS, Provider, ProviderError
 from .http import UA
 from .nasdaq import num
-from .screener import COLUMNS, SCREENER, _index
+from .screener import COLUMNS, SCREENER, SCREENER_IN, _index
 
 URL = "https://scanner.tradingview.com/america/scan"
 
@@ -57,6 +58,19 @@ MOVER_SCANS: dict[str, dict[str, Any]] = {
     "NDX100": {"columns": MOVER_COLS, "symbols": NDX, "range": [0, 200]},
 }
 SCREENER_SCAN: dict[str, Any] = {"columns": SCREENER_COLS, "filter": [EXCHANGES, STOCKS], "range": [0, 20000]}
+
+# --- India (EQS MARKET=IN), added 2026-12-25 ---
+URL_IN = "https://scanner.tradingview.com/india/scan"
+# NSE only: nearly every BSE company of any size is on the NSE too, and taking both would list each of them twice.
+NSE = {"left": "exchange", "operation": "in_range", "right": ["NSE"]}
+# Ratios in the order the browser reads them (`FUND_FIELDS` in functions/eqsFilter.ts): percent for margins, ROE, growth and
+# yield; plain ratios for DE, PE and PB. TradingView's own figures: trailing twelve months, balance sheet = latest quarter.
+RATIOS: dict[str, str] = {
+    "MARGIN": "net_margin_ttm", "OPMARGIN": "operating_margin_ttm", "ROE": "return_on_equity", "GROWTH": "total_revenue_yoy_growth_ttm",
+    "DE": "debt_to_equity", "PE": "price_earnings_ttm", "PB": "price_book_fq", "YIELD": "dividends_yield_current",
+}
+INDIA_COLS = [*SCREENER_COLS, "fiscal_period_end_current", *RATIOS.values()]
+INDIA_SCAN: dict[str, Any] = {"columns": INDIA_COLS, "filter": [NSE, STOCKS], "range": [0, 20000]}
 
 _PREFERRED = re.compile(r"/P([A-Z]*)$")
 
@@ -117,6 +131,34 @@ def screener_from_scan(body: Any, source: str, as_of: float) -> dict:
     }
 
 
+def nse_symbol(name: str) -> str | None:
+    """TradingView's NSE ticker -> the Yahoo spelling the rest of OpenTerm uses. None = not an ordinary listed share.
+
+    TradingView writes `_` for the hyphen (BAJAJ_AUTO) and keeps `&` (M&M). A suffix is the NSE series: `.RR` is a REIT
+    (EMBASSY.RR trades as EMBASSY), anything else (`.E1` partly paid shares, temporary lines) is not the company's share."""
+    base, _, series = name.strip().upper().partition(".")
+    if not base or series not in ("", "RR"):
+        return None
+    return base.replace("_", "-") + ".NS"
+
+
+def india_from_scan(body: Any, source: str, as_of: float) -> dict:
+    """The NSE list in the US screener's shape, plus `fund`: each company's ratios and the quarter end they run to."""
+    rows_in = _rows(body)
+    cut = len(SCREENER_COLS)
+    kept = [(sym, d) for d in rows_in if d and d[0] and (sym := nse_symbol(d[0]))]
+    out = screener_from_scan({"data": [{"d": d[:cut]} for _, d in kept]}, source, as_of)
+    ratios: dict[str, list[float | None]] = {}
+    ends: dict[str, str | None] = {}
+    for row, (sym, d) in zip(out["rows"], kept, strict=True):
+        row[0] = sym
+        end = num(d[cut])
+        ends[sym] = datetime.fromtimestamp(end, UTC).date().isoformat() if end else None
+        ratios[sym] = [None if (v := num(x)) is None else round(v, 2) for x in d[cut + 1 :]]
+    out.update(market="IN", currency="INR", fund={"fields": list(RATIOS), "rows": ratios, "end": ends})
+    return out
+
+
 def _mover(d: list[Any]) -> Mover:
     sym, name, last, chg, pct, vol = d
     return Mover(symbol=nasdaq_style(sym), name=" ".join((name or "").split()) or None, price=num(last),
@@ -144,8 +186,8 @@ def movers_from_scans(bodies: dict[str, Any], source: str, as_of: float) -> Move
 class TradingViewProvider(Provider):
     name = "tradingview"
     label = "TradingView stock scanner"
-    capabilities = frozenset({SCREENER, MOVERS})
-    markets = "US-listed stocks (NASDAQ, NYSE, AMEX); screener universe and market movers"
+    capabilities = frozenset({SCREENER, SCREENER_IN, MOVERS})
+    markets = "US-listed stocks (NASDAQ, NYSE, AMEX): screener universe and market movers; NSE stocks: screener with ratios"
     terms = "Unofficial endpoint of TradingView's public screener; personal use. Delayed 15 min. May change without notice."
     # MOV sends its five scans at once; the burst of 6 lets them all go without waiting.
     rate = (1.0, 6)
@@ -155,6 +197,9 @@ class TradingViewProvider(Provider):
 
     async def screener(self) -> dict:
         return screener_from_scan(await self.post_json(URL, SCREENER_SCAN), self.source, self.now())
+
+    async def screener_india(self) -> dict:
+        return india_from_scan(await self.post_json(URL_IN, INDIA_SCAN), self.source, self.now())
 
     async def movers(self) -> Movers:
         tabs = list(MOVER_SCANS)

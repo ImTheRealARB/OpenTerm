@@ -1,4 +1,4 @@
-/** Financial analysis: income statement, balance sheet and cash flow from SEC XBRL company facts (annual or quarterly). */
+/** Financial analysis: income statement, balance sheet and cash flow (annual or quarterly). US companies: SEC XBRL company facts; NSE and BSE: Yahoo. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
 import { TabRow } from "../components/TabRow";
@@ -108,18 +108,19 @@ export default function FA({ panelId, security, args, source }: FunctionProps) {
         title={`FA ${symbol}${d?.name ? ` · ${d.name.toUpperCase()}` : ""}`}
         env={env}
         loading={loading}
-        extra={d && ` · ${d.period === "A" ? "ANNUAL" : "QUARTERLY"} · ${unitNote(cur?.unit ?? "USD")} · ${d.currency}`}
+        extra={d && ` · ${d.period === "A" ? "ANNUAL" : "QUARTERLY"} · ${unitNote(cur?.unit ?? d.currency)} · ${d.currency}`}
         keys="1-3/TAB STATEMENT · A/Q PERIOD · H/L SCROLL · J/K MOVE · E CSV · F5 REFRESH"
       />
       {/* GUI: the toolbar buttons already switch statements, so the numbered strip (a duplicate) is hidden by CSS and
           this line says which statement and which unit the numbers are in. */}
       {gui && d && (
         <div className="fa-which" data-testid="fa-which">
-          {STATEMENT_TABS.find(([k]) => k === tab)?.[1]} · figures in {unitNote(cur?.unit ?? "USD").toLowerCase()}
+          {STATEMENT_TABS.find(([k]) => k === tab)?.[1]} · figures in {unitNote(cur?.unit ?? d.currency).toLowerCase()}
         </div>
       )}
       <TabRow tabs={STATEMENT_TABS} active={tab} onPick={setTab} />
       <ErrorLine error={failedNote ? null : error} hasData={!!env} />
+      {d?.notes?.map((n) => <div key={n} className="warn" data-testid="fa-note">{n}</div>)}
       {failedNote && (
         <PanelNote kind="error" hint={SEC_UA_RE.test(error.detail ?? "") ? SEC_UA_HINT : "F5 TO RETRY."}>
           {error.message}
@@ -134,7 +135,7 @@ export default function FA({ panelId, security, args, source }: FunctionProps) {
       )}
       <Grid ref={grid} columns={columns} rows={rows} onSelect={setSel} />
       <div className="summary dim fa-sum">
-        {cur && newest ? `${cur.label} · ${newest.label} · ${cur.tags[0] ?? "—"}` : "SEC EDGAR XBRL"}
+        {cur && newest ? `${cur.label} · ${newest.label} · ${cur.tags[0] ?? "—"}` : d && d.source !== "sec" ? d.source.toUpperCase() : "SEC EDGAR XBRL"}
         {newest?.filed && ` · FILED ${newest.filed}`}
         {newest?.form && ` · ${newest.form}`}
         {anyDerived && <span className="warn"> · * DERIVED (YTD MINUS SHORTER YTD)</span>}
