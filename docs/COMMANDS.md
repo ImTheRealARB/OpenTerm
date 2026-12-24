@@ -15,6 +15,32 @@ HELP GP               help for one function
 SHORTCUTS             all keyboard shortcuts (or ?)
 ```
 
+## India
+```
+SETTINGS NSE ON       switch the NSE website data on (read DATA_LIMITS.md first)
+MOV IN                Indian movers with delivery %
+SECT IN               sector returns
+FLOWS                 foreign and Indian funds: bought and sold
+DEALS RELIANCE        bulk and block deals, searched by name
+ERN IN                results dates
+RELIANCE.NS HDS       promoters and funds by quarter (also FIL, OWN, OMON, DLV)
+BTMM IN               the economy on one screen
+MF RANK               mutual funds by category
+AI CALL TCS           summary of the newest earnings call (needs an AI key)
+JRNL TAX 2025-26      capital gains estimate from your imported trades
+```
+
+## Research tools and your own files
+```
+COMP TCS.NS INFY.NS   side by side
+TCS.NS MODEL G=8      three year forecast with your own growth; X saves an Excel file
+CAL                   coming dates for your companies
+WEI FUT               futures
+N TRENDS              what the news talks about
+LIB                   your documents; U adds files, LIB <words> searches
+AI FILES <question>   an answer from your documents, with the page
+```
+
 ## Plain English, templates, indicators
 ```
 apple stock price chart          -> AAPL GP (the command it understood is shown, so you learn the codes)

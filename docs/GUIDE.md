@@ -511,35 +511,36 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | `Q` | Shows a live table of prices for the tickers you list. | `Q AAPL MSFT` |
 | `QR` | Shows a live quote summary for one ticker. | `AAPL QR` |
 | `WL` | Shows your watchlists (saved lists of tickers) with live prices. Adds or removes tickers. | `WL TECH ADD AAPL MSFT` |
-| `WEI` | Shows live levels of the main stock indices (baskets of stocks that track a market) around the world. | `WEI` |
-| `MOV` | Lists the biggest gainers, biggest losers or most active stocks today. | `MOV GAINERS` |
+| `WEI` | Shows live levels of the main stock indices around the world. `WEI FUT` shows futures, which trade for more hours and hint at the next opening. | `WEI FUT` |
+| `MOV` | Lists the biggest gainers, biggest losers or most active stocks today, for the US or India. For India it also shows the share of trades that were delivered. | `MOV IN` |
+| `SECT` | Shows how each sector moved, from today to one year, for India or the US. | `SECT IN` |
 | `EQS` | Filters US stocks, or NSE stocks with `MARKET=IN`, by sector, market cap (company value), price, volume and ratios such as return on equity. | `EQS SECTOR=TECH MCAP>10B PCT>2` |
 | `FSRC` | Filters US ETFs (funds that trade like stocks) by fee, size and category. Results show PARTIAL until loading ends. | `FSRC FEE<0.2 AUM>1B` |
 | `SCAN` | Tests a list of tickers against a rule, such as RSI (a momentum measure) or moving averages. Saves scans to run daily. | `SCAN SPX RSI14<30 AND CLOSE>SMA200` |
 | `MRR` | Ranks the members of an index by return and by how much each one moved the index. | `MRR SPX 1M` |
 | `SECF` | Finds a ticker from part of a name, or from an ISIN, CUSIP, SEDOL or FIGI code (ID numbers for securities). | `SECF apple` |
-| `MF` | Finds Indian mutual funds by name or scheme code. Shows NAV (price per unit), returns and a chart. | `MF parag parikh` |
 | `WPE` | Shows how expensive world stock indices are, using price to earnings and similar ratios. Index ETFs stand in for the indices (PROXY). | `WPE` |
+
+### Markets: India
+
+| Code | What it does | Try |
+|---|---|---|
+| `FLOWS` | Shows how much foreign funds and Indian funds bought and sold in India. | `FLOWS` |
+| `DEALS` | Lists the large trades (bulk and block deals) at NSE. Add a name to search. | `DEALS RELIANCE` |
+| `DLV` | Shows the share of a day's trades that were delivered, day by day, for an Indian stock. | `RELIANCE.NS DLV` |
+| `MF` | Ranks Indian mutual funds by return in their category, or shows one fund with its price chart. | `MF RANK` |
 
 ### Markets: Calendars
 
 | Code | What it does | Try |
 |---|---|---|
+| `CAL` | Shows the coming results, dividends and meetings of the companies you hold or watch. | `CAL` |
 | `ECO` | Lists upcoming economic data releases, such as inflation and jobs reports. | `ECO MAJOR` |
-| `ERN` | Lists the companies that report earnings (quarterly profit results) on a day. While Nasdaq blocks OpenTerm, this needs a free Finnhub key (`FINNHUB_API_KEY` in `APIKEYS`). | `ERN TOMORROW` |
+| `ERN` | Lists the companies that report results on a day. `ERN IN` lists the dates that Indian companies gave to NSE. | `ERN IN` |
 | `IPO` | Lists IPOs (companies selling shares to the public for the first time): upcoming, priced, filed and withdrawn. While Nasdaq blocks OpenTerm, this needs a free Finnhub key (`FINNHUB_API_KEY` in `APIKEYS`). | `IPO 2026-12` |
 | `CENB` | Shows policy interest rates and the next rate-decision dates for eight central banks, including the Fed, ECB, Bank of England and RBI. | `CENB` |
 | `FOMC` | Shows the US Federal Reserve meeting calendar, what changed in each statement, the rate projections (dots) and links to minutes. | `FOMC` |
 | `CDR` | Lists exchange holidays, early closes and regular trading hours. | `CDR 2027` |
-
-### Markets: Currencies
-
-| Code | What it does | Try |
-|---|---|---|
-| `FX` | Shows live exchange rates for major currencies. | `FX` |
-| `FXC` | Shows a grid of exchange rates between the currencies you pick. | `FXC USD EUR INR` |
-| `FXFA` | Estimates a forward rate (a rate agreed today for a future date) from interest rates. It is not a dealer quote. | `FXFA EURUSD 3M` |
-| `WCRS` | Ranks currencies by return against the US dollar and the Indian rupee. | `WCRS SORT=1M` |
 
 ### Markets: Crypto
 
@@ -558,10 +559,14 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | `DOM` | Shows a depth ladder for crypto, with sell offers above and buy offers below. Read-only. | `DOM` |
 | `LIQH` | Shows a liquidity heat map of how order book depth changes while the panel stays open. | `LIQH` |
 
-### Markets: Commodities and energy
+### Markets: Currencies and commodities
 
 | Code | What it does | Try |
 |---|---|---|
+| `FX` | Shows live exchange rates for major currencies. | `FX` |
+| `FXC` | Shows a grid of exchange rates between the currencies you pick. | `FXC USD EUR INR` |
+| `FXFA` | Estimates a forward rate (a rate agreed today for a future date) from interest rates. It is not a dealer quote. | `FXFA EURUSD 3M` |
+| `WCRS` | Ranks currencies by return against the US dollar and the Indian rupee. | `WCRS SORT=1M` |
 | `CMDTY` | Shows live prices for commodities such as oil, gold and wheat. | `CMDTY` |
 | `NRG` | Shows energy prices: crude oil, natural gas, refined fuels and retail fuel. Prices only. | `NRG BRENT` |
 | `NRGF` | Shows weekly US oil stock data and natural gas storage from the EIA. Needs a free key. | `NRGF` |
@@ -631,7 +636,7 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | Code | What it does | Try |
 |---|---|---|
 | `HOME` | Shows the home page with market numbers, headlines and a scrolling ticker tape. | `HOME` |
-| `N` | Shows market news, the top stories or a keyword search. | `N TOP` |
+| `N` | Shows market news, the top stories or a keyword search. `N TRENDS` shows the topics that are in the news more than usual. | `N TRENDS` |
 | `CN` | Lists news about one company from all sources, ranked by keyword matches. A model does not rank it. | `AAPL CN` |
 | `EVTS` | Lists a company's SEC 8-K filings (reports of major events) by item type. | `AAPL EVTS` |
 | `BRIEF` | Shows a daily market brief. | `BRIEF` |
@@ -641,9 +646,9 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 
 | Code | What it does | Try |
 |---|---|---|
-| `DES` | Shows one company on one page: price, chart, key figures, accounts, news, holders and a description. | `AAPL DES` |
+| `DES` | Shows one company on one page: price, chart, key figures, accounts, news, holders, warnings and a description. `P` saves it as a PDF. | `AAPL DES` |
 | `FA` | Shows a company's income statement, balance sheet and cash flow, yearly or quarterly. Covers US companies, and Indian companies on the NSE and BSE. | `AAPL FA Q IS` |
-| `COMP` | Compares a company with its peers on key numbers. | `AAPL COMP` |
+| `COMP` | Compares a company with its peers. Add other companies to see two to four of them side by side, with a short explanation of each figure. | `COMP TCS.NS INFY.NS` |
 | `MGMT` | Lists a company's officers, governance scores and proxy statements (documents for shareholder votes). | `AAPL MGMT` |
 | `DVD` | Shows a company's dividend history with declaration, record and pay dates. | `AAPL DVD` |
 | `SPLT` | Shows a company's stock split history. | `AAPL SPLT` |
@@ -656,6 +661,7 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | `ANR` | Shows analyst ratings, price targets and recent rating changes. | `AAPL ANR` |
 | `EE` | Shows analyst consensus estimates for earnings per share and revenue, by period. | `AAPL EE` |
 | `EEO` | Shows how analyst estimates changed, and how actual earnings per share beat or missed them (surprises). | `AAPL EEO` |
+| `MODEL` | Works out a three year forecast in a low, a base and a high case. You can change the inputs. `X` saves an Excel file. | `TCS.NS MODEL` |
 | `DCF` | Values a company from its future cash flows, discounted to today's value. Does not run until you give every input. | `AAPL DCF ERP=5.5 G=2.5 EXITX=14 GROWTH=5 BASIS=CURRENT CONV=MID TV=PERP OTHER=0` |
 | `WACC` | Calculates a company's weighted average cost of capital (the blended cost of its debt and equity). | `AAPL WACC ERP=5.5 BASIS=CURRENT` |
 | `RV` | Compares a company's valuation ratios, such as price to earnings, with its peers. Uses SEC filings. | `AAPL RV PEERS=MSFT,GOOGL` |
@@ -677,9 +683,9 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 
 | Code | What it does | Try |
 |---|---|---|
-| `FIL` / `SEC` | Lists a company's SEC filings, such as 10-K annual reports and 8-K event reports. | `AAPL FIL 10-K` |
-| `OWN` | Shows who owns a company, including insiders (its officers and directors). | `AAPL OWN` |
-| `HDS` | Shows which institutions hold a company, from 13F filings (quarterly holdings reports of large funds). | `AAPL HDS` |
+| `FIL` / `SEC` | Lists a company's SEC filings. For an Indian company it lists the announcements it sent to NSE. | `RELIANCE.NS FIL` |
+| `OWN` | Shows the shares that insiders (officers, directors, promoters) bought and sold. | `AAPL OWN` |
+| `HDS` | Shows who owns a company. For an Indian company it shows promoters, foreign funds and Indian funds by quarter. | `RELIANCE.NS HDS` |
 | `MGR` | Shows one fund manager's 13F holdings and how they changed since the last quarter. | `MGR Berkshire` |
 | `SI` | Shows short interest (shares sold short) from FINRA, and daily short sale volume. | `AAPL SI` |
 | `ETF` | Shows an ETF's profile, full holdings and sector weights. | `SPY ETF` |
@@ -706,7 +712,7 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | `OIB` | Shows open interest buildup (growth in open contracts) for Indian futures and options. Needs a Kite login. | `NIFTY26NOVFUT.NFO OIB 1M 1d` |
 | `PGRK` | Shows the combined option Greeks (risk measures) of a portfolio. | `PGRK MAIN VS=SPY` |
 
-### Research: Statistics and quant tools
+### Research: Statistics
 
 | Code | What it does | Try |
 |---|---|---|
@@ -721,11 +727,12 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | `QL` | Runs quant calculators on price history, such as GARCH (a volatility model) and ADF (a test for trending prices). | `QL GARCH AAPL` |
 | `ALPHA` | Scores 435 published alpha factors (signals that may predict returns) over many tickers. Uses past data, not a forecast. SYN is test data. | `ALPHA UNIVERSE=TOP100 RANGE=2y` |
 
-### Research: AI tools
+### Research: AI research
 
 | Code | What it does | Try |
 |---|---|---|
-| `AI` | Answers questions with an AI model that calls OpenTerm data tools and cites them. Model text, not data. Needs an OpenRouter key. | `AI What moved the Nasdaq today?` |
+| `AI` | Answers questions with an AI model that uses OpenTerm data and names its sources. `AI FILES` asks your own documents. `AI CALL` sums up an Indian earnings call. Model text, not data. Needs an OpenRouter key. | `AI CALL TCS.NS` |
+| `LIB` | Keeps the text of your own documents on this computer and searches them. `U` adds files. | `LIB net margin` |
 | `SWARM` | Runs a team of AI analysts, then a chair who summarizes. Shows a worst-case cost first. Needs an OpenRouter key. | `SWARM LIST` |
 | `THESIS` | Stores your investment notes for each ticker, with status, an invalidation rule (what would prove you wrong) and linked SWARM runs. | `THESIS ADD AAPL Services growth lifts margins` |
 | `AUDIT` | Shows a log of AI, SWARM and backtest runs, with a hash chain (a tamper check) and the tool calls used. | `AUDIT` |
@@ -754,7 +761,7 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | `OPT` | Previews a portfolio optimizer with trades, before and after views, and risk contributions. Never places orders. | `OPT MAIN METHOD=HRP` |
 | `ATTR` | Shows which sectors and cash flows drove a portfolio's return against a benchmark (performance attribution). | `ATTR MAIN BENCH=SPY RANGE=1y` |
 | `SYNC` | Reads your holdings from Zerodha Kite or Interactive Brokers into PORT. Read-only. Never places orders. | `SYNC KITE` |
-| `JRNL` | Imports your trades from Zerodha, IBKR, Alpaca or CSV. Shows round trips, statistics and behaviour findings (rules of thumb, not advice). Read-only. | `JRNL STATS` |
+| `JRNL` | Imports your trades from Zerodha, IBKR, Alpaca or CSV. Shows round trips, statistics and behaviour findings. `JRNL TAX` estimates Indian capital gains for one tax year. Read-only. | `JRNL TAX` |
 | `ORD` | Opens a paper (simulated) order ticket and a list of your orders. OpenTerm never places live orders. | `ORD PAPER BUY 10 AAPL` |
 
 ### Backtesting

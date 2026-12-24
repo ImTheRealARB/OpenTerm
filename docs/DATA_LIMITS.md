@@ -147,6 +147,21 @@ Probed 2026-10-17. All of it works with zero keys except FRED search and series 
 - **The newest daily bar:** for some hours after the close Yahoo sends it without a closing price. OpenTerm then uses the session price of the same
   answer, only if it is from the same day and inside the day's range. Otherwise the bar stays empty.
 
+## India: NSE website data (2026-12-25)
+- `DEALS`, `FLOWS`, `ERN IN`, the Indian side of `FIL`, `HDS`, `OWN` and `OMON`, the warnings on `DES`, and `AI CALL` read pages of the NSE website. This is **off by default**. NSE's terms of use do not allow automated collection, so you decide: `SETTINGS NSE ON`.
+- OpenTerm asks for a page only when you open a screen, at most once a second, and keeps the answer. If NSE refuses, the screen says so. OpenTerm does not try to get past a refusal.
+- `FLOWS`: NSE shows only the latest day. The history grows from the first day you open the screen, and a day you do not open it is missing.
+- `DLV` and the delivery % in `MOV IN` come from the daily file that NSE publishes after the close.
+- `MOV IN` lists NSE companies worth more than Rs 1,000 crore. `SECT IN` counts the 500 largest. Both come from TradingView, up to 15 minutes late.
+- `AI CALL` reads the newest call transcript of the last 6 months. Some companies file only a letter with a link, and OpenTerm says so.
+
+## Research tools and files (2026-12-25)
+- `MODEL` is a calculation from past growth, margin and P/E. It is not a prediction. Dividends are not included and the number of shares stays the same.
+- `MF RANK`: funds that closed or merged are not in the list, so a category looks a little better than it was.
+- `N TRENDS` counts words in headlines. It does not judge what matters.
+- `LIB` reads PDF, Word, Excel and text files. A scanned PDF without text gives nothing to search. The text stays in the local database. `AI FILES` sends only the matching passages to your AI model.
+- `JRNL TAX` is an estimate, not tax advice. It covers listed Indian shares for FY 2025-26 and 2026-27: 20% short term, 12.5% long term above Rs 1.25 lakh. It leaves out surcharge, cess, set-off of old losses, the 31 January 2018 price rule, bonus shares and splits. A sale without its purchase is listed and not counted.
+
 ## Phase 9: EQS, COMP, HIST, CORR
 - **EQS universe = Nasdaq screener download** (`api.nasdaq.com/api/screener/stocks?tableonly=true&download=true`): about 7,000 US-listed
   rows (Nasdaq, NYSE, AMEX), roughly 2.2 MB and 2-3 s to fetch. Cached 15 min server-side (`screener_ttl_s`), 5 min in the browser;

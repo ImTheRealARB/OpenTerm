@@ -2,6 +2,15 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## India screens, research tools and your own files (2026-12-25)
+- India: `MOV IN` (movers, with delivery %), `DLV`, `DEALS` (bulk and block deals), `FLOWS` (foreign and Indian funds), `ERN IN` (results dates), and `FIL`, `HDS`, `OWN` and `OMON` for NSE companies. `DES` warns about an F&O ban, pledged shares and NSE watch lists. The calculators work for Indian companies.
+- The NSE website data is off by default. Turn it on with `SETTINGS NSE ON`, and read the terms note in `docs/DATA_LIMITS.md` first.
+- `COMP TCS.NS INFY.NS` shows two to four companies side by side. `MODEL` makes a three year forecast and saves it as Excel. `DES` saves a PDF report.
+- `CAL` lists the coming dates of your companies. `SECT` shows sector returns. `WEI FUT` shows futures. `MF RANK` ranks Indian funds. `BTMM IN` has more figures. `N TRENDS` shows what the news talks about.
+- `LIB` keeps your own documents, `AI FILES` asks them, `AI CALL` sums up an Indian earnings call, and `JRNL TAX` estimates Indian capital gains.
+- A click on a line in `SETTINGS` changes it. Rupee amounts are in crore. Currency rates show four decimals. `HOME` no longer repeats a headline.
+- `CN` searches Indian companies by name too. The launcher no longer waits 1 to 3 seconds longer than the server needs.
+
 ## Company page (2026-12-25)
 - `DES` is now one page about a company: price with a one-year chart, key figures, four years of accounts, the newest headlines, the main holders and what the company does. A bare ticker opens it. It works for US and Indian companies.
 - Each part loads by itself and shows its own source, age and errors. Each links to its full screen (`GP`, `EE`, `FA`, `N`, `HDS`).

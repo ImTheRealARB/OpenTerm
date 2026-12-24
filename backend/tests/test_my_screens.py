@@ -71,7 +71,7 @@ def test_the_day_is_the_day_at_the_exchange():
 
 def test_calendar_route_reads_watchlists_and_portfolios(client):
     empty = client.get("/api/calendar").json()["data"]
-    assert "NO COMPANIES YET" in empty["notes"][0]
+    assert "Add a company first" in empty["sections"][0]["note"]  # shown where the table would be
     ud = client.app.state.userdata
     client.portal.call(ud.save_watchlist, "MAIN", ["AAPL", "TCS.NS", "^NSEI"])
     d = client.get("/api/calendar").json()["data"]
