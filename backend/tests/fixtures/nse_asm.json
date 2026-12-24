@@ -1,0 +1,98 @@
+{
+ "longterm": {
+  "data": [
+   {
+    "asmSurvIndicator": "Stage I",
+    "asmTime": "25-Dec-2026",
+    "companyName": "AAA Technologies Limited",
+    "isin": "INE0D0U01013",
+    "series": null,
+    "survCode": "LTASM - I (13)",
+    "survDesc": "Long Term Additional Surveillance Measure (LTASM) - Stage I",
+    "symbol": "AAATECH",
+    "srno": 1
+   },
+   {
+    "asmSurvIndicator": "Stage I",
+    "asmTime": "25-Dec-2026",
+    "companyName": "Aaa Technologies Limited",
+    "isin": "INE0D0U01013",
+    "series": null,
+    "survCode": "LTASM - I (13)",
+    "survDesc": "Long Term Additional Surveillance Measure (LTASM) - Stage I",
+    "symbol": "AAATECH",
+    "srno": 2
+   },
+   {
+    "asmSurvIndicator": "Stage I",
+    "asmTime": "25-Dec-2026",
+    "companyName": "Aarey Drugs & Pharmaceuticals Limited",
+    "isin": "INE198H01019",
+    "series": null,
+    "survCode": "LTASM - I (13)",
+    "survDesc": "Long Term Additional Surveillance Measure (LTASM) - Stage I",
+    "symbol": "AAREYDRUGS",
+    "srno": 3
+   },
+   {
+    "asmSurvIndicator": "Stage I",
+    "asmTime": "25-Dec-2026",
+    "companyName": "Aastha Spintex Limited",
+    "isin": "INE2FMX01012",
+    "series": null,
+    "survCode": "LTASM - I (13)",
+    "survDesc": "Long Term Additional Surveillance Measure (LTASM) - Stage I",
+    "symbol": "AASTHA",
+    "srno": 4
+   }
+  ]
+ },
+ "shortterm": {
+  "data": [
+   {
+    "asmSurvIndicator": "Stage I",
+    "asmTime": "25-Dec-2026",
+    "companyName": "ACS Technologies Limited",
+    "isin": "INE366C01021",
+    "series": null,
+    "survCode": "STASM - I (11)",
+    "survDesc": "Short Term Additional Surveillance Measure (STASM) - Stage I",
+    "symbol": "ACSTECH",
+    "srno": 1
+   },
+   {
+    "asmSurvIndicator": "Stage I",
+    "asmTime": "25-Dec-2026",
+    "companyName": "AKI India Limited",
+    "isin": "INE642Z01026",
+    "series": null,
+    "survCode": "STASM - I (11)",
+    "survDesc": "Short Term Additional Surveillance Measure (STASM) - Stage I",
+    "symbol": "AKI",
+    "srno": 2
+   },
+   {
+    "asmSurvIndicator": "Stage I",
+    "asmTime": "25-Dec-2026",
+    "companyName": "Bajaj Healthcare Limited",
+    "isin": "INE411U01027",
+    "series": null,
+    "survCode": "STASM - I (11)",
+    "survDesc": "Short Term Additional Surveillance Measure (STASM) - Stage I",
+    "symbol": "BAJAJHCARE",
+    "srno": 3
+   },
+   {
+    "asmSurvIndicator": "Stage I",
+    "asmTime": "25-Dec-2026",
+    "companyName": "Bharat Parenterals Limited",
+    "isin": "INE365Y01019",
+    "series": null,
+    "survCode": "STASM - I (11)",
+    "survDesc": "Short Term Additional Surveillance Measure (STASM) - Stage I",
+    "symbol": "BPLPHARMA",
+    "srno": 4
+   }
+  ]
+ }
+}

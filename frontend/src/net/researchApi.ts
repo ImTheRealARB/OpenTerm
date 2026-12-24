@@ -25,6 +25,10 @@ export const researchApi = {
   filings: filingsApi.get,
   /** Phase 30 macro depth: MMR NOWC ECFC FOMC WB CRPR FWCV BTMM WCRS CDR CTM TSYS NRGF AGRI RE WPE (`/api/macrod/<fn>`). */
   macro: (fn: string, params: Params, fresh = false) => get<Envelope<TablePayload>>(`/api/macrod/${fn}`, params, TTL.m2, fresh),
+  /** Indian market: movers, DEALS, FLOWS, DLV, SECT, WEI FUT and the Indian side of FIL, HDS, OWN, ERN (`/api/india/<fn>`). */
+  india: (fn: string, params: Params, fresh = false) => get<Envelope<TablePayload>>(`/api/india/${fn}`, params, TTL.m1, fresh),
+  /** Warnings about an Indian company for the company page. */
+  risk: (symbol: string, fresh = false) => get<Envelope<unknown>>("/api/india/risk", { symbol }, TTL.m2, fresh),
   /** Phase 31 QRY (`/api/query?q=`): the same answer the SDK and the Excel bridge read. Short client cache: a query is cheap to repeat. */
   query: (q: string, fresh = false) => get<Envelope<TablePayload>>("/api/query", { q }, TTL.s30, fresh),
   /** Phase 31 FLD: the QRY field catalog searched by words. */

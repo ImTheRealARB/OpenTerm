@@ -7,6 +7,8 @@ import { usePanelRefresh } from "./panelRefresh";
 import { secApi } from "../net/secApi";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
+import { InsidersIn } from "./indiaPanels";
+import { isNse } from "./nse";
 import type { FunctionProps } from "./registry";
 import { ErrorLine } from "./panelStatus";
 import { Header, openUrl, useEnvelope } from "./secPanel";
@@ -27,7 +29,12 @@ const COLUMNS: Column<InsiderTrade>[] = [
   { title: "OWNED AFTER", width: 13, align: "right", text: (r) => fmtShares(r.owned_after) },
 ];
 
-export default function OWN({ panelId, security }: FunctionProps) {
+/** One command for every market: an Indian company's data comes from NSE, a US one's from here. */
+export default function OWN(props: FunctionProps) {
+  return isNse(props.security?.symbol) ? <InsidersIn {...props} /> : <OWNus {...props} />;
+}
+
+function OWNus({ panelId, security }: FunctionProps) {
   const symbol = security!.symbol;
   const [openOnly, setOpenOnly] = useState(false);
   const grid = useRef<GridHandle>(null);

@@ -27,6 +27,13 @@ function schedule(): void {
   }, PUSH_DELAY_MS);
 }
 
+/** Store the settings now and wait for the answer: for a switch the server must know about before the panel asks again. */
+export function pushNow(): Promise<void> {
+  window.clearTimeout(timer);
+  pushing = (pushing ?? Promise.resolve()).then(push);
+  return pushing;
+}
+
 export async function startSettingsSync(): Promise<void> {
   setLocalChangeListener(schedule);
   let remote;

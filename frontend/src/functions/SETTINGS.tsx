@@ -46,6 +46,7 @@ const poll = (k: PollKey, label: string): SettingRow => ({
 const SETTING_ROWS: SettingRow[] = [
   { kind: "setting", id: "theme", label: "THEME", value: (s) => THEME_LABELS[s.theme], change: (s, d) => ({ ...s, theme: cycle(THEMES, s.theme, d) }) },
   { kind: "setting", id: "vim", label: "VIM MODE", value: (s) => (s.vim ? "ON" : "OFF"), change: (s) => ({ ...s, vim: !s.vim }) },
+  { kind: "setting", id: "nse", label: "NSE WEBSITE DATA", value: (s) => (s.nse ? "ON" : "OFF   INDIAN FILINGS, HOLDERS, RESULTS DATES, OPTIONS"), change: (s) => ({ ...s, nse: !s.nse }) },
   {
     kind: "setting", id: "thousands", label: "THOUSANDS SEPARATOR",
     value: (s) => `${SEP_LABEL[s.numberFormat.thousands]}   ${fmtPrice(1234567.891)}`,

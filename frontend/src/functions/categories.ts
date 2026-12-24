@@ -34,11 +34,11 @@ export const SUB_LOOK = "Look and layout";
 /** category -> its subgroups, in menu order. */
 export const MENU: Readonly<Record<Category, readonly Subgroup[]>> = {
   Markets: [
-    { name: "Stocks and funds", codes: ["Q", "QR", "WL", "WEI", "MOV", "EQS", "FSRC", "SCAN", "MRR", "SECF", "MF", "WPE"] },
+    { name: "Stocks and funds", codes: ["Q", "QR", "WL", "WEI", "MOV", "SECT", "EQS", "FSRC", "SCAN", "MRR", "SECF", "WPE"] },
+    { name: "India", codes: ["FLOWS", "DEALS", "DLV", "MF"] },
     { name: "Calendars", codes: ["ECO", "ERN", "IPO", "CENB", "FOMC", "CDR"] },
-    { name: "Currencies", codes: ["FX", "FXC", "FXFA", "WCRS"] },
     { name: "Crypto", codes: ["CRYP", "CDEP", "FUND", "LIQ", "STBL", "DEFI", "ADDR", "TAS", "BIGT", "FOOT", "DOM", "LIQH"] },
-    { name: "Commodities and energy", codes: ["CMDTY", "NRG", "NRGF", "AGRI", "WETR", "CT", "CTM", "COT"] },
+    { name: "Currencies and commodities", codes: ["FX", "FXC", "FXFA", "WCRS", "CMDTY", "NRG", "NRGF", "AGRI", "WETR", "CT", "CTM", "COT"] },
     { name: "Rates and bonds", codes: ["RATES", "WIRP", "MMR", "WB", "CRPR", "FWCV", "TSYS", "YAS", "SWPM", "CDSW"] },
     { name: "Economy", codes: ["MACRO", "USMAC", "NOWC", "ECFC", "BTMM", "RE", "WECO", "ECST", "DBSRCH", "TRADE", "PRED"] },
     { name: "Ships, flights and maps", codes: ["MAP", "SHIP", "PORTS", "AIS", "FLT"] },

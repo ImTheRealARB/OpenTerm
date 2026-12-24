@@ -82,7 +82,10 @@ def parse_params(q: Mapping[str, str]) -> dict[str, Any]:
 class Fin:
     """Read access to an FA payload (`fundamentals()["data"]`): values by row key and period index (0 = newest)."""
 
-    def __init__(self, fa: dict):
+    def __init__(self, fa: dict, extra: dict | None = None):
+        self.extra = extra or {}
+        self.notes = fa.get("price_notes") or []  # what was converted to match the share price
+        self.origin = "SEC filings" if fa.get("cik") else "company accounts"
         self.periods = fa.get("periods") or []
         self.rows = {r["key"]: r for stmt in (fa.get("statements") or {}).values() for r in stmt}
         self.currency = fa.get("currency")
@@ -156,7 +159,7 @@ def gather(fin: Fin | None, fin_error: str | None, beta: tuple[float | None, str
     if not typed("beta", "beta"):
         put("beta", beta[0], beta[1])
 
-    src = f"SEC filings {fin.label(0)} (FY ended {fin.end(0)})" if fin else "SEC filings"
+    src = f"{fin.origin} {fin.label(0)} (FY ended {fin.end(0)})" if fin else "SEC filings"
     miss = fin_error or "no SEC filing data (US filers only)"
     if fin is None:
         for name in ("tax_rate", "pretax_cost_of_debt", "ebit", "depreciation_amortization", "capex", "delta_nwc",
@@ -179,7 +182,8 @@ def gather(fin: Fin | None, fin_error: str | None, beta: tuple[float | None, str
                 put("pretax_cost_of_debt", abs(interest) / debt, f"{src}: interest expense / total debt")
             else:
                 problems["pretax_cost_of_debt"] = "interest expense or debt not tagged: type KD="
-        put("ebit", fin.v("operating_income"), f"{src}: operating income")
+        put("ebit", fin.v("operating_income"), f"{src}: operating income",
+            None if fin.v("current_assets") is not None else "no operating income in the accounts: a bank or insurer has none, and a DCF does not fit one")
         put("depreciation_amortization", fin.v("da"), f"{src}: depreciation and amortization (cash flow statement)")
         put("capex", fin.v("capex"), f"{src}: purchases of property, plant and equipment")
         nwc0, nwc1 = _nwc(fin, 0), _nwc(fin, 1)
@@ -188,7 +192,7 @@ def gather(fin: Fin | None, fin_error: str | None, beta: tuple[float | None, str
             "needs two fiscal years of current assets, cash and current liabilities")
         put("total_debt", debt, f"{src}: current + long-term debt" + (f" ({debt_note})" if debt_note else ""), debt_note)
         put("cash_and_equivalents", fin.v("cash"), f"{src}: cash and equivalents")
-        put("diluted_shares", fin.v("shares_diluted"), f"{src}: weighted average diluted shares")
+        put("diluted_shares", fin.v("shares_diluted"), f"{src}: " + ("shares outstanding" if fin.notes else "weighted average diluted shares"))
     if p.get("basis") == "current":
         put("market_value_of_equity", market_cap[0], market_cap[1])
         if "total_debt" in values:
@@ -200,11 +204,13 @@ def gather(fin: Fin | None, fin_error: str | None, beta: tuple[float | None, str
     for name, key in (("minority_interest", "minority"), ("preferred_equity", "preferred"), ("associate_investments", "assoc")):
         if key in p:
             put(name, p[key], TYPED)
+        elif name == "minority_interest" and fin and (own := (fin.extra.get(name) or {}).get("values") or [None])[0] is not None:
+            put(name, own[0], f"{src}: minority interest")  # a figure from the accounts beats OTHER=0
         elif "other" in p:
             put(name, 0.0, f"{TYPED}: OTHER=0")
         else:
             problems[name] = "not in the filings data: type OTHER=0 to state all three are zero, or MINORITY= PREFERRED= ASSOC="
-    return {"values": values, "found": found, "problems": problems}
+    return {"values": values, "found": found, "problems": problems, "notes": fin.notes if fin else []}
 
 
 def _opinions(p: Mapping[str, Any], need: list[tuple[str, str, str]]) -> tuple[list[dict], list[str]]:
@@ -294,7 +300,7 @@ def build_wacc(symbol: str, g: dict, p: Mapping[str, Any], source: str) -> dict:
     found = [f for f in g["found"] if f["input"] in needed]
     rows = _input_rows(found, ass, problems, miss_op, hints)
     if missing:
-        return _not_runnable(symbol, title, missing, rows, found, ass, tmpl, [], source)
+        return _not_runnable(symbol, title, missing, rows, found, ass, tmpl, g["notes"], source)
     v = g["values"]
     try:
         kw: dict[str, Any] = {"risk_free_rate": v["risk_free_rate"], "beta": v["beta"], "equity_risk_premium": p["erp"],
@@ -318,7 +324,7 @@ def build_wacc(symbol: str, g: dict, p: Mapping[str, Any], source: str) -> dict:
                   [section("wacc", "BUILD", [col("item", "ITEM", "text", 26), col("value", "VALUE", "text", 12)],
                            [{"item": a, "value": b} for a, b in lines]),
                    section("inputs", "INPUTS", INPUT_COLUMNS, rows)],
-                  ["COST OF EQUITY = RISK-FREE + BETA x ERP. WACC = E/(D+E) x COST OF EQUITY + D/(D+E) x COST OF DEBT x (1 - TAX)"],
+                  ["COST OF EQUITY = RISK-FREE + BETA x ERP. WACC = E/(D+E) x COST OF EQUITY + D/(D+E) x COST OF DEBT x (1 - TAX)", *g["notes"]],
                   source)
     out.update(runnable=True, status="RUNNABLE", missing=[], found=found, assumptions=ass, result=result, warnings=[])
     return out
@@ -346,7 +352,7 @@ def build_dcf(symbol: str, g: dict, p: Mapping[str, Any], price: float | None, s
     title = f"DCF {symbol} · DISCOUNTED CASH FLOW"
     missing = [*problems, *miss_op]
     rows = _input_rows(g["found"], ass, problems, miss_op, hints)
-    notes_extra = ["THE FORECAST IS YOUR ASSUMPTIONS APPLIED TO FILED FIGURES: A SCENARIO, NOT A PREDICTION"]
+    notes_extra = ["THE FORECAST IS YOUR ASSUMPTIONS APPLIED TO FILED FIGURES: A SCENARIO, NOT A PREDICTION", *g["notes"]]
     tmpl = f"DCF {symbol} {DCF_TEMPLATE}"
     if missing:
         return _not_runnable(symbol, title, missing, rows, g["found"], ass, tmpl, notes_extra, source)
@@ -441,6 +447,14 @@ def _flow_parts(fa: Fin, fq: Fin, fn) -> tuple[float, float, float] | tuple[None
         k += 1
     if k == 4:
         return None, "the newest quarter is a year after the last 10-K"  # type: ignore[return-value]
+    if k and not fq.end(k + 3):
+        # Fewer than k + 4 quarters on file (Yahoo keeps five for India). Last year up to the same quarter is then the full year minus its
+        # remaining 4 - k quarters: the same number by arithmetic, no estimate. Those quarters must be the ones right before the year end.
+        rest = [fq.end(i) for i in range(k, 4)]
+        if fy_end and rest[0] == fy_end and rest[-1] and (date.fromisoformat(fy_end) - date.fromisoformat(rest[-1])).days <= 93 * (4 - k - 1):
+            year, now, tail = fn(fa, 0), [fn(fq, i) for i in range(k)], [fn(fq, i) for i in range(k, 4)]
+            if year is not None and None not in now and None not in tail:
+                return year, sum(now), year - sum(tail)
     for i in range(k):
         a, b = fq.end(i), fq.end(i + 4)
         if not b or not 340 <= (date.fromisoformat(a) - date.fromisoformat(b)).days <= 390:
@@ -535,7 +549,7 @@ def build_rv(symbol: str, target: dict | None, target_why: str | None, peers: li
                          "p75": per["p75"], "vs_price": per["median"] / price - 1 if price else None})
     warnings = list(res.warnings) + [d.warning for d in res.distributions.values() if d.warning]
     omitted = sorted({c for pm in res.peer_multiples for c in pm.ev_bridge.omitted_components})
-    notes = ["MULTIPLES ARE TRAILING-TWELVE-MONTH FROM SEC FILINGS (FY + YEAR-TO-DATE - PRIOR YEAR-TO-DATE); GAAP EPS; THE MEDIAN IS THE HEADLINE",
+    notes = ["MULTIPLES ARE TRAILING-TWELVE-MONTH FROM COMPANY ACCOUNTS (FY + YEAR-TO-DATE - PRIOR YEAR-TO-DATE); GAAP EPS; THE MEDIAN IS THE HEADLINE",
              f"PEERS: {peer_basis}"]
     if omitted:
         notes.append(f"EV BRIDGE OMITS ({', '.join(omitted)}): NOT IN THE FILINGS DATA, NOT ASSUMED ZERO; EV MULTIPLES ARE BIASED LOW")

@@ -12,7 +12,8 @@ import { registerPanelKeys } from "../keys/panelKeys";
 import { openExternal } from "../safeUrl";
 import { useLatest } from "../state/useLatest";
 import "./des.css";
-import { AccountsTile, HoldersTile, NewsTile, YearChart } from "./desTiles";
+import { AccountsTile, HoldersTile, NewsTile, RiskLine, YearChart } from "./desTiles";
+import { isNse } from "./nse";
 import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
@@ -259,6 +260,7 @@ export default function DES({ panelId, security, source }: FunctionProps) {
           {[p?.exchange ?? q?.exchange, p?.quote_type, p?.currency ?? q?.currency].filter(Boolean).join(" · ")}
         </span>
       </h2>
+      {isNse(symbol) && !unknown && <RiskLine symbol={symbol} reload={reload} />}
       {/* Pairs, left to right: price | key figures, accounts | news, holders | company. In a narrow panel they stack in that order.
           Each tile links to the full screen behind it. The forward P/E and EPS come from analyst estimates, so key figures link to EE. */}
       <div className="des-grid">

@@ -208,6 +208,12 @@ def _recorder(raw) -> dict:
     return out
 
 
+def _nse(raw) -> bool:
+    if not isinstance(raw, bool):
+        raise _bad("nse MUST BE true OR false")
+    return raw
+
+
 def _vim(raw) -> bool:
     if not isinstance(raw, bool):
         raise _bad("vim MUST BE true OR false")
@@ -242,6 +248,7 @@ FIELDS = {
     "theme": lambda v: _choice(v, THEMES, "theme"),
     "font": _font,
     "vim": _vim,
+    "nse": _nse,  # read NSE's website pages (off by default: see providers/nse_site.py)
     "numberFormat": _number_format,
     "clocks": _clocks,
     "chart": _chart,

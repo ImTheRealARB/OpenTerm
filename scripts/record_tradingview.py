@@ -57,3 +57,21 @@ if __name__ == "__main__":
     for tab, req in MOVER_SCANS.items():
         record(f"tv_movers_{tab.lower()}", req)
     record("tv_probe", PROBE)
+
+
+def small() -> None:
+    """The small boards and Indian movers (2026-12-25): python ../scripts/record_tradingview.py small. Answers are kept whole."""
+    from openterm.providers.tradingview import _ALL, BOARDS, INDIA_MOVER_SCANS, URL_IN, _board_scan, _sector_scan
+
+    jobs = [(f"tv_india_mover_{t.lower()}", URL_IN, b) for t, b in INDIA_MOVER_SCANS.items()]
+    jobs += [(f"tv_board_{n}", _ALL.format(list=lst), _board_scan(n)) for n, (lst, _) in BOARDS.items()]
+    jobs += [("tv_india_sectors", URL_IN, _sector_scan("IN")), ("tv_sectors_us", URL, _sector_scan("US"))]
+    for name, url, body in jobs:
+        r = httpx.post(url, json=body, headers={"User-Agent": UA}, timeout=30)
+        rec = {"request": body, "status": r.status_code, "body": r.json()}
+        (OUT / f"{name}.json").write_text(json.dumps(rec, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+        print(name, r.status_code, len(r.content))
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["small"]:
+    small()

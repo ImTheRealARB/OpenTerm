@@ -28,6 +28,7 @@ from .. import freshness
 from ..barfetch import fetch_bars
 from ..errors import DataError
 from ..options import market as mk
+from ..providers import yahoo_statements
 from ..providers.base import ProviderError
 from ..redact import redact
 from ..research.table import col, head, payload, section
@@ -104,16 +105,14 @@ class Fund:
         return p
 
     async def facts(self, symbol: str) -> dict:
-        """The FA company facts (cached with FA): {A, Q, extra, name, cik, source}."""
-        self.svc.sec_only(symbol)
-        env = await self.svc._sec(f"fa2:{symbol}", "facts", "fundamentals", symbol, lambda p: p.fundamentals(symbol))
-        return env["data"]
+        """The FA company facts (cached with FA), in the currency of the share price: {A, Q, extra, name, cik, source}."""
+        return await self.svc.priced_accounts(symbol)
 
     async def rows(self, symbol: str, mode: str = "A") -> tuple[dict, list[dict], list[str]]:
         """(facts, per-period rows oldest first on today's share basis, notes naming any split inferred)."""
         d = await self.facts(symbol)
         rows, splits = mt.split_adjust(mt.rows_of(d[mode], (d.get("extra") or {}).get(mode)))
-        return d, rows, splits
+        return d, rows, [*(d.get("price_notes") or []), *splits]
 
     async def bars(self, symbol: str, range_: str = "10Y") -> tuple[list[float], list[float], str]:
         env = await self.svc.history(symbol, range_, "1d")
@@ -210,7 +209,8 @@ class Fund:
         out = payload(syms[0], f"GF {syms[0]} · {label}", headline,
                       [section("values", "BY PERIOD" if code in mt.FUNDAMENTAL else "MONTH END",
                                [col("period", "PERIOD", "text", 14), col("value", label[:24], kind)], rows[::-1])],
-                      [f"SOURCE: SEC XBRL COMPANY FACTS (10-K / 10-Q){' + DAILY CLOSES' if code in mt.VALUATION else ''}",
+                      [(f"SOURCE: {'COMPANY ACCOUNTS VIA YAHOO' if yahoo_statements.covers(syms[0]) else 'SEC XBRL COMPANY FACTS (10-K / 10-Q)'}"
+                       f"{' + DAILY CLOSES' if code in mt.VALUATION else ''}"),
                        *(["MULTIPLES USE THE NEWEST PERIOD FILED ON OR BEFORE EACH DAY (NO LOOK-AHEAD); SHARES = DILUTED WEIGHTED AVERAGE"]
                          if code in mt.VALUATION else []), *main["splits"], *notes],
                       main["source"],
@@ -240,6 +240,7 @@ class Fund:
         if not symbol:
             raise DataError("bad_request", "USAGE: <SYM> EM")
         sym = resolve(symbol)
+        india = yahoo_statements.covers(sym)
         d, q_rows, splits = await self.rows(sym, "Q")
         surprises, est_note = [], None
         try:
@@ -262,12 +263,13 @@ class Fund:
                 "x": [1, 2, 3, 4], "y": [f"FY{y}" for y in sur_years],
                 "z": [[(m["cells"].get((q, y)) or {}).get("surprise") for q in qs] for y in sur_years], "unit": "pct"} if sur_years else None
         out = payload(sym, f"EM {sym} · EARNINGS MATRIX", [head("COMPANY", d.get("name")), head("FISCAL YEARS", str(len(years)))],
-                      [section("eps", "EPS DILUTED (SEC, GAAP)", cols("num"), grid("eps")),
-                       section("revenue", "REVENUE (SEC)", cols("money"), grid("revenue")),
+                      [section("eps", "EPS (COMPANY ACCOUNTS)" if india else "EPS DILUTED (SEC, GAAP)", cols("num"), grid("eps")),
+                       section("revenue", "REVENUE" if india else "REVENUE (SEC)", cols("money"), grid("revenue")),
                        section("est", "EPS ESTIMATE (YAHOO CONSENSUS)", cols("num"), grid("est")),
                        section("surprise", "SURPRISE (YAHOO ACTUAL VS ESTIMATE)", cols("pct"), grid("surprise"))],
-                      [("SEC EPS IS GAAP DILUTED; THE ESTIMATE AND ITS ACTUAL ARE YAHOO'S (USUALLY ADJUSTED EPS), SO THE SURPRISE "
-                       "COMPARES YAHOO TO YAHOO"), "Q4 = FISCAL YEAR MINUS THE THREE 10-Q QUARTERS WHEN THE 10-K GIVES NO QUARTER",
+                      [("THE ESTIMATE AND ITS ACTUAL ARE YAHOO'S, SO THE SURPRISE COMPARES YAHOO TO YAHOO" if india else
+                        "SEC EPS IS GAAP DILUTED; THE ESTIMATE AND ITS ACTUAL ARE YAHOO'S (USUALLY ADJUSTED EPS), SO THE SURPRISE "
+                       "COMPARES YAHOO TO YAHOO"), *([] if india else ["Q4 = FISCAL YEAR MINUS THE THREE 10-Q QUARTERS WHEN THE 10-K GIVES NO QUARTER"]),
                        "YAHOO KEEPS ONLY THE LAST FOUR QUARTERS OF ESTIMATES", *splits, *([est_note] if est_note else [])],
                       d.get("source"), heat=heat)
         return _env(out)
@@ -311,8 +313,13 @@ class Fund:
         if len(rows) < 2:
             raise DataError("not_found", f"{sym}: NEEDS TWO ANNUAL REPORTS")
         cur, prev = rows[-1], rows[-2]
+        india = yahoo_statements.covers(sym)
+        if india and cur.get("operating_income") is None and cur.get("current_assets") is None:
+            raise DataError("not_found", f"{sym} LOOKS LIKE A BANK OR INSURER: THESE SCORES DO NOT FIT ONE",
+                            "a bank has no operating income or current assets to put in the formulas, and borrowing is its business")
         notes = list(splits)
         mcap = sigma = r = None
+        usd = 1.0
         price_src = None
         try:
             _t, c, price_src = await self.bars(sym, "1Y")
@@ -327,17 +334,24 @@ class Fund:
         except DataError as e:
             notes.append(f"PRICE NOT AVAILABLE ({e}): ALTMAN Z AND MERTON NEED IT")
         try:
-            curve = (await self.svc.rates())["data"]
-            r, _par = mk.treasury_rate(curve, 1.0)
-            notes.append(f"RISK-FREE = 1Y US TREASURY FROM THE CURVE OF {curve.get('date')}")
+            if india:
+                board = {x["group"]: x["last"] for x in (await self.svc.india.econ())["data"]}
+                y2, usd = board["y2"], 1 / board["fx"] if board["fx"] else None
+                r = math.log(1 + y2 / 100) if y2 is not None else None
+                notes.append(f"RISK-FREE = 2Y INDIAN GOVERNMENT BOND, {y2}%" if y2 is not None else "NO INDIAN BOND YIELD: MERTON NEEDS THE RISK-FREE RATE")
+            else:
+                curve = (await self.svc.rates())["data"]
+                r, _par = mk.treasury_rate(curve, 1.0)
+                notes.append(f"RISK-FREE = 1Y US TREASURY FROM THE CURVE OF {curve.get('date')}")
         except DataError as e:
+            usd = None if india else usd
             notes.append(f"RATES NOT AVAILABLE ({e}): MERTON NEEDS THE RISK-FREE RATE")
         scores = [
             ("ALTMAN Z (MANUFACTURERS)", sc.altman_z(cur, mcap)),
             ("ALTMAN Z'' (NON-MANUFACTURERS)", sc.altman_z2(cur)),
             ("PIOTROSKI F (0-9)", sc.piotroski_f(cur, prev)),
             ("BENEISH M", sc.beneish_m(cur, prev)),
-            ("OHLSON O", sc.ohlson_o(cur, prev)),
+            ("OHLSON O", sc.ohlson_o(cur, prev, usd)),
             ("MERTON DISTANCE TO DEFAULT", sc.merton_dd(mcap, sigma, cur.get("current_liabilities"), cur.get("long_term_debt"), r)),
         ]
         summary = [{"name": n, "score": s["score"], "zone": s["zone"] or ("NOT COMPUTABLE: " + ", ".join(s["missing"]).upper())}
@@ -349,7 +363,7 @@ class Fund:
                 sections.append(section(f"score{i}", n,
                                         [col("input", "INPUT", "text", 36), col("value", "VALUE", "num4")],
                                         [{"input": a, "value": b} for a, b in s["inputs"]], note=f"FORMULA: {s['formula']}"))
-        filing = f"{cur.get('form') or '10-K'} FILED {cur.get('filed') or '?'} (ACCESSION {cur.get('accn') or '?'})"
+        filing = f"ACCOUNTS FOR THE YEAR TO {cur['end']}" if india else f"{cur.get('form') or '10-K'} FILED {cur.get('filed') or '?'} (ACCESSION {cur.get('accn') or '?'})"
         out = payload(sym, f"SCORE {sym} · {SCORE_LABEL}", [head("COMPANY", d.get("name")), head("FILING", filing),
                                                             head("LABEL", SCORE_LABEL)],
                       sections, [SCORE_LABEL, ("EBIT = OPERATING INCOME; Z IS BUILT FOR MANUFACTURERS, Z'' FOR OTHERS; "

@@ -193,6 +193,8 @@ export interface Mover {
   change: number | null;
   change_pct: number | null;
   volume: number | null;
+  /** Share of the day's trades that was delivered, 0 to 1 (NSE only; null = not published for this share). */
+  delivery?: number | null;
 }
 
 export interface MoversPayload {
@@ -201,6 +203,8 @@ export interface MoversPayload {
   as_of_text: string | null;
   market_time: number | null;
   source: string;
+  /** A line the source wants shown under the table (which day the delivery figures are from). */
+  note?: string | null;
 }
 
 export interface Coin {

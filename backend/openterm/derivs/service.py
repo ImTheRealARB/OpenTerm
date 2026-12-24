@@ -25,11 +25,13 @@ from ..options import recorder as rec
 from ..options import surface as sf
 from ..options import surface_tables as st
 from ..options import tables as ot
+from ..providers.nse_site import INDEX_OPTIONS, OFF
 from ..redact import redact
 from ..research import corp_parse as cp
 from ..router import AllFailed
 from ..service import envelope
 from ..symbols import resolve
+from ..world.india import nse_symbol
 from .calc_service import CalcMixin
 from .fut_service import FuturesMixin
 from .phase28 import Phase28Mixin
@@ -89,6 +91,9 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
     # --- chains ---------------------------------------------------------------------------------
     async def chain(self, symbol: str, epoch: int | None = None) -> dict:
         """One normalised chain, cached; `epoch=None` is the nearest expiry (which also lists every expiry)."""
+        if (symbol in INDEX_OPTIONS or nse_symbol(symbol)) and not self.svc.india.nse.pages_on:
+            raise DataError("unavailable", OFF)  # no other keyless source has Indian options: say how to get them, not "provider down"
+
         async def fetch() -> dict:
             out, failed = await self.svc.router.call("option_chain", lambda p: p.option_chain(symbol, epoch), symbol)
             return {"data": out, "fallback_from": failed}
@@ -116,10 +121,18 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
     # --- market inputs --------------------------------------------------------------------------
     async def rate_and_yield(self, symbol: str, years: float, q_typed: float | None) -> tuple[float, float | None, str | None, float | None, str | None]:
         """(r, UST par yield %, curve date, q, note about q)."""
-        env = await self.svc.rates()
-        freshness.note(env)
-        curve = env["data"]
-        r, par = mk.treasury_rate(curve, years)
+        if symbol in INDEX_OPTIONS or nse_symbol(symbol):  # rupee options are priced with a rupee rate, never with US Treasuries
+            env = await self.svc.india.econ()
+            freshness.note(env)
+            repo = next((x["last"] for x in env["data"] if x["group"] == "policy"), None)
+            if repo is None:
+                raise DataError("unavailable", "NO RBI REPO RATE: THE GREEKS NEED AN INTEREST RATE")
+            r, par, curve = math.log(1 + repo / 100), None, {"date": None}
+        else:
+            env = await self.svc.rates()
+            freshness.note(env)
+            curve = env["data"]
+            r, par = mk.treasury_rate(curve, years)
         q, note = q_typed, None
         if q is None:
             try:
@@ -162,7 +175,7 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
                 raise DataError("bad_request", f"NOT AN EXPIRY. NEXT EXPIRIES: {near}")
             env = base_env if epoch == base["expiry"] else await self.chain(sym, epoch)
         chain = env["data"]
-        T = ch.years_to_expiry(chain["expiry"], self.now())
+        T = ch.years_left(chain, self.now())
         r, par, cdate, qv, note = await self.rate_and_yield(sym, T, q_typed)
         # Phase 28: open interest change since the chain recorder's last snapshot of this expiry (None when it never recorded one)
         prev, prev_day = (None, None) if self.db is None else await rec.prev_oi(self.db, sym, chain["expiry"], self.today().isoformat())

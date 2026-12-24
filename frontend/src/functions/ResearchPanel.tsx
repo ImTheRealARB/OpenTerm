@@ -18,6 +18,7 @@ import type { Envelope } from "../net/types";
 import { gridColumns, cellText, type TablePayload, type TableRow } from "../research/tablePayload";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
+import { navigate } from "../state/workspace";
 import type { RunCtx } from "./quantRun";
 import type { FunctionProps } from "./registry";
 import { ErrorLine } from "./panelStatus";
@@ -31,7 +32,9 @@ export interface ResearchOptions {
   /** Backend route name under /api/research (or /api/valuation, /api/deriv, /api/rates, /api/fund for `api`). */
   fn: string;
   valuation?: boolean;
-  api?: "deriv" | "rates" | "fund" | "filings" | "macro";
+  api?: "deriv" | "rates" | "fund" | "filings" | "macro" | "india";
+  /** Enter on a row that names a `symbol` opens that company (rows with a `url` open the page instead). */
+  openRows?: boolean;
   /** Query parameters from the panel props; defaults to {symbol}. Return null to show `usage` instead of loading. */
   params?: (p: FunctionProps) => Record<string, string | string[]> | null;
   usage?: string;
@@ -154,8 +157,9 @@ export function makeResearchPanel(opts: ResearchOptions) {
             return true;
           }
           if (e.key === "Enter") {
-            const url = cur[grid.current?.selected() ?? -1]?.url;
-            if (url) openUrl(url);
+            const row = cur[grid.current?.selected() ?? -1];
+            if (row?.url) openUrl(row.url);
+            else if (opts.openRows && typeof row?.symbol === "string") navigate(panelId, { fn: "DES", security: { symbol: row.symbol }, args: [] });
             return true;
           }
           return false;

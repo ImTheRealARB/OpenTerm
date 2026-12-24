@@ -69,6 +69,7 @@ from .nager import NagerProvider
 from .nasdaq import NasdaqProvider
 from .news import BingNewsProvider, GdeltProvider, RssProvider, YahooRssProvider
 from .nse_archive import NseArchiveProvider
+from .nse_site import NseSiteProvider
 from .nseindices import NseIndicesProvider
 from .nws import NwsProvider
 from .okx import OkxProvider
@@ -162,6 +163,8 @@ ADAPTERS: dict[str, type[Provider]] = {
     "nasdaq_trader": NasdaqTraderProvider, "yahoo_funds": YahooFundsProvider,
     # SCAN / MRR / IMAP NIFTY universes: NSE Indices' constituent CSVs (downloaded on this computer, never shipped)
     "nseindices": NseIndicesProvider,
+    # NSE market reports: delivery, deals, flows, filings, holders, results dates, option chains (website pages only after SETTINGS NSE ON)
+    "nse_site": NseSiteProvider,
     # Phase 29 filings: SEC full-text search / enforcement feeds / ticker-by-exchange file, CourtListener (free key), EPA GHGRP emissions
     "sec_filings": SecFilingsProvider, "courtlistener": CourtListenerProvider, "epa_ghgrp": EpaGhgrpProvider, "eu_ets": EuEtsProvider,
     # Phase 30 macro depth: money-market rates, GDPNow, forecasts, FOMC statements, Treasury securities, WASDE (keyless); EIA, NASS (free keys)

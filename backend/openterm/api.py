@@ -265,6 +265,14 @@ async def valuation(request: Request, fn: str, symbol: str | None = Query(None, 
     return await svc(request).research.run_valuation(fn, symbol, query)
 
 
+# --- Indian market screens (MOV IN, DEALS, FLOWS, DLV, SECT, WEI FUT; the Indian side of FIL, HDS, OWN, ERN and DES) ---
+@router.get("/india/{fn}")
+@data_errors
+async def india(request: Request, fn: str, symbol: str | None = Query(None, max_length=24), market: str | None = Query(None, max_length=2),
+                q: str | None = Query(None, max_length=60)):
+    return await svc(request).india.run(fn, symbol=symbol, market=market, q=q)
+
+
 # --- Phase 14: options, rates, futures (OMON, PCR, OV, OVDV, SKEW, HIVG, OSA, YAS, SWPM, CDSW, FXFA, WIRP, CT, COT, RATES views) ---
 @router.get("/deriv/{fn}")
 @data_errors
@@ -575,6 +583,7 @@ async def put_settings_doc(request: Request):
             raise UserDataError("bad_request", "SETTINGS: field_times MUST BE AN OBJECT {field: epoch seconds}")
         doc = await SettingsStore(user(request).db).put(body["settings"], body.get("version", VERSION), body.get("field_times"))
         svc(request).router.prefs = source_prefs(doc["settings"])
+        svc(request).india.apply_settings(doc["settings"])
         return doc
     except UserDataError as e:
         return error(e)

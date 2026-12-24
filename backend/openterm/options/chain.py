@@ -67,6 +67,12 @@ def parse_yahoo_chain(body: dict, requested: int | None, source: str) -> dict:
     }
 
 
+def years_left(chain: dict, now_epoch: float) -> float:
+    """Time to expiry of a whole chain. A chain that knows its own market's closing time says so in `close` (NSE); the others are US chains."""
+    close = chain.get("close")
+    return years_to_expiry(chain["expiry"], now_epoch) if close is None else max(0.0, (close - now_epoch) / SECONDS_PER_YEAR)
+
+
 def mid_price(c: dict) -> float | None:
     bid, ask = c.get("bid"), c.get("ask")
     if bid is None or ask is None or bid <= 0 or ask <= 0 or ask < bid:
@@ -89,7 +95,7 @@ def solved_iv(c: dict, kind: str, S: float, T: float, r: float, q: float) -> tup
             return iv, "MID"
     v = c.get("iv_vendor")
     if v is not None and v >= MIN_VENDOR_IV:
-        return float(v), "YAHOO"
+        return float(v), c.get("iv_from", "YAHOO")
     return None, None
 
 

@@ -196,6 +196,7 @@ h2 { font-size: inherit; font-weight: bold; color: var(--val); background: var(-
 .tabs i { font-style: normal; color: var(--fg); }
 .tabs .on { background: var(--sel); color: var(--val); font-weight: bold; }
 .tabs .on i { color: inherit; }
+.mov-tabs { display: flex; flex-wrap: wrap; gap: 0 12px; flex: none; } /* market switch, then the tables of that market */
 /* The other themes (amber sets no attribute) have a selection colour close to the idle chip, so the open view takes the accent. */
 :root[data-theme] .tabs .on { background: var(--accent); color: var(--bg); }
 .summary { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--line); }

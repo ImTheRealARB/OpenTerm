@@ -7,6 +7,8 @@ import { usePanelRefresh } from "./panelRefresh";
 import { secApi } from "../net/secApi";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
+import { HoldersIn } from "./indiaPanels";
+import { isNse } from "./nse";
 import type { FunctionProps } from "./registry";
 import { ErrorLine } from "./panelStatus";
 import { Header, useEnvelope } from "./secPanel";
@@ -25,7 +27,12 @@ const COLUMNS: Column<HolderRow>[] = [
 /** "TOP FUNDS" and the like: one full-width band, drawn the same way as the board sections. */
 const isSection = (r: { section?: string | null }) => !!r.section;
 
-export default function HDS({ panelId, security }: FunctionProps) {
+/** One command for every market: an Indian company's data comes from NSE, a US one's from here. */
+export default function HDS(props: FunctionProps) {
+  return isNse(props.security?.symbol) ? <HoldersIn {...props} /> : <HDSus {...props} />;
+}
+
+function HDSus({ panelId, security }: FunctionProps) {
   const symbol = security!.symbol;
   const grid = useRef<GridHandle>(null);
   const { env, error, loading, reload } = useEnvelope<HoldersPayload>(symbol, (fresh) => secApi.holders(symbol, fresh));

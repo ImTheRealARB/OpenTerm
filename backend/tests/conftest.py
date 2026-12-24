@@ -1,3 +1,10 @@
+import os
+
+# numpy's OpenBLAS reserves about 32 MB for every processor thread as soon as it is imported: 640 MB per process on a 20-thread PC, against
+# 50 MB with one thread (measured 2026-12-25). Ten test workers plus their job workers then ask Windows for more memory than it can promise,
+# and whichever test allocates next fails with "OSError 22" or takes its worker down. It must be set before numpy is first imported.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 import httpx._transports.default as httpx_transport
 import pytest
 from fastapi.testclient import TestClient

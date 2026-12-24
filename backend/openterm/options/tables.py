@@ -34,6 +34,7 @@ def side_rows(contracts: list[dict], kind: str, S: float, T: float, r: float, q:
         g = ch.greeks_row(c, kind, S, T, r, q)
         out.append({
             "strike": c["strike"], "bid": c["bid"], "ask": c["ask"], "last": c["last"], "volume": c["volume"], "oi": c["oi"],
+            "oi_chg": c.get("oi_chg"),  # NSE sends the day's change itself; other sources leave it to the chain recorder
             **g, "itm": "ITM" if (c["strike"] < S if kind == "call" else c["strike"] > S) else "",
         })
     return out
@@ -77,7 +78,8 @@ def omon_payload(chain: dict, T: float, r: float, y_par: float | None, curve_dat
         an.prob_columns(rows, kind, S, T, r, q_used)
         for row in rows:
             old = prev_oi.get((kind, row["strike"])) if prev_oi else None
-            row["oi_chg"] = row["oi"] - old if (old is not None and row["oi"] is not None) else None
+            if row["oi_chg"] is None and old is not None and row["oi"] is not None:
+                row["oi_chg"] = row["oi"] - old
     em = an.expected_move(S, T, all_c, all_p, ch.atm_iv(all_c, all_p, S))
     pain = an.max_pain(all_c, all_p)
     cwall, pwall = an.walls(all_c), an.walls(all_p)

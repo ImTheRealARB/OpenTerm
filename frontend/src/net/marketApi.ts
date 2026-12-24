@@ -22,7 +22,7 @@ export const marketApi = {
   // `fresh` (F5) skips this client's short cache; the backend still serves its SWR envelope.
   news: (q: { symbol?: string; q?: string; section?: string; limit?: string; region?: string; sector?: string; commodity?: string; source?: string }, fresh = false) =>
     get<Envelope<NewsPayload>>("/api/news", q, TTL.s30, fresh),
-  movers: (fresh = false) => get<Envelope<MoversPayload>>("/api/movers", undefined, TTL.s30, fresh),
+  movers: (fresh = false, market: "US" | "IN" = "US") => get<Envelope<MoversPayload>>(market === "IN" ? "/api/india/movers" : "/api/movers", undefined, TTL.s30, fresh),
   crypto: (vs: string, fresh = false) => get<Envelope<{ vs: string; coins: Coin[] }>>("/api/crypto", { vs }, TTL.s15, fresh),
   /** About 1 MB, cached server-side for 15 min; the client keeps it 5 min. */
   screener: (fresh = false, market: "US" | "IN" = "US") =>

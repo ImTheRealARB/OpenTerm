@@ -1,0 +1,42 @@
+[
+ {
+  "companyName": "AGS Transact Technologies Limited",
+  "gsmStage": "LXII",
+  "gsmTime": "24-Dec-2026 08:12:03",
+  "isin": "INE583L01014",
+  "survCode": "IBC - Receipt & GSM 0 (62)",
+  "survDesc": "Insolvency and Bankruptcy Code (IBC) - Receipt of Disclosure or Recommenced scrip and GSM stage 0",
+  "symbol": "AGSTRA",
+  "srno": 1
+ },
+ {
+  "companyName": "Ankit Metal & Power Limited",
+  "gsmStage": "LXII",
+  "gsmTime": "24-Dec-2026 08:12:03",
+  "isin": "INE106I01010",
+  "survCode": "IBC - Receipt & GSM 0 (62)",
+  "survDesc": "Insolvency and Bankruptcy Code (IBC) - Receipt of Disclosure or Recommenced scrip and GSM stage 0",
+  "symbol": "ANKITMETAL",
+  "srno": 2
+ },
+ {
+  "companyName": "Aqylon Nexus Limited",
+  "gsmStage": "0",
+  "gsmTime": "24-Dec-2026 08:12:03",
+  "isin": "INE416A01051",
+  "survCode": "GSM - 0 (99)",
+  "survDesc": "Shortlisted under Graded Surveillance Measure",
+  "symbol": "AQYLON",
+  "srno": 3
+ },
+ {
+  "companyName": "Arshiya Limited",
+  "gsmStage": "LXII",
+  "gsmTime": "24-Dec-2026 08:12:03",
+  "isin": "INE968D01022",
+  "survCode": "IBC - Receipt & GSM 0 (62)",
+  "survDesc": "Insolvency and Bankruptcy Code (IBC) - Receipt of Disclosure or Recommenced scrip and GSM stage 0",
+  "symbol": "ARSHIYA",
+  "srno": 4
+ }
+]

@@ -8,6 +8,7 @@ import { Tile } from "../components/Tile";
 import { fmtAge, fmtPct, fmtPrice } from "../format";
 import type { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
+import { researchApi } from "../net/researchApi";
 import { secApi } from "../net/secApi";
 import type { Envelope, NewsItem } from "../net/types";
 import { pollMs } from "../settings/runtime";
@@ -57,6 +58,32 @@ function Status({ env, error, loading }: { env: Envelope<unknown> | null; error:
     return <div className="des-note err">ERR {error.message}{env && <span className="warn"> · SHOWING THE OLDER COPY</span>}</div>;
   }
   return loading && !env ? <div className="des-note dim">LOADING…</div> : null;
+}
+
+interface Risk {
+  flags: { level: "warn" | "info"; text: string }[];
+  checked: string[];
+  missing: { check: string; why: string }[];
+}
+
+/** Warnings about an Indian company (trading ban, pledged shares, exchange watch lists). It also says what could not be checked:
+ *  "no warning" and "not looked at" must never look the same. */
+export function RiskLine({ symbol, reload }: Pick<TileArgs, "symbol" | "reload">) {
+  const { env, error } = useTile<Risk>(symbol, reload, (fresh) => researchApi.risk(symbol, fresh) as Promise<Envelope<Risk>>);
+  if (error) return <div className="dim" data-testid="des-risk">WARNINGS NOT CHECKED: {error.message}</div>;
+  if (!env) return null;
+  const { flags, checked, missing } = env.data;
+  return (
+    <div data-testid="des-risk">
+      {flags.map((f) => (
+        <div key={f.text} className={f.level === "warn" ? "warn" : undefined}>{f.text}</div>
+      ))}
+      <div className="dim">
+        {!flags.length && checked.length > 0 && `NO WARNINGS IN: ${checked.join(", ")}`}
+        {missing.length > 0 && `${!flags.length && checked.length ? " · " : ""}NOT CHECKED: ${missing.map((m) => m.check).join(", ")} (${missing[0].why})`}
+      </div>
+    </div>
+  );
 }
 
 /** One year of daily closes as a line, inside the price tile. The range (high, low) is on the right, the change under it. */

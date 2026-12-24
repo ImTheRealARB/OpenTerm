@@ -106,6 +106,11 @@ async def lifespan(app: FastAPI):
 
     service.research = Research(service)
 
+    # --- Indian market screens ---
+    from .india.service import India
+
+    service.india = India(service, db)
+
     # --- Phase 14: options, rates, futures ---
     from .derivs.service import Derivs
 
@@ -166,7 +171,9 @@ async def lifespan(app: FastAPI):
 
     from .settings_store import SettingsStore, source_prefs
 
-    router.prefs = source_prefs((await SettingsStore(db).get())["settings"])  # SETTINGS SOURCE <capability> <provider>
+    stored = (await SettingsStore(db).get())["settings"]
+    service.india.apply_settings(stored)
+    router.prefs = source_prefs(stored)  # SETTINGS SOURCE <capability> <provider>
     app.state.settings = settings
     app.state.service = service
     app.state.hub = hub
