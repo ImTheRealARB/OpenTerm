@@ -15,7 +15,11 @@ export interface TableColumn {
   width?: number;
 }
 
-export type TableRow = Record<string, string | number | boolean | null> & { url?: string | null };
+/**
+ * One row. `_kind` prints the whole row in that kind instead of each column's own (a comparison has one figure per row and one company per
+ * column); `_level` marks its percentages as levels, which print without a plus sign.
+ */
+export type TableRow = Record<string, string | number | boolean | null> & { url?: string | null; _kind?: Kind; _level?: boolean };
 
 export interface TableSection {
   id: string;
@@ -109,13 +113,15 @@ const MAX_W = 44;
 export function gridColumns(s: TableSection): Column<TableRow>[] {
   return s.columns.map((c, i) => {
     const level = isLevel(c.key);
+    // A text column (a name, an explanation) stays text in a row with its own kind.
+    const print = (r: TableRow) => cellText(r._kind && c.kind !== "text" ? r._kind : c.kind, r[c.key], r._level ?? level);
     let w = Math.max(c.title.length, c.width ?? 0, MIN_W);
-    for (const r of s.rows.slice(0, 200)) w = Math.max(w, cellText(c.kind, r[c.key], level).length);
+    for (const r of s.rows.slice(0, 200)) w = Math.max(w, print(r).length);
     return {
       title: c.title,
       width: Math.min(w, MAX_W),
       align: c.align,
-      text: (r: TableRow) => cellText(c.kind, r[c.key], level),
+      text: print,
       color: (r: TableRow) => (i === 0 && c.kind === "text" ? "acc" : cellColor(c, r[c.key])),
     };
   });

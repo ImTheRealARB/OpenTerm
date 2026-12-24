@@ -91,6 +91,7 @@ const EMA_PERIODS = new Set([20, 50, 200]);
 const INTENTS: [RegExp, string[], string[]?][] = [
   // Narrow subjects first: each names its own screen, and the broad rows further down would swallow it ("short interest").
   [/\bwhy (?:is|are|did|has)\b|\breasons?\b/, ["N"]],
+  [/\b(?:three|3)[- ]year (?:forecast|model)\b|\bforecast model\b|\bprice in (?:three|3) years\b/, ["MODEL"]],
   [/\bdcf\b|\bintrinsic value\b|\bfair value\b|\bdiscounted cash ?flows?\b/, ["DCF"]],
   [/\bwacc\b|\bcost of capital\b/, ["WACC"]],
   [/\bshort interest\b|\bshort sellers?\b|\bshorted\b|\bshort (?:float|squeeze|volume)\b/, ["SI"]],

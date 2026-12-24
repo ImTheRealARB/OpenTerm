@@ -32,7 +32,7 @@ export interface ResearchOptions {
   /** Backend route name under /api/research (or /api/valuation, /api/deriv, /api/rates, /api/fund for `api`). */
   fn: string;
   valuation?: boolean;
-  api?: "deriv" | "rates" | "fund" | "filings" | "macro" | "india";
+  api?: "deriv" | "rates" | "fund" | "filings" | "macro" | "india" | "company" | "app";
   /** Enter on a row that names a `symbol` opens that company (rows with a `url` open the page instead). */
   openRows?: boolean;
   /** Query parameters from the panel props; defaults to {symbol}. Return null to show `usage` instead of loading. */
@@ -97,7 +97,7 @@ export function makeResearchPanel(opts: ResearchOptions) {
       if (d) opts.onData?.(d, props);
       // eslint-disable-next-line react-hooks/exhaustive-deps -- props change identity every render; the payload is what matters
     }, [d]);
-    const label = opts.fn.toUpperCase();
+    const label = opts.fn.split("/").pop()!.toUpperCase();
     useCsvExport(panelId, () => (section ? gridCsv(`${label}_${d?.symbol ?? "ALL"}_${section.id.toUpperCase()}`, columns, rows) : null));
 
     useEffect(() => {

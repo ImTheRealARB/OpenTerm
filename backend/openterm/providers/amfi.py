@@ -8,6 +8,7 @@ in the evening: it is not a market price.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, ClassVar
 from urllib.parse import urlparse
 
@@ -16,6 +17,7 @@ from .base import Provider, ProviderError
 
 MFNAV = "mfnav"
 URL = "https://www.amfiindia.com/spages/NAVAll.txt"
+ARCHIVE = "https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx"  # `frmdt` and `todt`: 24-Dec-2025
 MAX_BYTES = 12_000_000
 
 
@@ -26,7 +28,7 @@ class AmfiProvider(Provider):
     markets = "Indian mutual funds: scheme code, ISIN, plan, option and the latest daily NAV for about 14,000 schemes"
     terms = "Public AMFI file (amfiindia.com/spages/NAVAll.txt), no key. End-of-day NAV, published in the evening."
     rate = (0.5, 2)
-    max_wait = 2.0
+    max_wait = 12.0  # MF RANK asks for four past days at once: they wait in line instead of failing
     timeout = 60.0
     headers: ClassVar[dict[str, str]] = {"User-Agent": "OpenTerm", "Accept": "text/plain,*/*"}
 
@@ -45,6 +47,14 @@ class AmfiProvider(Provider):
             raise ProviderError("unavailable", "NAVAll.txt HAS NO SCHEME ROWS (CHANGED FORMAT?)")
         table["source"] = self.source
         return table
+
+    async def nav_on(self, day: date) -> dict[str, Any]:
+        """The same table for one past day, from AMFI's archive. A holiday answers with few rows or none: the caller tries the day before."""
+        text = f"{day:%d-%b-%Y}"
+        r = await self._request(ARCHIVE, {"frmdt": text, "todt": text}, None)
+        if r.status_code != 200 or len(r.content) > MAX_BYTES:
+            raise ProviderError("unavailable", f"NAV ARCHIVE HTTP {r.status_code}")
+        return {**parse_amfi(r.content.decode("utf-8", "replace")), "source": self.source}
 
     async def probe(self) -> None:
         await self.navall()

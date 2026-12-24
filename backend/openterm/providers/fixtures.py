@@ -9,7 +9,7 @@ import json
 import os
 from collections import defaultdict
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import httpx
@@ -167,6 +167,11 @@ def _route_base(request: httpx.Request) -> httpx.Response:
         return _keyed(COINGECKO, q.get("vs_currency", ""))
     if p == "/api/company/AAPL/company-profile":
         return _load("nasdaq_profile_aapl")
+    if p == "/v7/finance/quote":
+        rec = json.loads((FIXTURES / "yahoo_quote_dates.json").read_text(encoding="utf-8"))
+        wanted = set(q.get("symbols", "").split(","))
+        rec["body"]["quoteResponse"]["result"] = [r for r in rec["body"]["quoteResponse"]["result"] if r["symbol"] in wanted]
+        return httpx.Response(200, json=rec["body"])
     if p == "/v7/finance/spark":
         # range=2d is the board sparkline call (a real recording, 30 minute closes); the one-day call carries the quotes.
         rec = json.loads((FIXTURES / ("yahoo_spark_2d.json" if q.get("range") == "2d" else "yahoo_spark.json")).read_text(encoding="utf-8"))
@@ -859,6 +864,9 @@ def _route_phase19f(request: httpx.Request) -> httpx.Response | None:
         return httpx.Response(302, headers={"location": "https://portal.amfiindia.com/spages/NAVAll.txt"}, text="Object moved")
     if host == "portal.amfiindia.com" and p == "/spages/NAVAll.txt":
         return _load("amfi_navall")
+    if host == "portal.amfiindia.com" and p == "/DownloadNAVHistoryReport_Po.aspx":
+        name = f"amfi_history_{datetime.strptime(request.url.params['frmdt'], '%d-%b-%Y'):%Y%m%d}"
+        return _load(name) if (FIXTURES / f"{name}.json").exists() else httpx.Response(200, text="")  # a day without prices is an empty file
     return None
 
 

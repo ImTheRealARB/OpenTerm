@@ -121,9 +121,11 @@ async def lifespan(app: FastAPI):
         service.fixed_today = RECORDED_ON  # recorded data needs the recorded date; live mode always uses the real one
 
     # --- Phase 29: fundamentals depth (GF EM DDIS SCORE FRM EQS BT IBQ REVS) ---
+    from .company.service import Company
     from .fund.service import Fund
 
     service.fund = Fund(service)
+    service.company = Company(service)
 
     from .rates.service import RatesViews
 

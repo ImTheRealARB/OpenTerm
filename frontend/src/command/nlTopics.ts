@@ -55,6 +55,7 @@ export const TOPICS: readonly [RegExp, string][] = (
     ["etf heat ?map", "IMAP ETF"],
 
     // ---- calendars ----
+    ["my (?:calendar|dates|events|upcoming (?:results|earnings|events|dividends))|(?:what(?:s| is) )?coming up(?: for (?:me|my (?:stocks|shares|companies|portfolio)))?|(?:upcoming |next )?(?:results|earnings|dividends|events) (?:of|for|in) my (?:stocks|shares|companies|portfolio|watch ?list)", "CAL"],
     ["(?:economic|economy|eco|macro) (?:calendar|events?|releases?|data)", "ECO"],
     ["(?:upcoming |next )?earnings(?: calendar| dates?| season| reports?| schedule)?(?: this)?|(?:companies|who|which companies)(?: is| are)? report(?:s|ing)?(?: earnings)?", "ERN"],
     ["(?:upcoming |recent |new |next )*ipos?(?: calendar| list| this month)?", "IPO"],
@@ -97,7 +98,12 @@ export const TOPICS: readonly [RegExp, string][] = (
     ["(?:trade|trading) journal", "JRNL"],
     ["(?:stocks? |equity |share )?screeners?|screen (?:for )?(?:stocks|shares)", "EQS"],
     ["etfs?(?: screener| list| finder)?", "FSRC"],
+    ["(?:best |top )(?:performing )?(?:indian )?(?:mutual )?funds?|(?:mutual )?fund (?:rankings?|categories)|rank(?:ing)?(?: of)? (?:mutual )?funds?", "MF RANK"],
+    ...["large cap", "mid cap", "small cap", "flexi cap", "multi cap", "elss", "liquid", "gilt", "index", "hybrid"].map(
+      (kind): [string, string] => [`(?:best |top )?(?:performing )?(?:indian )?${kind}s? (?:mutual )?funds?`, `MF RANK ${kind.toUpperCase()}`],
+    ),
     ["(?:indian )?mutual funds?", "MF"],
+    ["(?:news |trending |hot )(?:trends?|topics?)|trending(?: news| now| today)?|what(?:s| is) trending|what is (?:in the news|the news about)", "N TRENDS"],
     ["prediction markets?|polymarket|kalshi", "PRED"],
     ["weather(?: forecast)?", "WETR"],
     ["world map|map of the world|ships? map", "MAP"],

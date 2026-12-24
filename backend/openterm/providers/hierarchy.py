@@ -167,6 +167,7 @@ DEFAULT_ORDER: dict[str, list[str]] = {
     # Research functions (keyless first; finnhub is keyed and inert without a key)
     "estimates": ["yahoo_research"],
     "ratings": ["yahoo_research", "finnhub"],
+    "dates": ["yahoo_research"],
     "surprises": ["yahoo_research", "finnhub"],
     "officers": ["yahoo_research"],
     "keystats": ["yahoo_research"],

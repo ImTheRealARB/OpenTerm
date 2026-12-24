@@ -29,6 +29,10 @@ export const researchApi = {
   india: (fn: string, params: Params, fresh = false) => get<Envelope<TablePayload>>(`/api/india/${fn}`, params, TTL.m1, fresh),
   /** Warnings about an Indian company for the company page. */
   risk: (symbol: string, fresh = false) => get<Envelope<unknown>>("/api/india/risk", { symbol }, TTL.m2, fresh),
+  /** Company tools: `compare` (COMP A B) and `model` (MODEL). */
+  company: (fn: string, params: Params, fresh = false) => get<Envelope<TablePayload>>(`/api/company/${fn}`, params, TTL.m1, fresh),
+  /** Tables that belong to no family: `calendar` (CAL), `news/trends` (N TRENDS), `world/mfrank` (MF RANK). `fn` is the path under /api. */
+  app: (fn: string, params: Params, fresh = false) => get<Envelope<TablePayload>>(`/api/${fn}`, params, TTL.m1, fresh),
   /** Phase 31 QRY (`/api/query?q=`): the same answer the SDK and the Excel bridge read. Short client cache: a query is cheap to repeat. */
   query: (q: string, fresh = false) => get<Envelope<TablePayload>>("/api/query", { q }, TTL.s30, fresh),
   /** Phase 31 FLD: the QRY field catalog searched by words. */

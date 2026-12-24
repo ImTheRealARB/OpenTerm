@@ -106,7 +106,7 @@ export const TOOLBARS: Readonly<Record<string, readonly ToolbarButton[]>> = {
     { label: "Open list", key: "Enter", when: "noargs", title: "Open the selected watchlist (Enter)" },
     { label: "Delete list", key: "x", when: "noargs", title: "Delete the selected watchlist: press twice to confirm (X)" },
   ],
-  N: [{ label: "Open article", key: "Enter", title: "Open the selected article in the browser (Enter)" }],
+  N: [{ label: "Open article", key: "Enter", title: "Open the selected article in the browser (Enter)" }, { label: "What is trending", key: "t", open: "N TRENDS", title: "Topics in the news today that were not there before (T)" }],
   WEI: [{ label: "Open chart", key: "Enter", title: "Open the chart of the selected index (Enter)" }],
   FA: [
     { label: "Income", key: "1", title: "Income statement (1)" },

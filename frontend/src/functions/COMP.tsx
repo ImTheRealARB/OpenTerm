@@ -1,4 +1,7 @@
-/** Peer comparison: the subject vs its peers (Yahoo recommendations, else largest same-industry names). */
+/**
+ * Peer comparison: the subject vs its peers (Yahoo recommendations, else largest same-industry names). With other companies as arguments
+ * (`TCS.NS COMP INFY.NS`) it is the side-by-side table instead (compare.tsx); C on a peer opens that for the two.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
 import { fmtAge, fmtBig, fmtPct, fmtPrice } from "../format";
@@ -8,6 +11,7 @@ import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
 import type { Envelope, PeersPayload, Quote } from "../net/types";
 import { navigate } from "../state/workspace";
+import SideBySide from "./compare";
 import { latestOnly } from "./keyedLoad";
 import { dirColor } from "./quoteRows";
 import { navKey } from "../keys/gridNav";
@@ -49,7 +53,11 @@ interface Loaded {
   age: number;
 }
 
-export default function COMP({ panelId, security }: FunctionProps) {
+export default function COMP(props: FunctionProps) {
+  return props.args.length ? <SideBySide {...props} /> : <Peers {...props} />;
+}
+
+function Peers({ panelId, security }: FunctionProps) {
   const symbol = security!.symbol;
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -155,10 +163,15 @@ export default function COMP({ panelId, security }: FunctionProps) {
             if (r && r.role !== "MEDIAN") navigate(panelId, { fn: "DES", security: { symbol: r.symbol }, args: [] });
             return true;
           }
+          case "c": {
+            const r = cur[g?.selected() ?? -1];
+            if (r?.role === "PEER") navigate(panelId, { fn: "COMP", security: { symbol }, args: [r.symbol] });
+            return true;
+          }
         }
         return false;
       }),
-    [panelId, latest],
+    [panelId, latest, symbol],
   );
 
   const self = data?.peers.data.self;
@@ -171,7 +184,7 @@ export default function COMP({ panelId, security }: FunctionProps) {
         {self?.sector && <span className="dim"> · {self.sector.toUpperCase()}{self.industry ? ` / ${self.industry.toUpperCase()}` : ""}</span>}
         {data && <span className={data.stale ? "warn" : "dim"}> · {data.stale ? "STALE " : "AGE "}{fmtAge(data.age)}</span>}
         {loading && <span className="dim"> · LOADING…</span>}
-        <span className="dim legend"> · J/K MOVE · ENTER DES · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · J/K MOVE · ENTER DES · C SIDE BY SIDE · E CSV · F5 REFRESH</span>
       </div>
       {error && (
         <div className="err">

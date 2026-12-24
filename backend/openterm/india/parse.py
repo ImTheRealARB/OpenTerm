@@ -267,7 +267,7 @@ def option_chain(symbol: str, body: Any, days: list[date], want: date, source: s
     for row in rec["data"]:
         for key, out in (("CE", calls), ("PE", puts)):
             o = row.get(key)
-            if not o:
+            if not o or not num(o.get("strikePrice")):  # NSE pads the list with an empty strike of 0
                 continue
             iv = num(o.get("impliedVolatility"))
             out.append({"strike": float(o["strikePrice"]), "bid": num(o.get("buyPrice1")) or None, "ask": num(o.get("sellPrice1")) or None,

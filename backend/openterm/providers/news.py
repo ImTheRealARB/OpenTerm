@@ -129,8 +129,8 @@ def parse_rss(content: bytes, publisher: str | None, source: str) -> list[NewsIt
     return out
 
 
-def merge(items: list[NewsItem]) -> list[NewsItem]:
-    """Newest first, one entry per URL (and per identical headline), capped."""
+def merge(items: list[NewsItem], cap: int | None = MAX_ITEMS) -> list[NewsItem]:
+    """Newest first, one entry per URL (and per identical headline), at most `cap` of them (None = all, for counting words)."""
     seen: set[str] = set()
     out = []
     for i in sorted(items, key=lambda x: x.published or 0, reverse=True):
@@ -139,7 +139,7 @@ def merge(items: list[NewsItem]) -> list[NewsItem]:
             continue
         seen.update((i.url, title_key))
         out.append(i)
-    return out[:MAX_ITEMS]
+    return out[:cap]
 
 
 def configured_feeds() -> list[Feed]:

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LivePrice } from "../components/LivePrice";
 import { fmtAge, fmtBig, fmtNum, fmtPct, fmtPrice } from "../format";
 import { fallbackText } from "./fallbackText";
@@ -11,6 +11,7 @@ import { moveNav } from "../home/homeNav";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { openExternal } from "../safeUrl";
 import { useLatest } from "../state/useLatest";
+import { saveReport } from "./companyFiles";
 import "./des.css";
 import { AccountsTile, HoldersTile, NewsTile, RiskLine, YearChart } from "./desTiles";
 import { isNse } from "./nse";
@@ -126,9 +127,9 @@ const NOT_A_COMPANY = new Set(["ETF", "MUTUALFUND", "INDEX", "CURRENCY", "CRYPTO
 /**
  * The company page: price and one-year chart, key figures, accounts, news, holders and what the company does, on one screen. A bare
  * ticker opens it. Every tile links to the full screen behind it.
- * Keys: J/K move through the headlines, Enter opens the article, PageUp/PageDown scroll, F5 refreshes.
+ * Keys: J/K move through the headlines, Enter opens the article, PageUp/PageDown scroll, P saves a PDF report, F5 refreshes.
  */
-export default function DES({ panelId, security, source }: FunctionProps) {
+export default function DES({ panelId, security, args, source }: FunctionProps) {
   const symbol = security!.symbol;
   const gui = useStore(settingsStore, (s) => s.mode === "gui");
   const [prof, setProf] = useState<Result<Profile>>({});
@@ -202,11 +203,29 @@ export default function DES({ panelId, security, source }: FunctionProps) {
   useEffect(() => {
     if (cursor !== null) root.current?.querySelector(".hr.on")?.scrollIntoView({ block: "nearest" });
   }, [cursor]);
-  const live = useLatest({ news, cursor });
+  // P (or the button): the page as a PDF file. `DES PDF` does it as the page opens.
+  const [pdf, setPdf] = useState("");
+  const save = useCallback(() => {
+    setPdf("Making the PDF…");
+    saveReport(symbol).then(
+      (file) => setPdf(`Saved ${file}`),
+      (e: Error) => setPdf(`No PDF: ${e.message}`),
+    );
+  }, [symbol]);
+  const wantsPdf = args[0]?.toUpperCase() === "PDF";
+  useEffect(() => {
+    setPdf("");
+    if (wantsPdf) save();
+  }, [save, wantsPdf]);
+  const live = useLatest({ news, cursor, save });
   useEffect(
     () =>
       registerPanelKeys(panelId, (e) => {
-        const { news: items, cursor: cur } = live.current;
+        const { news: items, cursor: cur, save: savePdf } = live.current;
+        if (e.key === "p") {
+          savePdf();
+          return true;
+        }
         if (e.key === "PageDown" || e.key === "PageUp") {
           const body = root.current?.closest(".pb");
           body?.scrollBy({ top: (e.key === "PageDown" ? 0.9 : -0.9) * body.clientHeight });
@@ -258,7 +277,9 @@ export default function DES({ panelId, security, source }: FunctionProps) {
         {name} <span className="acc">{symbol}</span>{" "}
         <span className="dim">
           {[p?.exchange ?? q?.exchange, p?.quote_type, p?.currency ?? q?.currency].filter(Boolean).join(" · ")}
-        </span>
+        </span>{" "}
+        {!unknown && <button type="button" className="desc-more" onClick={save} title="Save this page as a PDF report (P)">{gui ? "Save as PDF" : "[P] PDF"}</button>}
+        {pdf && <span className="dim" role="status"> {pdf}</span>}
       </h2>
       {isNse(symbol) && !unknown && <RiskLine symbol={symbol} reload={reload} />}
       {/* Pairs, left to right: price | key figures, accounts | news, holders | company. In a narrow panel they stack in that order.
@@ -323,7 +344,7 @@ export default function DES({ panelId, security, source }: FunctionProps) {
       <div className="dim" style={{ marginTop: 6 }}>
         {prof.env && `PROFILE: ${prof.env.source?.toUpperCase()} · ${fmtAge(prof.env.age_s)} OLD${prof.env.stale ? " (STALE)" : ""}`}
         {prof.env?.fallback_from.length ? ` · ${fallbackText(prof.env.fallback_from, prof.env.fallback_notes)}` : ""}
-        {!gui && " · J/K HEADLINES · ENTER OPEN · F5 REFRESH"}
+        {!gui && " · J/K HEADLINES · ENTER OPEN · P PDF · F5 REFRESH"}
       </div>
     </div>
   );

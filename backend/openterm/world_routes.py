@@ -116,6 +116,15 @@ async def mutual_fund(request: Request, q: str = Query(..., max_length=120)):
     return await mf(svc(request), q)
 
 
+@router.get("/mfrank")
+@data_errors
+async def mutual_fund_ranking(request: Request, q: str = Query("", max_length=60)):
+    """MF RANK: all Indian funds by category, or the funds of one category (`q` = LARGE CAP) ranked by return."""
+    from .world.mfrank import mf_rank
+
+    return await mf_rank(svc(request), svc(request).india.db, q)
+
+
 @router.get("/wetr")
 @data_errors
 async def weather_board(request: Request, place: str = Query("", max_length=80)):
