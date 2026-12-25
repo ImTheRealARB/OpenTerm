@@ -181,6 +181,7 @@ def disable_network() -> None:
 _state = threading.local()  # .strict = how many strict() blocks this thread is inside; .busy = the hook is working
 _hook_installed = False
 _read_roots: tuple[str, ...] = ()
+_tz_roots: tuple[str, ...] = ()
 
 # Audit events strategy code never needs. Matched by prefix ("os.exec" covers os.execv, os.execve, ...).
 REFUSED_EVENTS = ("subprocess.", "os.system", "os.exec", "os.spawn", "os.posix_spawn", "os.fork", "os.forkpty",
@@ -209,13 +210,27 @@ def _compute_read_roots() -> tuple[str, ...]:
     return tuple(sorted({_norm(r) for r in roots if r}))
 
 
-def _under_read_roots(path) -> bool:
+def _compute_tz_roots() -> tuple[str, ...]:
+    """The system time-zone folders (`/usr/share/zoneinfo` and friends on Linux and macOS, none on Windows).
+
+    `zoneinfo` looks there BEFORE the `tzdata` package, and pandas opens a zone file lazily, so `tz_localize` inside a
+    strategy opens a file outside the Python install. These folders hold public time-zone data only.
+    We take the list compiled into Python, not `zoneinfo.TZPATH`: that one also reads the PYTHONTZPATH environment
+    variable, and an environment variable must not be able to widen this guard."""
+    import sysconfig
+
+    paths = (sysconfig.get_config_var("TZPATH") or "").split(os.pathsep)
+    # Only absolute paths: an empty entry would resolve to the current folder (the project).
+    return tuple(sorted({_norm(p) for p in paths if os.path.isabs(p)}))
+
+
+def _under(path, roots: tuple[str, ...]) -> bool:
     if isinstance(path, bytes):
         path = os.fsdecode(path)
     if not isinstance(path, str):  # an open file descriptor or None: nothing in a strategy needs one
         return False
-    full = _norm(path)
-    return any(full == r or full.startswith(r + os.sep) for r in _read_roots)
+    full = _norm(path)  # follows links and "..", so a path cannot start in an allowed folder and end outside it
+    return any(full == r or full.startswith(r + os.sep) for r in roots)
 
 
 def _write_intent(mode, flags) -> bool:
@@ -234,7 +249,9 @@ def _audit(event: str, args: tuple) -> None:
         try:
             if event == "open" and _write_intent(args[1] if len(args) > 1 else None, args[2] if len(args) > 2 else None):
                 raise PermissionError("WRITING FILES IS NOT ALLOWED IN STRATEGIES")
-            if not _under_read_roots(args[0] if args else None):
+            # Time-zone files may be opened for reading, never listed: `zoneinfo` asks for one file by name.
+            roots = _read_roots + _tz_roots if event == "open" else _read_roots
+            if not _under(args[0] if args else None, roots):
                 raise PermissionError(f"{event.upper()} IS NOT ALLOWED IN STRATEGIES")
         finally:
             _state.busy = False
@@ -248,9 +265,10 @@ def strict():
     """While active, the audit hook vetoes file, process and network access (layer 3). Re-entrant, per thread."""
     import sys
 
-    global _hook_installed, _read_roots
+    global _hook_installed, _read_roots, _tz_roots
     if not _hook_installed:
         _read_roots = _compute_read_roots()
+        _tz_roots = _compute_tz_roots()
         sys.addaudithook(_audit)
         _hook_installed = True
     _state.strict = getattr(_state, "strict", 0) + 1

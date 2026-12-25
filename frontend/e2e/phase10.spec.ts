@@ -6,6 +6,7 @@ import { openApp } from "./app";
 interface Doc {
   settings: Record<string, unknown> | null;
   updated_at: number | null;
+  field_times?: Record<string, number>;
 }
 
 // openApp seeds startup "layout" (so tests start on their own panel); it differs from the default "home", so it is saved with every edit.
@@ -27,7 +28,10 @@ async function setup(page: Page, initial: Doc = { settings: null, updated_at: nu
       puts.push(body.settings);
       server.settings = body.settings;
       server.updated_at = Date.now() / 1000;
-      return r.fulfill({ json: { version: 1, settings: server.settings, updated_at: server.updated_at } });
+      // Echo the per-field change times, as the real backend does. Without them the app dates every field with `updated_at`,
+      // so a late answer to `THEME light` looks newer than a `THEME green` typed meanwhile and puts "light" back.
+      server.field_times = body.field_times;
+      return r.fulfill({ json: { version: 1, ...server } });
     }
     return r.fulfill({ json: { version: 1, ...server } });
   });
@@ -120,16 +124,17 @@ test("THEME: switches at once, canvas and page colours follow, bad names are ref
   expect(await bg(page)).toBe("rgb(0, 0, 0)");
   await run(page, "THEME light");
   await expect(page.locator(".msg")).toContainText("THEME LIGHT");
-  expect(await theme(page)).toBe("light");
-  expect(await bg(page)).toBe("rgb(255, 255, 255)");
+  // The theme attribute changes on the next frame after the command: poll for it, never read it once.
+  await expect.poll(() => theme(page)).toBe("light");
+  await expect.poll(() => bg(page)).toBe("rgb(255, 255, 255)");
   await run(page, "THEME green");
-  expect(await theme(page)).toBe("green");
+  await expect.poll(() => theme(page)).toBe("green");
   await run(page, "THEME pink");
   await expect(page.locator(".msg.err")).toContainText("THEME: AMBER GREEN WHITE LIGHT");
   expect(await theme(page)).toBe("green");
   await run(page, "THEME amber");
-  expect(await theme(page)).toBeNull();
-  expect(await bg(page)).toBe("rgb(0, 0, 0)");
+  await expect.poll(() => theme(page)).toBeNull();
+  await expect.poll(() => bg(page)).toBe("rgb(0, 0, 0)");
 });
 
 test("vim mode: off by default, SETTINGS VIM ON adds normal-mode editing in the command line", async ({ page }) => {

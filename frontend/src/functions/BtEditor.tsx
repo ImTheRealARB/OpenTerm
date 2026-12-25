@@ -189,6 +189,9 @@ function CodeBox(p: {
   // The retry only undoes the APP taking focus away. If the USER pressed any key or clicked in the meantime (Esc in the
   // box, Ctrl+K to open the command line, a click elsewhere), the retry is cancelled: otherwise, on a busy machine, it
   // lands after the user's own action and pulls focus back into the box (this was the phase12 "Ctrl+K" e2e flake).
+  // Focus can also reach another field with no key or click (a screen reader, a script): a field that has it keeps it,
+  // or the user's next words land in the code. The command line is the exception, because taking focus back from it is
+  // the reason for the retry.
   // The listeners use the capture phase so they see the key before any handler can stop it from bubbling.
   useEffect(() => {
     if (state !== "ready" || !p.active) return;
@@ -205,7 +208,9 @@ function CodeBox(p: {
     window.addEventListener("pointerdown", userActed, true);
     const t = setTimeout(() => {
       stopWatching(); // only the 80 ms window matters
-      if (!leftBox.current) p.handle.current?.focus();
+      const at = document.activeElement;
+      const inOtherField = at instanceof HTMLInputElement && at.id !== "cmdline";
+      if (!leftBox.current && !inOtherField) p.handle.current?.focus();
     }, 80);
     return () => {
       clearTimeout(t);
