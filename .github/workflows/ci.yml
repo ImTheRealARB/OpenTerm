@@ -1,8 +1,9 @@
 name: CI
 on: [push, pull_request]
 
-# Same shape as scripts/gates.mjs: cheap checks (ruff, tsc) first and fail fast; then pytest, vitest and Playwright side by side;
-# the bench only runs when everything else passed. Separate jobs never share ports, so Playwright cannot collide with anything here.
+# Every job starts at once: each has its own machine, so waiting for another job only adds time. The repo is public, so the
+# minutes a job spends while another one is failing cost nothing. Separate machines never share ports, so Playwright cannot
+# collide with anything here. (scripts/gates.mjs, the local version, still runs the cheap checks first.)
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -28,7 +29,6 @@ jobs:
         working-directory: frontend
 
   pytest:
-    needs: static
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults: { run: { working-directory: backend } }
@@ -41,7 +41,6 @@ jobs:
       - run: uv run pytest -q -n "$(nproc)"
 
   sdk:
-    needs: static
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults: { run: { working-directory: sdk/python } }
@@ -52,7 +51,6 @@ jobs:
       - run: uv run --with pytest --with pandas --with httpx pytest -q
 
   vitest:
-    needs: static
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults: { run: { working-directory: frontend } }
@@ -64,7 +62,6 @@ jobs:
       - run: npm test
 
   e2e:
-    needs: static
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults: { run: { working-directory: frontend } }
@@ -85,7 +82,6 @@ jobs:
         with: { name: e2e-failures, path: frontend/test-results, retention-days: 7 }
 
   bench:
-    needs: [pytest, vitest, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
