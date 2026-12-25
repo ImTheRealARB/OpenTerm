@@ -264,6 +264,30 @@ def test_scan_family_selection():
     assert {r["family"] for r in qlib} == {"qlib158"} and len(qlib) > 100
 
 
+def test_scan_ic_matches_ranking_every_horizon_from_scratch():
+    """`daily_ic` reuses ranks across horizons; check it gives exactly what ranking both sides afresh for each horizon gives,
+    with names missing on either side, ties, infinities and days too thin to have an IC."""
+    from openterm.quantjobs import alpha as scan_job
+
+    rng = np.random.default_rng(3)
+    index, columns = pd.RangeIndex(60), pd.Index([f"S{i}" for i in range(12)])
+    close = pd.DataFrame(rng.integers(90, 100, (60, 12)).astype(float), index=index, columns=columns)
+    factor = pd.DataFrame(rng.integers(0, 5, (60, 12)).astype(float), index=index, columns=columns)
+    for frame in (close, factor):
+        frame[pd.DataFrame(rng.random((60, 12)) < 0.1, index=index, columns=columns)] = np.nan
+    factor.iloc[5:8, 2:] = np.nan  # fewer than MIN_NAMES names
+    factor.iloc[20, 0] = np.inf
+    fwd = {h: close.shift(-h) / close - 1.0 for h in (1, 5, 10)}
+
+    got = scan_job.daily_ic(factor, index, columns, scan_job.rank_forward(fwd))
+    clean = factor.replace([np.inf, -np.inf], np.nan)
+    for h, ret in fwd.items():
+        valid = (clean.notna() & ret.notna()).to_numpy()
+        want = scan_job._rank_ic(clean.where(valid).rank(axis=1).to_numpy(), ret.where(valid).rank(axis=1).to_numpy(), valid)
+        np.testing.assert_array_equal(got[h], want)
+        assert np.isfinite(want).sum() > 30  # the comparison has real numbers in it, not only NaN
+
+
 @pytest.mark.skipif(ops.HAS_BOTTLENECK, reason="these check the numpy path; bottleneck has its own")
 @pytest.mark.parametrize("n", [1, 2, 5, 30, 41, 60])
 def test_argmax_argmin_match_a_plain_loop(n):
