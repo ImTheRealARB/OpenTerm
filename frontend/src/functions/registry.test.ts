@@ -44,6 +44,15 @@ describe("registry flags", () => {
   });
 });
 
+describe("loaders", () => {
+  // One loop over the whole registry, so a new function is covered without writing a test file for it.
+  // The list of bad codes is compared to [] so a failure names every function that has no loader.
+  it("gives every registered function a loader", () => {
+    expect(FUNCTION_LIST.length).toBeGreaterThan(0); // an empty list would make the next line pass for nothing
+    expect(FUNCTION_LIST.filter((f) => typeof f.load !== "function").map((f) => f.code)).toEqual([]);
+  });
+});
+
 describe("twins and aliases", () => {
   it("a twin has its own registry entry and keeps its own code; an alias has none and resolves to the original", () => {
     for (const [twin, original] of Object.entries(TWINS)) {

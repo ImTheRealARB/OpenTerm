@@ -1,11 +1,13 @@
-"""Scaffolds a new function (panel): the panel file, the registry entry, a vitest stub, then regenerates docs/FUNCTIONS.md.
+"""Scaffolds a new function (panel): the panel file, the registry entry, then regenerates docs/FUNCTIONS.md.
 
     python scripts/new_function.py FOO
     python scripts/new_function.py FOO --title "What it does" --security --args "[1Y|5Y]"
     python scripts/new_function.py FOO --dry-run        # print the plan, write nothing
 
-It refuses to overwrite: if the code is in the registry, or `frontend/src/functions/<NAME>.tsx` or
-`<NAME>.test.ts` exists (compared case-insensitively, Windows is case-insensitive), nothing is written.
+It refuses to overwrite: if the code is in the registry, or `frontend/src/functions/<NAME>.tsx` exists
+(compared case-insensitively, Windows is case-insensitive), nothing is written.
+
+No test file is written: `functions/registry.test.ts` checks every registered loader in one loop.
 
 There is no per-function keybinding step: `keys/keybindings.json` holds only the global actions (focus, split, ...).
 A function is reached by typing its code; keys inside a panel are registered by the panel itself (`registerPanelKeys`).
@@ -40,20 +42,6 @@ export default function {name}({{ {destructure} }}: FunctionProps) {{
 }}
 """
 
-TEST = """import {{ describe, expect, it }} from "vitest";
-import {{ FUNCTIONS }} from "./registry";
-
-// Stub scaffolded by scripts/new_function.py. Put pure parsing/formatting logic in its own file and test it here.
-describe("{name} registry entry", () => {{
-  it("is registered with a loader", () => {{
-    const def = FUNCTIONS.get("{name}");
-    expect(def).toBeDefined();
-    expect(def?.load).toBeTypeOf("function");
-  }});
-}});
-"""
-
-
 def lf(text: str) -> bytes:
     return text.replace("\r\n", "\n").encode("utf-8")
 
@@ -66,7 +54,6 @@ def plan(name: str, title: str, security: bool, args: str) -> dict[Path, bytes]:
     panel = PANEL.format(name=name, title=title, security_part=parts, args_part=arg_part, destructure="security, args" if security else "args")
     return {
         FUNCS / f"{name}.tsx": lf(panel),
-        FUNCS / f"{name}.test.ts": lf(TEST.format(name=name)),
     }
 
 

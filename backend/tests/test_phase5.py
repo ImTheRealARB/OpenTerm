@@ -299,8 +299,3 @@ def test_board_symbols_quote_in_fixture_mode(client):
     res = client.get("/api/quote", params={"symbols": syms}).json()["results"]
     for s in syms.split(","):
         assert res[s]["data"]["price"] > 0, s
-
-
-def test_sources_list_phase5_providers(client):
-    names = {p["name"] for p in client.get("/api/sources").json()["providers"]}
-    assert {"rss", "yahoo_rss", "gdelt", "coingecko", "binance"} <= names

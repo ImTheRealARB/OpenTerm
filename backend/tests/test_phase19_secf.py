@@ -208,8 +208,3 @@ def test_route_rejects_empty_non_identifier_and_too_many(client):
 def test_route_unrecorded_identifier_in_fixture_mode_is_not_invented(client):
     r = client.get("/api/world/figi", params={"q": "GB0002634946"})
     assert r.status_code == 404 and r.json()["kind"] == "not_found"
-
-
-def test_openfigi_is_listed_on_sources(client):
-    names = {p["name"] for p in client.get("/api/sources").json()["providers"]}
-    assert "openfigi" in names

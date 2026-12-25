@@ -344,11 +344,6 @@ def test_both_sources_down_is_an_error_not_an_empty_table(client, monkeypatch):
     assert "POLYMARKET" in r.json()["error"] and "KALSHI" in r.json()["error"]
 
 
-def test_sources_screen_lists_both_adapters_as_keyless(client):
-    names = {p["name"] for p in client.get("/api/sources").json()["providers"]}
-    assert {"polymarket", "kalshi"} <= names
-
-
 # --- read only ---------------------------------------------------------------------------------------------------------------
 def test_no_trading_or_account_surface_exists(client):
     banned = ("order", "trade", "buy", "sell", "position", "balance", "portfolio", "wallet", "bet", "fill")

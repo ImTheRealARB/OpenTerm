@@ -3,10 +3,8 @@ import { addrQuery, agoText, fmtCoin, fmtGwei, shortHex, txTime } from "./addrAr
 import { FUNCTIONS } from "./registry";
 
 describe("ADDR registry entry", () => {
-  it("is registered with a loader and no security", () => {
+  it("needs no security", () => {
     const def = FUNCTIONS.get("ADDR");
-    expect(def).toBeDefined();
-    expect(def?.load).toBeTypeOf("function");
     expect(def?.needsSecurity).toBe(false);
   });
 });

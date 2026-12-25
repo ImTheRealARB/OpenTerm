@@ -4,10 +4,8 @@ import { FUNCTIONS } from "./registry";
 import { parseEcstArgs } from "./worldArgs";
 
 describe("DBSRCH registry entry", () => {
-  it("is registered with a loader and no security", () => {
+  it("needs no security", () => {
     const def = FUNCTIONS.get("DBSRCH");
-    expect(def).toBeDefined();
-    expect(def?.load).toBeTypeOf("function");
     expect(def?.needsSecurity).toBe(false);
   });
 });

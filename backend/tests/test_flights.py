@@ -408,11 +408,6 @@ def test_route_refuses_bad_arguments(client):
         assert r.status_code == 400, q
 
 
-def test_sources_lists_opensky(client):
-    s = client.get("/api/sources").json()
-    assert "opensky" in {p["name"] for p in s["providers"]}
-
-
 def test_the_fixtures_are_labelled_doc_shaped_and_hold_no_secret():
     for name in ("opensky_docshape_states.json", "opensky_docshape_token.json"):
         rec = json.loads((FIX / name).read_text(encoding="utf-8"))

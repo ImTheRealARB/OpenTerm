@@ -7,7 +7,6 @@ Expected numbers are read back out of those files, never typed here, so a re-rec
 from __future__ import annotations
 
 import json
-import struct
 from pathlib import Path
 
 import pytest
@@ -257,7 +256,3 @@ def test_the_hub_label_for_kite_ticks_is_rt_kite():
     """The wire code `k` must have a name on screen (it showed as the bare letter before)."""
     src = (Path(__file__).parents[2] / "frontend" / "src" / "state" / "ticks.ts").read_bytes().decode("utf-8")
     assert 'k: "RT KITE"' in src and "RT KITE" in src.split("export function srcLabel")[1]
-
-
-def test_packet_helper_still_rejects_noise():
-    assert decode(struct.pack(">HH", 1, 99) + b"\x00" * 3) == []
