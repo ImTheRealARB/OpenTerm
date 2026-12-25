@@ -150,6 +150,9 @@ test.beforeAll(async () => {
   backend = spawn("uv run python -m openterm", {
     cwd: join(process.cwd(), "..", "backend"),
     shell: true,
+    // Linux / macOS: `detached` makes the shell the leader of its own process group, which is what afterAll stops.
+    // Without it there is no such group and the kill fails with ESRCH. Windows stops the tree with taskkill instead.
+    detached: process.platform !== "win32",
     stdio: "ignore",
     env: {
       ...process.env,
@@ -163,13 +166,15 @@ test.beforeAll(async () => {
   });
   for (let i = 0; i < 120; i++) {
     if (await fetch(`${BE}/api/perf`).then((r) => r.ok, () => false)) return;
+    // The process is already gone (127 = `uv` is not installed): say so now instead of waiting out the minute.
+    if (backend.exitCode !== null) throw new Error(`fixture backend exited with code ${backend.exitCode} before it answered (is uv installed?)`);
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`fixture backend did not start on ${BE}`);
 });
 
 test.afterAll(() => {
-  if (!backend?.pid) return;
+  if (!backend?.pid || backend.exitCode !== null) return; // never started, or already gone: nothing to stop
   // shell -> uv -> python: stop the whole tree, or a backend keeps the port for the next run. Synchronous: after a
   // failure the worker exits right after this hook, which would kill an async taskkill before it ran.
   if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(backend.pid), "/T", "/F"], { stdio: "ignore" });

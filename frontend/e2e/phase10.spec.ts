@@ -120,16 +120,17 @@ test("THEME: switches at once, canvas and page colours follow, bad names are ref
   expect(await bg(page)).toBe("rgb(0, 0, 0)");
   await run(page, "THEME light");
   await expect(page.locator(".msg")).toContainText("THEME LIGHT");
-  expect(await theme(page)).toBe("light");
-  expect(await bg(page)).toBe("rgb(255, 255, 255)");
+  // The theme attribute changes on the next frame after the command: poll for it, never read it once.
+  await expect.poll(() => theme(page)).toBe("light");
+  await expect.poll(() => bg(page)).toBe("rgb(255, 255, 255)");
   await run(page, "THEME green");
-  expect(await theme(page)).toBe("green");
+  await expect.poll(() => theme(page)).toBe("green");
   await run(page, "THEME pink");
   await expect(page.locator(".msg.err")).toContainText("THEME: AMBER GREEN WHITE LIGHT");
   expect(await theme(page)).toBe("green");
   await run(page, "THEME amber");
-  expect(await theme(page)).toBeNull();
-  expect(await bg(page)).toBe("rgb(0, 0, 0)");
+  await expect.poll(() => theme(page)).toBeNull();
+  await expect.poll(() => bg(page)).toBe("rgb(0, 0, 0)");
 });
 
 test("vim mode: off by default, SETTINGS VIM ON adds normal-mode editing in the command line", async ({ page }) => {
