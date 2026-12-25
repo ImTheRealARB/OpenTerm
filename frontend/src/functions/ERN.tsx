@@ -18,6 +18,7 @@ import { useLatest } from "../state/useLatest";
 import { ResultsIn } from "./indiaPanels";
 import type { FunctionProps } from "./registry";
 import { gridCsv, useCsvExport } from "./tableExport";
+import { startVisibleInterval } from "./visibleInterval";
 
 const POLL_MS = 120_000;
 const eps = (v: number | null) => (v == null ? "-" : fmtNum(v, 2));
@@ -78,8 +79,7 @@ function ErnUs({ panelId, args }: FunctionProps) {
   useEffect(() => {
     setEnv(null);
     void load(false);
-    const t = setInterval(() => void load(false), POLL_MS);
-    return () => clearInterval(t);
+    return startVisibleInterval(() => void load(false), POLL_MS);
   }, [load]);
 
   const cur = env && env.data.date === date ? env : null;

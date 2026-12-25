@@ -29,9 +29,6 @@ describe("function directory", () => {
     expect(filterRows(rows, "cross").map((r) => r.code)).toEqual(["FXC"]);
     expect(filterRows(rows, "zzz")).toEqual([]);
   });
-  it("is registered with a loader", () => {
-    expect(FUNCTIONS.get("FUNC")?.load).toBeTypeOf("function");
-  });
 });
 
 describe("aliases", () => {

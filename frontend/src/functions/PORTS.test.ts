@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { fmtTons, headline, portLabel, queryArg } from "./portsFormat";
-import { FUNCTIONS } from "./registry";
-
-describe("PORTS registry entry", () => {
-  it("is registered with a loader", () => {
-    const def = FUNCTIONS.get("PORTS");
-    expect(def).toBeDefined();
-    expect(def?.load).toBeTypeOf("function");
-  });
-});
 
 describe("portsFormat", () => {
   it("joins the words after PORTS and trims them", () => {

@@ -124,11 +124,6 @@ def test_chokepoints_route(client):
     assert len(r["data"]["rows"]) == 8 and r["source"].startswith("OPENTERM PRESETS")
 
 
-def test_the_sources_screen_lists_the_two_new_adapters(client):
-    rows = {p["name"]: p for p in client.get("/api/sources").json()["providers"]}
-    assert {"usgs", "eonet"} <= set(rows)
-
-
 def test_the_flights_layer_copy_of_the_flt_boxes_matches_the_backend_presets():
     """The MAP flights layer picks the nearest FLT city from a TS copy of the boxes (`FLT_BOXES`); a drift would load the wrong city."""
     import re

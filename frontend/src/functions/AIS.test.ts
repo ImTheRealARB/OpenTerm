@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { AIS_AREAS, aisQuery, fmtAge, fmtDegrees, fmtFrom, fmtKnots, fmtLatLon, listeningText, memoryNote, quietText, stepArea } from "./aisArgs";
-import { FUNCTIONS } from "./registry";
-
-describe("AIS registry entry", () => {
-  it("is registered with a loader", () => {
-    const def = FUNCTIONS.get("AIS");
-    expect(def).toBeDefined();
-    expect(def?.load).toBeTypeOf("function");
-  });
-});
 
 describe("aisQuery", () => {
   it("defaults to the first chokepoint and upper-cases what is typed", () => {

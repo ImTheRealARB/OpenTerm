@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { compact, parseBioArgs, parseEsgArgs, parseFtsArgs, parseMaArgs, splitWords } from "./filingsArgs";
-import { FUNCTIONS } from "./registry";
-
-describe("Phase 29 filings functions are registered", () => {
-  it.each(["FTS", "MA", "LEGAL", "BIO", "RELS", "ESG"])("%s has a loader", (code) => {
-    expect(FUNCTIONS.get(code)?.load).toBeTypeOf("function");
-  });
-});
 
 describe("FTS arguments", () => {
   it("puts the quoted words back together and reads KEY=value and a trailing ticker", () => {

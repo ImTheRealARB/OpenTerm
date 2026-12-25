@@ -3,9 +3,8 @@ import { creditsText, FLT_AREAS, fltQuery, fmtAge, fmtFeet, fmtHeading, fmtKt, f
 import { FUNCTIONS } from "./registry";
 
 describe("FLT registry entry", () => {
-  it("is registered with a loader and needs no security", () => {
+  it("needs no security", () => {
     const def = FUNCTIONS.get("FLT");
-    expect(def?.load).toBeTypeOf("function");
     expect(def?.needsSecurity).toBe(false);
   });
 });

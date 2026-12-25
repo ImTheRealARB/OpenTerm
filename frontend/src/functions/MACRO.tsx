@@ -15,6 +15,7 @@ import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
 import { useEnvelope } from "./secPanel";
 import { gridCsv, useCsvExport } from "./tableExport";
+import { startVisibleInterval } from "./visibleInterval";
 
 const POLL_MS = 300_000;
 
@@ -35,8 +36,7 @@ export default function MACRO({ panelId, args }: FunctionProps) {
   const { env, error, loading, reload: load } = useEnvelope<MacroPayload>(JSON.stringify(q), (fresh) => macroApi.macro(q, fresh));
 
   useEffect(() => {
-    const t = setInterval(() => void load(false), POLL_MS);
-    return () => clearInterval(t);
+    return startVisibleInterval(() => void load(false), POLL_MS);
   }, [load]);
 
   const rows = useMemo(() => env?.data.rows ?? [], [env]);

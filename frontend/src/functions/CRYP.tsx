@@ -14,6 +14,7 @@ import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
 import { useEnvelope } from "./secPanel";
 import { gridCsv, useCsvExport } from "./tableExport";
+import { startVisibleInterval } from "./visibleInterval";
 
 
 const COLUMNS: Column<Coin>[] = [
@@ -38,8 +39,7 @@ export default function CRYP({ panelId, args }: FunctionProps) {
   const { env, error, loading, reload: load } = useEnvelope<{ vs: string; coins: Coin[] }>(vs, (fresh) => marketApi.crypto(vs, fresh));
 
   useEffect(() => {
-    const t = setInterval(() => void load(false), pollMs("crypto"));
-    return () => clearInterval(t);
+    return startVisibleInterval(() => void load(false), pollMs("crypto"));
   }, [load]);
 
   const rows = useMemo(() => env?.data.coins ?? [], [env]);

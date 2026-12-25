@@ -17,7 +17,8 @@ import { useEnvelope } from "./useEnvelope";
 
 export default function LIQH({ panelId, args }: FunctionProps) {
   const a = useMemo(() => parseCdepArgs(args), [args]);
-  const { env, error, loading, reload } = useEnvelope(a.pair, (fresh) => worldApi.cdep(a.pair, fresh), 5_000);
+  // `true`: keep polling in a hidden tab too. The history here is built out of these polls, so a pause would leave a hole in it.
+  const { env, error, loading, reload } = useEnvelope(a.pair, (fresh) => worldApi.cdep(a.pair, fresh), 5_000, true);
   const [snaps, setSnaps] = useState<Snapshot[]>([]);
   const cv = useRef<HTMLCanvasElement>(null);
   usePanelRefresh(panelId, () => void reload(true));
