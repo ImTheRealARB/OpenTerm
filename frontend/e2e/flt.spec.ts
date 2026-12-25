@@ -76,14 +76,16 @@ test("FLT: N steps to the next city and E exports both unit systems", async ({ p
   const { errors } = await setup(page);
   const asked: string[] = [];
   await page.route("**/api/world/flt?**", (r) => {
-    asked.push(new URL(r.request().url()).searchParams.get("q") ?? "");
-    return r.fulfill({ json: env(FLT([plane("400a1b", "TST123")]), { source: "OPENSKY" }) });
+    const q = new URL(r.request().url()).searchParams.get("q") ?? "";
+    asked.push(q);
+    // A different aircraft per city, so waiting for it proves that the NEW rows are on screen.
+    return r.fulfill({ json: env(FLT([q === "NYC" ? plane("400a1b", "NYC789") : plane("406c11", "TST123")]), { source: "OPENSKY" }) });
   });
   await run(page, "FLT LONDON");
   await expect(panel(page).locator(".sr")).toContainText("TST123");
   await page.keyboard.press("n");
   await expect.poll(() => asked).toContain("NYC");
-  await expect(panel(page).locator(".sr")).toContainText("TST123");
+  await expect(panel(page).locator(".sr")).toContainText("NYC789"); // with no rows yet, E would export nothing
   const csv = await exportCsv(page);
   expect(csv.name).toContain("FLT_");
   expect(csv.text).toContain("BARO_ALT_M");
