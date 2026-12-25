@@ -49,6 +49,9 @@ SURVIVORSHIP = "SURVIVORSHIP BIAS: DELISTED COMPANIES MISSING (NO FREE DELISTED 
 BT_LABEL = "HISTORICAL SIMULATION, NOT A FORECAST"
 MAX_PEERS = 4
 MAX_UNIVERSE = 60
+# SEC frames are asked for side by side, at most this many at once. The SEC adapter's own limiter is 8 requests a second with a burst
+# of 8 and gives up after 3 s of queueing, so a screen's 70 frames cannot all be launched together; 4 in flight never queue that long.
+FRAMES_PARALLEL = 4
 FRAME_TTL = 86400.0  # a calendar year's frame changes only when late filers file
 SIC_TTL = 30 * 86400.0  # the SEC rarely changes a filer's SIC code; the whole map is about 450 cached answers
 SIC_WORKERS = 4  # concurrent company-browser pages (the provider's own bucket keeps the total under the SEC's 10 requests a second)
@@ -85,6 +88,7 @@ class Fund:
         self._sic_total = 0
         self._sic_errors: dict[int, str] = {}
         self._sic_trunc: list[int] = []
+        self._frame_gate = asyncio.Semaphore(FRAMES_PARALLEL)  # shared by every screen, so two open at once stay within the limit
 
     async def run(self, fn: str, **params: Any) -> dict:
         method = getattr(self, f"fn_{fn.lower()}", None)
@@ -122,7 +126,9 @@ class Fund:
     async def frame(self, tag: str, unit: str, period: str) -> dict[int, dict]:
         async def fetch() -> dict:
             try:
-                body = await self.sec.frame(tag, unit, period)
+                # The gate sits inside `fetch`, so it also covers the background refreshes of day-old frames, and cached answers skip it.
+                async with self._frame_gate:
+                    body = await self.sec.frame(tag, unit, period)
             except ProviderError as e:
                 if e.kind in ("not_found",) or str(e).startswith("404"):
                     return {"data": {"rows": {}}, "fallback_from": []}  # SEC has no frame yet (a future year)
@@ -134,8 +140,14 @@ class Fund:
 
     async def concept_year(self, concept: str, year: int) -> dict[int, dict]:
         """One screen concept for every filer in one calendar year (first tag found per filer wins)."""
-        maps = [await self.frame(tag, unit, fr.frame_period(year, inst)) for tag, unit, inst in fr.CONCEPTS[concept]]
-        return fr.merge_concept(maps)
+        # gather keeps the tag order, which matters: merge_concept takes the first tag found for each filer.
+        maps = await asyncio.gather(*(self.frame(tag, unit, fr.frame_period(year, inst)) for tag, unit, inst in fr.CONCEPTS[concept]))
+        return fr.merge_concept(list(maps))
+
+    async def concept_years(self, pairs: list[tuple[str, int]]) -> list[dict[int, dict]]:
+        """`concept_year` for many (concept, year) pairs, asked side by side (the frame gate limits how many reach SEC at once).
+        The answers come back in the order of `pairs`."""
+        return list(await asyncio.gather(*(self.concept_year(k, y) for k, y in pairs)))
 
     async def filed_dates(self, year: int) -> tuple[dict[str, str], list[str]]:
         """({accession: date filed}, notes) from the EDGAR xbrl.idx quarters that can hold calendar-year `year` filings.
@@ -427,7 +439,9 @@ class Fund:
                 pass
         years = list(range(y0 - 2, date.today().year + 1))
         need_mom = any(f == "MOM12" for f, _, _ in parsed)
-        concepts = {k: {y: await self.concept_year(k, y) for y in years} for k in fr.CONCEPTS}
+        pairs = [(k, y) for k in fr.CONCEPTS for y in years]
+        maps = dict(zip(pairs, await self.concept_years(pairs), strict=True))
+        concepts = {k: {y: maps[k, y] for y in years} for k in fr.CONCEPTS}
 
         # Monthly calendar from the first name with bars.
         ref = next(envs[s]["data"] for s in syms if s in envs)
@@ -593,8 +607,9 @@ class Fund:
         mi, si = scr["columns"].index("mcap"), scr["columns"].index("symbol")
         ciks = await self.sec.tickers_by_cik()
         by_ticker = {t: c for c, ts in ciks.items() for t in ts}
-        cur = {k: await self.concept_year(k, y) for k in ("revenue", "net_income", "operating_income")}
-        prev_rev = await self.concept_year("revenue", y - 1)
+        keys = ("revenue", "net_income", "operating_income")
+        *maps, prev_rev = await self.concept_years([*((k, y) for k in keys), ("revenue", y - 1)])
+        cur = dict(zip(keys, maps, strict=True))
         groups: dict[str, dict[str, list[float]]] = {}
         matched = 0
         for row in scr["rows"]:
@@ -665,11 +680,11 @@ class Fund:
         """
         y = int(year) if year else date.today().year - 1
         notes: list[str] = []
-        concepts = {k: await self.concept_year(k, y) for k in fr.CONCEPTS}
+        concepts = dict(zip(fr.CONCEPTS, await self.concept_years([(k, y) for k in fr.CONCEPTS]), strict=True))
         if not year and len(concepts["revenue"]) < EQSFUND_MIN_FILERS:
             # Early in the year most 10-Ks are not in yet: use the year before and say so.
             y -= 1
-            concepts = {k: await self.concept_year(k, y) for k in fr.CONCEPTS}
+            concepts = dict(zip(fr.CONCEPTS, await self.concept_years([(k, y) for k in fr.CONCEPTS]), strict=True))
             notes.append(f"CY{y + 1} IS NOT FILED BY MOST COMPANIES YET: SHOWING CY{y}")
         prev_rev = await self.concept_year("revenue", y - 1)
         scr = (await self.svc.screener())["data"]
