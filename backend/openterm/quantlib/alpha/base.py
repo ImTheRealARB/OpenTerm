@@ -1,6 +1,6 @@
 """Alpha Zoo base operators.
 Ported from HKUDS/Vibe-Trading @ 8b8e083, agent/src/factors/base.py (MIT; see THIRD_PARTY.md).
-Changes: imports only.
+Changes: imports; ``ts_argmax`` / ``ts_argmin`` without bottleneck are vectorised (same values, about 50x faster).
 
 Operators all act on **wide** ``pd.DataFrame`` where ``index = trading_date``
 (DatetimeIndex) and ``columns = instrument_code`` (str). The factor compute
@@ -33,6 +33,7 @@ Lookahead ban: ``delta(df, d)`` requires ``d >= 1``; the negative-shift
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Protocol, runtime_checkable
@@ -317,20 +318,26 @@ def ts_min(df: pd.DataFrame, n: int) -> pd.DataFrame:
     return df.rolling(window=n, min_periods=n).min()
 
 
-def _argmax_last(arr: np.ndarray) -> float:
-    if np.isnan(arr).all():
-        return np.nan
-    arr_filled = np.where(np.isnan(arr), -np.inf, arr)
-    # Ties resolve to the most recent bar, matching bottleneck's move_argmax.
-    return float(len(arr) - 1 - np.argmax(arr_filled[::-1]))
+def _last_extreme_index(df: pd.DataFrame, n: int, pick: Callable[..., np.ndarray]) -> pd.DataFrame:
+    """Rolling position (0-based from the window's oldest bar) of the max or min; ``pick`` is ``np.argmax`` / ``np.argmin``.
 
-
-def _argmin_last(arr: np.ndarray) -> float:
-    if np.isnan(arr).all():
-        return np.nan
-    arr_filled = np.where(np.isnan(arr), np.inf, arr)
-    # Ties resolve to the most recent bar, matching bottleneck's move_argmin.
-    return float(len(arr) - 1 - np.argmin(arr_filled[::-1]))
+    One numpy call per column instead of one Python call per cell, which is what ``rolling().apply()`` did.
+    Same rules as that version: a tie goes to the most recent bar (as bottleneck does), and a window holding a
+    missing value is NaN. pandas' rolling treats +/-inf as missing too, hence ``isfinite`` and not ``isnan``.
+    """
+    arr = df.to_numpy(dtype=np.float64, na_value=np.nan)
+    # Column-major on purpose: the layout rolling().apply() returned. einsum in `decay_linear` adds in memory order, so a
+    # row-major result changes its last bit, which splits ties in the `ts_rank` after it and moves real scores (alpha101_096).
+    result = np.full(arr.shape, np.nan, order="F")
+    if arr.shape[0] >= n:
+        # One column at a time: argmax on the reversed view makes numpy copy it, and (bars x window) stays small
+        # where (bars x names x window) would not.
+        for c in range(arr.shape[1]):
+            windows = sliding_window_view(arr[:, c], n)  # (bars - n + 1, n), a view, no copy
+            # Searching newest-first makes the first hit the most recent one; then convert back to oldest-first.
+            index = n - 1 - pick(windows[:, ::-1], axis=1)
+            result[n - 1 :, c] = np.where(np.isfinite(windows).all(axis=1), index, np.nan)
+    return pd.DataFrame(result, index=df.index, columns=df.columns)
 
 
 def ts_argmax(df: pd.DataFrame, n: int) -> pd.DataFrame:
@@ -347,7 +354,7 @@ def ts_argmax(df: pd.DataFrame, n: int) -> pd.DataFrame:
         raw = bn.move_argmax(arr, window=n, min_count=n, axis=0)
         corrected = (n - 1) - raw
         return pd.DataFrame(corrected, index=df.index, columns=df.columns)
-    return df.rolling(window=n, min_periods=n).apply(_argmax_last, raw=True)
+    return _last_extreme_index(df, n, np.argmax)
 
 
 def ts_argmin(df: pd.DataFrame, n: int) -> pd.DataFrame:
@@ -364,7 +371,7 @@ def ts_argmin(df: pd.DataFrame, n: int) -> pd.DataFrame:
         raw = bn.move_argmin(arr, window=n, min_count=n, axis=0)
         corrected = (n - 1) - raw
         return pd.DataFrame(corrected, index=df.index, columns=df.columns)
-    return df.rolling(window=n, min_periods=n).apply(_argmin_last, raw=True)
+    return _last_extreme_index(df, n, np.argmin)
 
 
 def delta(df: pd.DataFrame, d: int) -> pd.DataFrame:
