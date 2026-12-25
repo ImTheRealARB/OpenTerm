@@ -6,6 +6,7 @@ import { openApp } from "./app";
 interface Doc {
   settings: Record<string, unknown> | null;
   updated_at: number | null;
+  field_times?: Record<string, number>;
 }
 
 // openApp seeds startup "layout" (so tests start on their own panel); it differs from the default "home", so it is saved with every edit.
@@ -27,7 +28,10 @@ async function setup(page: Page, initial: Doc = { settings: null, updated_at: nu
       puts.push(body.settings);
       server.settings = body.settings;
       server.updated_at = Date.now() / 1000;
-      return r.fulfill({ json: { version: 1, settings: server.settings, updated_at: server.updated_at } });
+      // Echo the per-field change times, as the real backend does. Without them the app dates every field with `updated_at`,
+      // so a late answer to `THEME light` looks newer than a `THEME green` typed meanwhile and puts "light" back.
+      server.field_times = body.field_times;
+      return r.fulfill({ json: { version: 1, ...server } });
     }
     return r.fulfill({ json: { version: 1, ...server } });
   });
