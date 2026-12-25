@@ -14,6 +14,7 @@ import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
 import RatesView from "./RatesView";
 import { gridCsv, useCsvExport } from "./tableExport";
+import { startVisibleInterval } from "./visibleInterval";
 
 const POLL_MS = 120_000;
 const HORIZONS = ["1D", "1W", "1M", "1Y"] as const;
@@ -78,8 +79,7 @@ function RatesUS({ panelId }: FunctionProps) {
 
   useEffect(() => {
     void load(false);
-    const t = setInterval(() => void load(false), POLL_MS);
-    return () => clearInterval(t);
+    return startVisibleInterval(() => void load(false), POLL_MS);
   }, [load]);
 
   const curve = env?.data ?? null;

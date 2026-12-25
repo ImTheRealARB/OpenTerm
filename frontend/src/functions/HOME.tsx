@@ -30,6 +30,7 @@ import { type QRow } from "./quoteRows";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
 import { errText } from "../net/errText";
+import { startVisibleInterval } from "./visibleInterval";
 
 /** What one news block currently shows. */
 interface NewsState {
@@ -140,10 +141,10 @@ export default function HOME({ panelId }: FunctionProps) {
   useEffect(() => {
     aliveRef.current = true;
     refresh(false);
-    const t = setInterval(() => refresh(false), pollMs("news"));
+    const stopPolling = startVisibleInterval(() => refresh(false), pollMs("news"));
     return () => {
       aliveRef.current = false;
-      clearInterval(t);
+      stopPolling();
     };
   }, []);
 

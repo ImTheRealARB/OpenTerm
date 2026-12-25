@@ -31,6 +31,7 @@ import { displayVersion } from "../settings/runtime";
 import { fmtAge, fmtLatLon } from "./aisArgs";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
+import { startVisibleInterval } from "./visibleInterval";
 
 // --- state ------------------------------------------------------------------------------------------------------------------
 /** One load of one layer. Layers that cover one area at a time (vessels) have one part per area. */
@@ -394,8 +395,8 @@ export default function MAP({ panelId, args }: FunctionProps) {
   // Timed refresh for the layers that have a rule (quakes 2 min, events 10 min, ports hourly).
   const onKey = LAYERS.filter((l) => states[l.id].on && l.refreshMs > 0).map((l) => l.id).join(",");
   useEffect(() => {
-    const timers = LAYERS.filter((l) => onKey.split(",").includes(l.id)).map((l) => setInterval(() => loadPart(l, null, false), l.refreshMs));
-    return () => timers.forEach(clearInterval);
+    const stops = LAYERS.filter((l) => onKey.split(",").includes(l.id)).map((l) => startVisibleInterval(() => loadPart(l, null, false), l.refreshMs));
+    return () => stops.forEach((stop) => stop());
   }, [onKey, loadPart]);
   useEffect(() => {
     const t = setInterval(() => setTick((n) => n + 1), 15_000);

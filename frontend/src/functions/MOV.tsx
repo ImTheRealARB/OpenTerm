@@ -17,6 +17,7 @@ import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
 import { gridCsv, useCsvExport } from "./tableExport";
 import { moversAsOf } from "./moversAsOf";
+import { startVisibleInterval } from "./visibleInterval";
 
 const TABS = [
   ["GAINERS", "GAINERS"],
@@ -89,8 +90,7 @@ export default function MOV({ panelId, args }: FunctionProps) {
 
   useEffect(() => {
     void load(false);
-    const t = setInterval(() => void load(false), pollMs("movers"));
-    return () => clearInterval(t);
+    return startVisibleInterval(() => void load(false), pollMs("movers"));
   }, [load]);
 
   const rows = useMemo(() => env?.data.tables[tab] ?? [], [env, tab]);

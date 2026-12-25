@@ -6,7 +6,8 @@
  * fetch starts. If an answer for an OLD key arrives after the key changed it is dropped (otherwise a slow request for
  * the previous symbol would overwrite the current one: the bug the old crypto-only copy of this hook had).
  *
- * `refreshMs` > 0 also refetches (fresh) on that interval. `reload(true)` is the panel's refresh key.
+ * `refreshMs` > 0 also refetches (fresh) on that interval, but only while the page is visible (visibleInterval.ts).
+ * `keepWhenHidden` is for a panel that builds history out of the polls (LIQH). `reload(true)` is the panel's refresh key.
  *
  * A STALE answer is the server saying "here is the last copy, I am fetching a new one now". The hook asks again shortly after
  * (`useStaleFollowUp`), so the panel shows the old copy at once and the new one a moment later, without a key press.
@@ -16,8 +17,9 @@ import type { ApiError } from "../net/core";
 import type { Envelope } from "../net/types";
 import { keyGate } from "./keyedLoad";
 import { useStaleFollowUp } from "./panelRefresh";
+import { startVisibleInterval } from "./visibleInterval";
 
-export function useEnvelope<T>(key: string, load: (fresh: boolean) => Promise<Envelope<T>>, refreshMs = 0) {
+export function useEnvelope<T>(key: string, load: (fresh: boolean) => Promise<Envelope<T>>, refreshMs = 0, keepWhenHidden = false) {
   const [env, setEnv] = useState<Envelope<T> | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,9 +62,11 @@ export function useEnvelope<T>(key: string, load: (fresh: boolean) => Promise<En
   // Optional auto refresh. It restarts when the key changes, so it never polls an old key.
   useEffect(() => {
     if (!refreshMs) return;
-    const t = setInterval(() => void reload(true), refreshMs);
+    const tick = () => void reload(true);
+    if (!keepWhenHidden) return startVisibleInterval(tick, refreshMs);
+    const t = setInterval(tick, refreshMs);
     return () => clearInterval(t);
-  }, [reload, refreshMs]);
+  }, [reload, refreshMs, keepWhenHidden]);
 
   // Ask again after a stale answer. A new key clears `env` first, so its tries start over.
   useStaleFollowUp(env, !!env?.stale, () => void reload(true));

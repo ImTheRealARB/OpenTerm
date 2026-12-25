@@ -20,6 +20,7 @@ import NewsTrends from "./newsTrends";
 import { useEnvelope } from "./secPanel";
 import { openExternal } from "../safeUrl";
 import { gridCsv, useCsvExport } from "./tableExport";
+import { startVisibleInterval } from "./visibleInterval";
 
 
 interface Row extends NewsItem {
@@ -62,8 +63,7 @@ function NewsList({ panelId, args, security, source }: FunctionProps) {
   }, [query]);
 
   useEffect(() => {
-    const t = setInterval(() => void load(false), pollMs("news"));
-    return () => clearInterval(t);
+    return startVisibleInterval(() => void load(false), pollMs("news"));
   }, [load]);
 
   const rows = useMemo<Row[]>(() => {
