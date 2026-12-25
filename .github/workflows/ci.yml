@@ -78,7 +78,9 @@ jobs:
       - run: uv sync
         working-directory: backend
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # --only-shell: the tests run headless, which uses the small "headless shell" build. This skips downloading the full
+      # Chrome as well (about 24 s).
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npx playwright test
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
@@ -94,7 +96,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: cd backend && uv sync
-      - run: cd frontend && npm ci && npx playwright install --with-deps chromium
+      - run: cd frontend && npm ci && npx playwright install --with-deps --only-shell chromium
       # Fails the build when any budget regresses.
       - run: node scripts/bench.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
