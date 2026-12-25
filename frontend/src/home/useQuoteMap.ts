@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuotes, type QRow } from "../functions/quoteRows";
 import { subscribe } from "../net/socket";
 import { pollMs } from "../settings/runtime";
+import { startVisibleInterval } from "../functions/visibleInterval";
 
 export function useQuoteMap(symbols: readonly string[]): Map<string, QRow> {
   // A stable array while the symbols are unchanged (useQuotes refetches when its `inputs` identity changes).
@@ -15,8 +16,7 @@ export function useQuoteMap(symbols: readonly string[]): Map<string, QRow> {
   const inputs = useMemo(() => (key ? key.split(",") : []), [key]);
   const [reload, setReload] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setReload((n) => n + 1), pollMs("movers"));
-    return () => clearInterval(t);
+    return startVisibleInterval(() => setReload((n) => n + 1), pollMs("movers"));
   }, []);
   const { rows } = useQuotes(inputs, reload);
   useEffect(() => (inputs.length ? subscribe(inputs) : undefined), [inputs]);
