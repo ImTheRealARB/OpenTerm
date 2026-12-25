@@ -78,6 +78,47 @@ def test_runtime_guard_allows_pandas_internals():
         pd.Series([1.0, 2.0, 3.0]).rolling(2).mean()
 
 
+def test_time_zone_folder_is_open_for_reading_only(tmp_path, monkeypatch):
+    # Linux keeps its time-zone files in /usr/share/zoneinfo, outside the Python install. A stand-in folder makes the
+    # rule testable on Windows too, which has no such folder.
+    zones = tmp_path / "zoneinfo"
+    zones.mkdir()
+    (zones / "UTC").write_text("tz")
+    (tmp_path / ".env").write_text("KEY=1")
+    (tmp_path / "zoneinfo-evil").write_text("KEY=1")  # same prefix, different path
+    with sandbox.strict():  # the first strict() computes the real folders, so replace them after it
+        pass
+    monkeypatch.setattr(sandbox, "_tz_roots", (sandbox._norm(str(zones)),))
+    with sandbox.strict(), open(zones / "UTC") as f:
+        assert f.read() == "tz"
+    _strict_denied(lambda: open(zones / "UTC", "w"))  # noqa: SIM115
+    _strict_denied(lambda: open(zones / "new", "w"))  # noqa: SIM115
+    _strict_denied(lambda: os.listdir(zones))
+    _strict_denied(lambda: os.scandir(zones))
+    _strict_denied(lambda: open(zones / ".." / ".env").read())  # noqa: SIM115
+    _strict_denied(lambda: open(tmp_path / "zoneinfo-evil").read())  # noqa: SIM115
+
+
+@pytest.mark.skipif(os.name == "nt", reason="making a symbolic link needs admin rights on Windows")
+def test_a_link_inside_the_time_zone_folder_cannot_lead_out(tmp_path, monkeypatch):
+    zones = tmp_path / "zoneinfo"
+    zones.mkdir()
+    (tmp_path / ".env").write_text("KEY=1")
+    (zones / "link").symlink_to(tmp_path / ".env")
+    with sandbox.strict():
+        pass
+    monkeypatch.setattr(sandbox, "_tz_roots", (sandbox._norm(str(zones)),))
+    _strict_denied(lambda: open(zones / "link").read())  # noqa: SIM115
+
+
+def test_time_zone_folders_cannot_be_widened(tmp_path, monkeypatch):
+    # Neither the environment variable nor an empty or relative entry may add a folder.
+    monkeypatch.setenv("PYTHONTZPATH", str(tmp_path))
+    assert sandbox._norm(str(tmp_path)) not in sandbox._compute_tz_roots()
+    monkeypatch.setattr("sysconfig.get_config_var", lambda _name: os.pathsep.join(["", "relative", str(tmp_path)]))
+    assert sandbox._compute_tz_roots() == (sandbox._norm(str(tmp_path)),)
+
+
 def test_loaded_strategy_runs_guarded_and_cannot_reach_the_os(monkeypatch):
     monkeypatch.setattr(sandbox, "disable_network", lambda: None)
     code = ("import pandas as pd\nclass SignalEngine:\n    def generate(self, data_map):\n"

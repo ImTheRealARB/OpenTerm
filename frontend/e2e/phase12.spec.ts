@@ -517,6 +517,17 @@ test("BT EDIT: Ctrl+K right after the editor appears is not undone by the editor
   await expect(page.locator("#cmdline")).toBeFocused();
 });
 
+test("BT EDIT: the editor's delayed focus retry does not take focus from the RUN line", async ({ page }) => {
+  // `focus()` sends no key and no click, like a screen reader. `fill()` does the same, so the test below typed its RUN line
+  // into the code box about 1 time in 15 on CI and then ran the default line.
+  await setup(page);
+  await cmd(page, "BT EDIT mysma");
+  await expect(box(page)).toContainText("class SignalEngine");
+  await panel(page).getByLabel("run line").focus();
+  await page.waitForTimeout(250); // longer than the 80 ms retry
+  await expect(panel(page).getByLabel("run line")).toBeFocused();
+});
+
 test("BT EDIT: Ctrl+Enter saves and runs the strategy with the RUN line", async ({ page }) => {
   const { posts } = await setup(page);
   await cmd(page, "BT EDIT mysma");
