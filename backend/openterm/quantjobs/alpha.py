@@ -74,12 +74,49 @@ def _rank_ic(rf: np.ndarray, rr: np.ndarray, valid: np.ndarray) -> np.ndarray:
     return ic
 
 
-def daily_ic(factor: pd.DataFrame, fwd: pd.DataFrame) -> np.ndarray:
-    """Spearman IC per day between the factor at t and the forward return (average ranks on the pairwise-valid names)."""
-    f = factor.reindex(index=fwd.index, columns=fwd.columns).replace([np.inf, -np.inf], np.nan)
-    valid = (f.notna() & fwd.notna()).to_numpy()
-    fm, rm = f.where(valid), fwd.where(valid)
-    return _rank_ic(fm.rank(axis=1).to_numpy(), rm.rank(axis=1).to_numpy(), valid)
+def _rank_rows(values: np.ndarray, valid: np.ndarray) -> np.ndarray:
+    """Average rank of each valid cell among the valid cells of its day; NaN elsewhere."""
+    return pd.DataFrame(np.where(valid, values, np.nan)).rank(axis=1).to_numpy()
+
+
+def _ranks_on(ranks: np.ndarray, ranked: np.ndarray, values: np.ndarray, valid: np.ndarray) -> np.ndarray:
+    """`_rank_rows(values, valid)`, reusing `ranks` (made over the cells `ranked`) for the days whose cells are the same.
+
+    A day's ranks depend only on that day's values and which names are in it, so only the days where `valid` differs need
+    ranking again. A day left with fewer than MIN_NAMES names has no IC at all, so it is not worth ranking.
+    """
+    redo = (valid != ranked).any(axis=1) & (valid.sum(axis=1) >= MIN_NAMES)
+    if not redo.any():
+        return ranks
+    out = ranks.copy(order="K")  # same memory layout, so the sums round the same way
+    out[redo] = _rank_rows(values[redo], valid[redo])
+    return out
+
+
+def rank_forward(fwd: dict[int, pd.DataFrame]) -> dict[int, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """Per horizon (values, present, ranks) of the forward returns. The same for every factor, so built once per scan."""
+    out = {}
+    for h, f in fwd.items():
+        values, present = f.to_numpy(), f.notna().to_numpy()
+        out[h] = (values, present, _rank_rows(values, present))
+    return out
+
+
+def daily_ic(factor: pd.DataFrame, index: pd.Index, columns: pd.Index, fwd: dict) -> dict[int, np.ndarray]:
+    """{horizon: Spearman IC per day} between the factor at t and each forward return (average ranks on the pairwise-valid
+    names). `fwd` comes from `rank_forward`; `index` / `columns` are the panel's, which it was built on.
+
+    The factor is ranked once and each forward return was ranked once; a horizon only re-ranks the days where the other
+    side is missing names. Ranking both sides again for every horizon was most of the cost of this step.
+    """
+    f = factor.reindex(index=index, columns=columns).replace([np.inf, -np.inf], np.nan)
+    values, present = f.to_numpy(dtype=float), f.notna().to_numpy()
+    ranks = _rank_rows(values, present)
+    out = {}
+    for h, (rv, rpresent, rranks) in fwd.items():
+        valid = present & rpresent
+        out[h] = _rank_ic(_ranks_on(ranks, present, values, valid), _ranks_on(rranks, rpresent, rv, valid), valid)
+    return out
 
 
 def _stats(ic: np.ndarray) -> dict | None:
@@ -107,7 +144,7 @@ def scan(panel: dict[str, pd.DataFrame], family: str | None, horizons: list[int]
     The first horizon is the primary one the label and t-stat use."""
     panel = extend_panel(panel)  # vwap / amount built once, not per factor
     close = panel["close"]
-    fwd = {h: close.shift(-h) / close - 1.0 for h in horizons}
+    fwd = rank_forward({h: close.shift(-h) / close - 1.0 for h in horizons})
     zoo = [z for z in ZOO if family in (None, z["family"]) or (family == "core" and z.get("core"))]
     rows: list[dict] = []
     skipped: list[tuple[str, str]] = []
@@ -117,7 +154,7 @@ def scan(panel: dict[str, pd.DataFrame], family: str | None, horizons: list[int]
             with warnings.catch_warnings(), np.errstate(all="ignore"):
                 warnings.simplefilter("ignore")
                 fac = compute_factor(z["id"], panel)
-                ics = {h: daily_ic(fac, fwd[h]) for h in horizons}
+                ics = daily_ic(fac, close.index, close.columns, fwd)
         except Exception as e:  # noqa: BLE001  a factor that cannot run is listed, not hidden
             skipped.append((z["id"], f"{type(e).__name__}: {str(e)[:60]}"))
             continue
