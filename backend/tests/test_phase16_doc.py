@@ -92,7 +92,7 @@ def test_chunks_have_ids_overlap_and_search_ranks_the_relevant_one_first():
     long = "\n".join(f"Paragraph {i} about nothing in particular." for i in range(200)) + "\nThe company repurchased 5.2 million shares of common stock in the quarter.\n" + "\n".join("Filler line." for _ in range(200))
     chunks = chunk(long, size=1500, overlap=150)
     assert len(chunks) > 4 and all(len(c) <= 1700 for c in chunks)
-    assert chunks[0][-100:] in chunks[1] or chunks[1][:100] in chunks[0] or True  # overlap keeps sentences whole across a cut
+    assert chunks[0][-100:] in chunks[1] or chunks[1][:100] in chunks[0]  # overlap keeps sentences whole across a cut
     hits = search(chunks, "share repurchase of common stock", k=3)
     assert "repurchased 5.2 million shares" in chunks[hits[0][0]] and hits[0][1] >= hits[-1][1]
     assert search(chunks, "zzzzqqq", k=3) == []

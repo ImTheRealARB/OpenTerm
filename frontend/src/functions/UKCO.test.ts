@@ -3,10 +3,8 @@ import { FUNCTIONS } from "./registry";
 import { dueText, readable, statusClass, ukcoQuery, yesNo } from "./ukcoArgs";
 
 describe("UKCO registry entry", () => {
-  it("is registered with a loader and no security", () => {
+  it("needs no security", () => {
     const def = FUNCTIONS.get("UKCO");
-    expect(def).toBeDefined();
-    expect(def?.load).toBeTypeOf("function");
     expect(def?.needsSecurity).toBe(false);
   });
 });

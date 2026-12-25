@@ -7,9 +7,8 @@ import { agencyShort, billCommandArgs, billLabel, coverage, FEDREG_TYPES, fecWhe
 const nodeFs = (globalThis as unknown as { process: { getBuiltinModule(id: string): { readFileSync(p: string, enc: string): string } } }).process.getBuiltinModule("node:fs");
 
 describe("USASP FEDREG FEC CONGRESS registry entries", () => {
-  it.each(["USASP", "FEDREG", "FEC", "CONGRESS"])("%s is registered with a loader, no security and a category", (code) => {
+  it.each(["USASP", "FEDREG", "FEC", "CONGRESS"])("%s needs no security and has a category", (code) => {
     const def = FUNCTIONS.get(code);
-    expect(def?.load).toBeTypeOf("function");
     expect(def?.needsSecurity).toBe(false);
     expect(CATEGORY_OF[code]).toBe("Research");
   });

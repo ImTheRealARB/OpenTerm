@@ -1,3 +1,6 @@
+from openterm import perf
+
+
 def test_history_envelope(client):
     r = client.get("/api/history", params={"symbol": "aapl", "range": "1Y"})
     assert r.status_code == 200
@@ -50,6 +53,9 @@ def test_search_and_sources(client):
 
 def test_cached_path_is_fast(client):
     client.get("/api/quote", params={"symbols": "AAPL"})
+    # /api/perf reports one list per process, shared with every earlier test in this worker. Empty it after the
+    # first (uncached) call, so the p95 below is about the 50 cached calls only.
+    perf._SAMPLES.clear()
     for _ in range(50):
         client.get("/api/quote", params={"symbols": "AAPL"})
     p95 = client.get("/api/perf").json()["/api/quote"]["p95"]

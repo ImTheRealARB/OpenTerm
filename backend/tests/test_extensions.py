@@ -366,7 +366,7 @@ def test_a_provider_joins_last_and_leaves_on_disable(client, ext):
     from openterm.providers.hierarchy import DEFAULT_ORDER
 
     assert "ext_demo" not in DEFAULT_ORDER["search"]  # the shared default table is not mutated
-    assert "ext_demo" in {p["name"] for p in client.get("/api/sources").json()["providers"]} or True
+    assert "ext_demo" in {p["name"] for p in client.get("/api/sources").json()["providers"]}
     client.post("/api/ext/prov/disable")
     assert ext.router.order["search"] == before and "ext_demo" not in ext.router.providers
 

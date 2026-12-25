@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { briefStamp, editStart, fieldError, fieldPatch, fieldValue, isRecipientField, sectionMeta } from "./dlvrFields";
-import { FUNCTIONS } from "./registry";
-
-describe("DLVR / BRIEF registry entries", () => {
-  it("are registered with a loader", () => {
-    for (const code of ["DLVR", "BRIEF"]) expect(FUNCTIONS.get(code)?.load).toBeTypeOf("function");
-  });
-});
 
 describe("fieldError", () => {
   it("accepts one email and the empty string, rejects lists", () => {

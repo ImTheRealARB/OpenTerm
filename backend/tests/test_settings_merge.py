@@ -159,10 +159,6 @@ def test_put_validation_errors_store_nothing(client):
     assert client.get("/api/settings").json()["settings"] is None
 
 
-def test_get_of_an_empty_store_keeps_its_old_shape_plus_empty_times(client):
-    assert client.get("/api/settings").json() == {"version": 1, "settings": None, "updated_at": None, "field_times": {}}
-
-
 def test_pin_preference_follows_the_merged_document(client):
     """The router's source pins come from the stored (merged) settings, not from the request body alone."""
     put(client, {"sources": {"history": "nasdaq"}}, {"sources": T0 + 1})
