@@ -262,3 +262,26 @@ def test_scan_family_selection():
     qlib, _ = scan(panel, "qlib158", [1], lambda *a: None)
     assert {r["id"] for r in core} <= CORE and len(core) >= 20
     assert {r["family"] for r in qlib} == {"qlib158"} and len(qlib) > 100
+
+
+@pytest.mark.skipif(ops.HAS_BOTTLENECK, reason="these check the numpy path; bottleneck has its own")
+@pytest.mark.parametrize("n", [1, 2, 5, 30, 41, 60])
+def test_argmax_argmin_match_a_plain_loop(n):
+    """The vectorised ts_argmax / ts_argmin against the obvious per-cell version, on data with every awkward case:
+    ties (few distinct values), NaN and +/-inf holes, an empty column and a window longer than the history."""
+    rng = np.random.default_rng(n)
+    data = rng.integers(0, 4, (40, 6)).astype(float)
+    for value in (np.nan, np.inf, -np.inf):
+        data[rng.random(data.shape) < 0.04] = value
+    data[:, 5] = np.nan
+    df = pd.DataFrame(data, columns=list("abcdef"))
+
+    for op, best in ((ops.ts_argmax, max), (ops.ts_argmin, min)):
+        want = np.full(data.shape, np.nan)
+        for c in range(data.shape[1]):
+            for i in range(n - 1, len(data)):
+                window = data[i - n + 1 : i + 1, c].tolist()
+                if np.isfinite(window).all():
+                    want[i, c] = max(k for k, v in enumerate(window) if v == best(window))  # ties: the latest bar
+        pd.testing.assert_frame_equal(op(df, n), pd.DataFrame(want, columns=df.columns))
+        assert op(df, n).to_numpy().flags.f_contiguous  # the layout the next operator's rounding depends on
