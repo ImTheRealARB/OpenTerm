@@ -154,8 +154,11 @@ PRICE_INDEX_1968 = 628.0
 total assets by it. A fixed input, shown on screen; it moves a few percent a year, which shifts O by about 0.01."""
 
 
-def ohlson_o(cur: dict, prev: dict) -> dict:
-    """O-score and its probability of failure within two years, P = e^O / (1 + e^O)."""
+def ohlson_o(cur: dict, prev: dict, usd: float | None = 1.0) -> dict:
+    """O-score and its probability of failure within two years, P = e^O / (1 + e^O).
+
+    The size term is in millions of US DOLLARS, so accounts in another currency come with `usd`, the dollars one unit is worth (None = no
+    rate: not computable). Every other term is a ratio."""
     formula = ("-1.32 - 0.407 LOG(TA/PRICE INDEX) + 6.03 TL/TA - 1.43 WC/TA + 0.0757 CL/CA - 1.72 X - 2.37 NI/TA"
                " - 1.83 FFO/TL + 0.285 Y - 0.521 CHIN")
     keys = ("total_assets", "total_liabilities", "current_assets", "current_liabilities", "net_income", "operating_cf")
@@ -163,11 +166,13 @@ def ohlson_o(cur: dict, prev: dict) -> dict:
     if missing:
         return _out(None, None, formula, [], missing)
     c = cur
+    if usd is None:
+        return _out(None, None, formula, [], ["a rate to US dollars for the size term"])
     if c["total_assets"] <= 0:  # the size term is a logarithm of assets
         return _out(None, None, formula, [], ["total_assets must be positive"])
 
     def calc() -> dict:
-        ta_m = c["total_assets"] / 1e6
+        ta_m = c["total_assets"] * usd / 1e6
         size = math.log(ta_m / PRICE_INDEX_1968)
         tlta = c["total_liabilities"] / c["total_assets"]
         wcta = (c["current_assets"] - c["current_liabilities"]) / c["total_assets"]

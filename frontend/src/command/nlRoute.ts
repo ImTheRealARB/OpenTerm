@@ -133,6 +133,8 @@ function route(body: string, ctx: NlContext): RouteResult {
   if (action) return action;
   const section = newsSection(body);
   if (section) return { kind: "command", command: `N ${section}`, why: "N SECTION" };
+  const side = body.replace(SIDE_BY_SIDE, " ").replace(/\s+/g, " ").trim();
+  if (side !== body.trim() && parseCompare(side)) return asCompanyTable(routeCompare(side, ctx));
   const cmp = parseCompare(body);
   if (cmp && !isCurrencyPair(cmp)) return routeCompare(body, ctx);
   const coded = nameWithCode(body, ctx);
@@ -145,6 +147,17 @@ function route(body: string, ctx: NlContext): RouteResult {
 
 /** "dollar vs rupee", "usd vs inr": two currencies are one exchange rate, not a comparison of two securities. */
 const isCurrencyPair = (c: CompareParse): boolean => c.more.length === 0 && fxPair(`${c.a} ${c.b}`) !== null;
+
+/** Words that ask for the companies' figures and not for their price chart: "compare tcs and infosys side by side". */
+const SIDE_BY_SIDE = /\b(?:side by side|as companies|fundamentals|financials|by the numbers|which is (?:better|cheaper)|valuations?)\b[?.!]*/gi;
+
+/** `TCS.NS GP VS INFY.NS` -> `TCS.NS COMP INFY.NS`: the names are found the same way, only the screen differs. */
+function asCompanyTable(r: RouteResult): RouteResult {
+  const swap = (command: string): string => command.replace(/^(\S+) GP(?: \S+)? VS /, "$1 COMP ");
+  if (r.kind === "command") return { ...r, command: swap(r.command), why: "COMP" };
+  if (r.kind === "choices") return { ...r, choices: r.choices.map((c) => ({ ...c, command: swap(c.command) })) };
+  return r;
+}
 
 function routeCompare(original: string, ctx: NlContext): RouteResult {
   // The range is read by the shared reader (nlRange: word numbers, "18 months", "since 2021" -> the closest GP range) and cut out

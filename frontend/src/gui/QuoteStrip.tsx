@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { fmtAge, fmtBig, fmtChg, fmtPct, fmtPrice, fmtTime } from "../format";
+import { fmtAge, fmtBig, fmtChg, fmtPct, fmtTime, priceOf } from "../format";
 import { chg, high, low, pct, price, quoteTime, rowLive, vol, type QRow, useQuotes } from "../functions/quoteRows";
 import { subscribe } from "../net/socket";
 import { symId } from "../state/symbols";
@@ -55,14 +55,15 @@ export function QuoteStrip({ symbol }: { symbol: string }) {
         return;
       }
       const c = chg(row);
+      const px = priceOf(symbol);
       const cls = (c ?? 0) > 0 ? "up" : (c ?? 0) < 0 ? "down" : "";
       const arrow = (c ?? 0) > 0 ? "▲ " : (c ?? 0) < 0 ? "▼ " : "";
-      text("px", fmtPrice(price(row)), "qs-px " + cls);
-      text("chg", arrow + fmtChg(c, price(row)), cls);
+      text("px", px(price(row)), "qs-px " + cls);
+      text("chg", arrow + fmtChg(c, price(row), symbol), cls);
       text("pct", fmtPct(pct(row)), cls);
-      text("open", q.open != null ? fmtPrice(q.open) : "");
-      text("high", fmtPrice(high(row)));
-      text("low", fmtPrice(low(row)));
+      text("open", q.open != null ? px(q.open) : "");
+      text("high", px(high(row)));
+      text("low", px(low(row)));
       text("vol", fmtBig(vol(row)));
       // Source: LIVE (with the stream's name) or the REST snapshot's source, marked STALE with its age when it is old.
       const t = fmtTime(quoteTime(row));

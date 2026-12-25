@@ -81,6 +81,19 @@ export async function send<T>(method: string, path: string, body?: unknown): Pro
   return json as T;
 }
 
+/** A file the server builds (a PDF report, an Excel workbook). An error answer is JSON and becomes the usual ApiError. */
+export async function getBlob(path: string): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch(path);
+  } catch {
+    throw new ApiError(0, "BACKEND DOWN");
+  }
+  if (res.ok) return res.blob();
+  const json = await res.json().catch(() => null);
+  throw new ApiError(res.status, json?.error ?? `HTTP ${res.status}`, json?.kind, json?.detail);
+}
+
 /** What `sendRaw` returns: the HTTP outcome and the parsed JSON body (null when the body was not JSON). */
 export interface RawReply<T> {
   ok: boolean;

@@ -39,6 +39,7 @@ def test_search_and_sources(client):
         "yahoo_screener", "yahoo_movers",  # EQS universe and MOV when Nasdaq is down (it blocks OpenTerm since 2026-11-26)
         "tradingview",  # TradingView scanner: EQS universe and MOV, ahead of the Yahoo screens
         "nseindices",  # SCAN / MRR / IMAP NIFTY member lists
+        "nse_site",  # NSE website pages, off until SETTINGS NSE ON
         "sec_filings", "courtlistener", "epa_ghgrp", "eu_ets",  # Phase 29: FTS / MA / BIO / RELS, LEGAL, ESG, ETS
         "nyfed", "ecb_estr", "boe_sonia", "atlfed", "philfed", "imf_dm", "oecd_eo", "fed_web", "td_secs", "wasde", "research_feeds", "eia", "nass",  # Phase 30
     }

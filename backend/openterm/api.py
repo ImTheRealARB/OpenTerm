@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import time
 
 import orjson
 from fastapi import APIRouter, Query, Request
@@ -109,6 +110,24 @@ async def news(
     if f.active and not (f.region or f.sector or f.commodity or f.section):
         f = None  # `q` alone keeps meaning "keyword news search" (the old behaviour)
     return await svc(request).news(symbol, q, f, limit)
+
+
+@router.get("/news/trends")
+@data_errors
+async def news_trend_table(request: Request):
+    """N TRENDS: topics that today's headlines mention far more often than those of the four days before."""
+    from .news_trends import news_trends
+
+    return await news_trends(svc(request), time.time())
+
+
+@router.get("/calendar")
+@data_errors
+async def my_calendar(request: Request):
+    """CAL: coming results, dividends and board meetings of the companies in the portfolios and watchlists, and the big US releases."""
+    from .my_calendar import calendar
+
+    return await calendar(svc(request), user(request))
 
 
 @router.get("/movers")
@@ -263,6 +282,47 @@ async def research(
 async def valuation(request: Request, fn: str, symbol: str | None = Query(None, max_length=24)):
     query = {k: v for k, v in request.query_params.items() if k != "symbol"}
     return await svc(request).research.run_valuation(fn, symbol, query)
+
+
+# --- Company tools: compare (COMP A B), forecast (MODEL) and its workbook, PDF report (DES PDF) ---
+def _file(name: str, ext: str, mime: str, data: bytes) -> Response:
+    """A binary download. Only letters, digits and `_` reach the header: a symbol like `M&M.NS` must not break the file name."""
+    safe = "".join(c if c.isascii() and c.isalnum() else "_" for c in name)
+    return Response(data, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{safe}.{ext}"'})
+
+
+@router.get("/company/compare")
+@data_errors
+async def company_compare(request: Request, symbols: str = Query(..., max_length=120)):
+    return await svc(request).company.compare(symbols.split(","))
+
+
+@router.get("/company/model")
+@data_errors
+async def company_model(request: Request, symbol: str = Query(..., max_length=24), g: str | None = Query(None, max_length=24),
+                        m: str | None = Query(None, max_length=24), pe: str | None = Query(None, max_length=24), fmt: str = Query("json", max_length=4)):
+    given = {"g": g, "m": m, "pe": pe}
+    if fmt == "xlsx":
+        from .bt.export_report import XLSX_TYPE
+
+        name, data = await svc(request).company.model_file(symbol, given)
+        return _file(f"MODEL_{name}", "xlsx", XLSX_TYPE, data)
+    return await svc(request).company.model(symbol, given)
+
+
+@router.get("/company/report")
+@data_errors
+async def company_report(request: Request, symbol: str = Query(..., max_length=24)):
+    name, data = await svc(request).company.report(symbol)
+    return _file(f"REPORT_{name}", "pdf", "application/pdf", data)
+
+
+# --- Indian market screens (MOV IN, DEALS, FLOWS, DLV, SECT, WEI FUT; the Indian side of FIL, HDS, OWN, ERN and DES) ---
+@router.get("/india/{fn}")
+@data_errors
+async def india(request: Request, fn: str, symbol: str | None = Query(None, max_length=24), market: str | None = Query(None, max_length=2),
+                q: str | None = Query(None, max_length=60)):
+    return await svc(request).india.run(fn, symbol=symbol, market=market, q=q)
 
 
 # --- Phase 14: options, rates, futures (OMON, PCR, OV, OVDV, SKEW, HIVG, OSA, YAS, SWPM, CDSW, FXFA, WIRP, CT, COT, RATES views) ---
@@ -575,6 +635,7 @@ async def put_settings_doc(request: Request):
             raise UserDataError("bad_request", "SETTINGS: field_times MUST BE AN OBJECT {field: epoch seconds}")
         doc = await SettingsStore(user(request).db).put(body["settings"], body.get("version", VERSION), body.get("field_times"))
         svc(request).router.prefs = source_prefs(doc["settings"])
+        svc(request).india.apply_settings(doc["settings"])
         return doc
     except UserDataError as e:
         return error(e)

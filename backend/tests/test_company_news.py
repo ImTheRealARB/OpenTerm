@@ -116,3 +116,14 @@ async def test_headlines_are_not_as_old_as_the_profile_that_gave_the_name():
     svc.cache.mem[key] = (value, time.time() - 1000, *svc.cache.mem[key][2:])
     env = await svc.news(symbol="RELIANCE.NS")
     assert env["age_s"] < 5 and env["stale"] is False
+
+
+async def test_cn_searches_an_indian_company_by_name_too_and_a_us_company_by_ticker_only():
+    from openterm.research.service import Research
+
+    svc, _, search, _ = make(["a"], ["b"])
+    d = (await Research(svc).fn_cn("RELIANCE.NS"))["data"]
+    assert {r["headline"] for r in d["sections"][0]["rows"]} == {"a", "b"} and d["source"] == "bing_news, yahoo_rss"
+    svc, _, search, _ = make(["a"], ["b"])
+    d = (await Research(svc).fn_cn("AAPL"))["data"]
+    assert [r["headline"] for r in d["sections"][0]["rows"]] == ["a"] and search.asked == []

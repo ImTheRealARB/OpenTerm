@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtChg, fmtPrice, fmtRate } from "./format";
+import { fmtChg, fmtPrice, fmtRate, priceOf } from "./format";
 
 describe("price and change formats", () => {
   it("zero prints with two decimals, not six", () => {
@@ -16,6 +16,11 @@ describe("price and change formats", () => {
     expect(fmtChg(-0.004, 187.2)).toBe("-0.00");
     expect(fmtChg(0.0012, 0.1234)).toBe("+0.0012");
     expect(fmtChg(null, 10)).toBe("—");
+  });
+  it("a currency pair shows the decimals in which it moves", () => {
+    expect(priceOf("EURUSD=X")(1.07421)).toBe("1.0742");
+    expect(priceOf("AAPL")(107.421)).toBe("107.42");
+    expect(fmtChg(0.0031, 1.0742, "EURUSD=X")).toBe("+0.0031");
   });
   it("without a price the change picks its own decimals", () => {
     expect(fmtChg(0.33)).toBe("+0.3300");

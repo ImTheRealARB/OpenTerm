@@ -16,7 +16,13 @@ from openterm.providers.screener import COLUMNS
 from openterm.providers.sec import US_ONLY
 from openterm.providers.tradingview import INDIA_COLS, RATIOS, india_from_scan, nse_symbol
 from openterm.providers.yahoo import bars_from_chart
-from openterm.providers.yahoo_statements import YahooStatementsProvider, query, statements_from_body
+from openterm.providers.yahoo_statements import (
+    YahooStatementsProvider,
+    in_rupees,
+    query,
+    statements_from_body,
+)
+from openterm.research.valuation import Fin, _flow_parts
 
 
 def raw(name: str):
@@ -132,14 +138,39 @@ def test_api_fa_for_india(client):
     assert miss.status_code == 404 and miss.json()["error"] != US_ONLY
 
 
-def test_calculators_do_not_mix_a_rupee_price_with_dollar_accounts(client):
-    """Infosys: the share trades in INR, the accounts are in USD. No calculator may combine them."""
-    for path in ("gf", "score", "em", "ddis", "cust"):
-        r = client.get(f"/api/fund/{path}", params={"symbol": "INFY.NS"})
-        assert r.status_code == 404 and US_ONLY in r.json()["error"], path
-    for path in ("dcf", "wacc"):  # these list their inputs: none may come from the accounts
-        r = client.get(f"/api/valuation/{path}", params={"symbol": "INFY.NS"})
-        assert r.status_code == 200 and "NOT RUNNABLE" in r.text and "yahoo_fa" not in r.text, path
+def test_calculators_put_dollar_accounts_into_rupees(client):
+    """Infosys: the share trades in INR, the accounts are in USD. Every calculator must see one currency, and say which rate it used."""
+    fa = client.get("/api/fa", params={"symbol": "INFY.NS", "period": "A"}).json()["data"]
+    assert fa["currency"] == "USD"  # FA itself keeps showing what the company reported
+    usd = next(r for r in fa["statements"]["IS"] if r["key"] == "revenue")["values"][0]
+    gf = client.get("/api/fund/gf", params={"symbol": "INFY.NS", "metric": "REVENUE"})
+    assert gf.status_code == 200, gf.text[:300]
+    note = next(n for n in gf.json()["data"]["notes"] if "CONVERTED FROM USD" in n)
+    rate = float(note.split("RATE, ")[1].split(",")[0])
+    assert 50 < rate < 150 and gf.json()["data"]["sections"][0]["rows"][0]["value"] == pytest.approx(usd * rate, rel=1e-3)
+    for path in ("dcf", "wacc"):
+        d = client.get(f"/api/valuation/{path}", params={"symbol": "INFY.NS", "erp": 6, "basis": "current"}).json()["data"]
+        assert any("CONVERTED FROM USD" in n for n in d["notes"]), path
+        found = {f["input"]: f for f in d["found"]}
+        assert "India 10Y" in found["risk_free_rate"]["source"], path  # a rupee cash flow needs a rupee rate
+
+
+def test_growth_is_the_companys_own_not_the_exchange_rates():
+    d = accounts("infy")
+    row = lambda x: next(r for r in x["A"]["statements"]["IS"] if r["key"] == "revenue")["values"]
+    before, after = row(d), row(in_rupees(d, 90.0))
+    assert after[0] == pytest.approx(before[0] * 90) and after[0] / after[1] == pytest.approx(before[0] / before[1])
+    shares = next(r for r in in_rupees(d, 90.0)["A"]["statements"]["IS"] if r["key"] == "shares_diluted")["values"][0]
+    assert 3e9 < shares < 5e9  # a count is never multiplied by a rate
+
+
+def test_scores_work_for_a_company_and_refuse_a_bank(client):
+    r = client.get("/api/fund/score", params={"symbol": "INFY.NS"})
+    assert r.status_code == 200, r.text[:300]
+    got = {x["name"]: x["score"] for x in r.json()["data"]["sections"][0]["rows"]}
+    assert got["PIOTROSKI F (0-9)"] is not None and got["ALTMAN Z'' (NON-MANUFACTURERS)"] is not None
+    bank = client.get("/api/fund/score", params={"symbol": "HDFCBANK.NS"})
+    assert bank.status_code == 404 and "BANK" in bank.json()["error"]
 
 
 # --- the NSE list ----------------------------------------------------------------------------
@@ -178,3 +209,23 @@ def test_api_screener_market(client):
     assert india["market"] == "IN" and all(r[0].endswith(".NS") for r in india["rows"])
     bad = client.get("/api/screener", params={"market": "XX"})
     assert bad.status_code == 400 and "UNKNOWN MARKET" in bad.json()["error"]
+
+
+def test_last_twelve_months_from_five_quarters():
+    """Yahoo keeps five quarters. The year's first half then follows from the year itself: 100 = Q1 + Q2 + 27 + 28."""
+    def fin(ends: list[str], values: list[float]) -> Fin:
+        return Fin({"periods": [{"end": e, "label": e} for e in ends], "statements": {"IS": [{"key": "revenue", "values": values}]}})
+
+    year = fin(["2026-03-31"], [100.0])
+    quarters = fin(["2026-09-30", "2026-06-30", "2026-03-31", "2025-12-31", "2025-09-30"], [31.0, 30.0, 28.0, 27.0, 24.0])
+    fy, ytd, prior = _flow_parts(year, quarters, lambda f, i: f.v("revenue", i))
+    assert (fy, ytd, prior) == (100.0, 61.0, 45.0) and fy + ytd - prior == 31 + 30 + 28 + 27
+    gap = fin(["2026-09-30", "2026-06-30", "2026-03-31", "2025-09-30"], [31.0, 30.0, 28.0, 24.0])  # December is missing: no answer
+    assert _flow_parts(year, gap, lambda f, i: f.v("revenue", i))[0] is None
+
+
+def test_past_pe_never_uses_a_result_before_it_could_be_known(client):
+    d = client.get("/api/fund/gf", params={"symbol": "RELIANCE.NS", "metric": "PE"}).json()["data"]
+    assert d["sections"][0]["rows"] and "2026-03" in {r["period"] for r in d["sections"][0]["rows"]}
+    periods = in_rupees(accounts("reliance"), None)["A"]["periods"]
+    assert periods[0]["end"] == "2026-03-31" and periods[0]["filed"] == "2026-05-30"

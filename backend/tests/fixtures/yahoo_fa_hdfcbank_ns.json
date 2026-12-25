@@ -9,6 +9,64 @@
        "HDFCBANK.NS"
       ],
       "type": [
+       "annualAccountsReceivable"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualAccountsReceivable": [
+      {
+       "dataId": 23001,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 194533400000.0,
+        "fmt": "194.53B"
+       }
+      },
+      {
+       "dataId": 23001,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 249940000000.0,
+        "fmt": "249.94B"
+       }
+      },
+      {
+       "dataId": 23001,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 323230700000.0,
+        "fmt": "323.23B"
+       }
+      },
+      {
+       "dataId": 23001,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 330247200000.0,
+        "fmt": "330.25B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
        "annualCashDividendsPaid"
       ]
      },
@@ -219,6 +277,64 @@
        "HDFCBANK.NS"
       ],
       "type": [
+       "annualMinorityInterest"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualMinorityInterest": [
+      {
+       "dataId": 23132,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5637200000.0,
+        "fmt": "5.64B"
+       }
+      },
+      {
+       "dataId": 23132,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 938855400000.0,
+        "fmt": "938.86B"
+       }
+      },
+      {
+       "dataId": 23132,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 945999600000.0,
+        "fmt": "946.00B"
+       }
+      },
+      {
+       "dataId": 23132,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 993299100000.0,
+        "fmt": "993.30B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
        "annualTaxProvision"
       ]
      },
@@ -267,6 +383,64 @@
        "reportedValue": {
         "raw": 211931500000.0,
         "fmt": "211.93B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
+       "quarterlyOrdinarySharesNumber"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1751241600,
+      1759190400,
+      1774915200
+     ],
+     "quarterlyOrdinarySharesNumber": [
+      {
+       "dataId": 23393,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 15304409210.0,
+        "fmt": "15.30B"
+       }
+      },
+      {
+       "dataId": 23393,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 15335793154.0,
+        "fmt": "15.34B"
+       }
+      },
+      {
+       "dataId": 23393,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 15363659145.0,
+        "fmt": "15.36B"
+       }
+      },
+      {
+       "dataId": 23393,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 15393260762.0,
+        "fmt": "15.39B"
        }
       }
      ]
@@ -673,6 +847,122 @@
        "HDFCBANK.NS"
       ],
       "type": [
+       "annualLongTermDebtAndCapitalLeaseObligation"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualLongTermDebtAndCapitalLeaseObligation": [
+      {
+       "dataId": 23124,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2061895300000.0,
+        "fmt": "2.06T"
+       }
+      },
+      {
+       "dataId": 23124,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 6779815000000.0,
+        "fmt": "6.78T"
+       }
+      },
+      {
+       "dataId": 23124,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 6020093000000.0,
+        "fmt": "6.02T"
+       }
+      },
+      {
+       "dataId": 23124,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5293992000000.0,
+        "fmt": "5.29T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
+       "annualOrdinarySharesNumber"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualOrdinarySharesNumber": [
+      {
+       "dataId": 23393,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 11159485572.0,
+        "fmt": "11.16B"
+       }
+      },
+      {
+       "dataId": 23393,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 15193797254.0,
+        "fmt": "15.19B"
+       }
+      },
+      {
+       "dataId": 23393,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 15304409210.0,
+        "fmt": "15.30B"
+       }
+      },
+      {
+       "dataId": 23393,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 15393260762.0,
+        "fmt": "15.39B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
        "annualPretaxIncome"
       ]
      },
@@ -731,6 +1021,64 @@
        "HDFCBANK.NS"
       ],
       "type": [
+       "quarterlyNetPPE"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1751241600,
+      1759190400,
+      1774915200
+     ],
+     "quarterlyNetPPE": [
+      {
+       "dataId": 23139,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 314735300000.0,
+        "fmt": "314.74B"
+       }
+      },
+      {
+       "dataId": 23139,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 154390100000.0,
+        "fmt": "154.39B"
+       }
+      },
+      {
+       "dataId": 23139,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 173685900000.0,
+        "fmt": "173.69B"
+       }
+      },
+      {
+       "dataId": 23139,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 339807800000.0,
+        "fmt": "339.81B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
        "annualSellingGeneralAndAdministration"
       ]
      },
@@ -779,6 +1127,64 @@
        "reportedValue": {
         "raw": 1198640200000.0,
         "fmt": "1.20T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
+       "quarterlyLongTermDebtAndCapitalLeaseObligation"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1751241600,
+      1759190400,
+      1774915200
+     ],
+     "quarterlyLongTermDebtAndCapitalLeaseObligation": [
+      {
+       "dataId": 23124,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 6020093000000.0,
+        "fmt": "6.02T"
+       }
+      },
+      {
+       "dataId": 23124,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5996128100000.0,
+        "fmt": "6.00T"
+       }
+      },
+      {
+       "dataId": 23124,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 4966363900000.0,
+        "fmt": "4.97T"
+       }
+      },
+      {
+       "dataId": 23124,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 5293992000000.0,
+        "fmt": "5.29T"
        }
       }
      ]
@@ -851,6 +1257,53 @@
        "reportedValue": {
         "raw": 37594000000.0,
         "fmt": "37.59B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
+       "quarterlyRetainedEarnings"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1759190400,
+      1774915200
+     ],
+     "quarterlyRetainedEarnings": [
+      {
+       "dataId": 23204,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2099097200000.0,
+        "fmt": "2.10T"
+       }
+      },
+      {
+       "dataId": 23204,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2223578000000.0,
+        "fmt": "2.22T"
+       }
+      },
+      {
+       "dataId": 23204,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2405694200000.0,
+        "fmt": "2.41T"
        }
       }
      ]
@@ -1250,6 +1703,64 @@
        "HDFCBANK.NS"
       ],
       "type": [
+       "annualNetPPE"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualNetPPE": [
+      {
+       "dataId": 23139,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 177559000000.0,
+        "fmt": "177.56B"
+       }
+      },
+      {
+       "dataId": 23139,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 268332900000.0,
+        "fmt": "268.33B"
+       }
+      },
+      {
+       "dataId": 23139,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 314735300000.0,
+        "fmt": "314.74B"
+       }
+      },
+      {
+       "dataId": 23139,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 339807800000.0,
+        "fmt": "339.81B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
        "quarterlyStockholdersEquity"
       ]
      },
@@ -1334,6 +1845,64 @@
        "reportedValue": {
         "raw": 477085100000.0,
         "fmt": "477.09B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
+       "quarterlyMinorityInterest"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1751241600,
+      1759190400,
+      1774915200
+     ],
+     "quarterlyMinorityInterest": [
+      {
+       "dataId": 23132,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 945999600000.0,
+        "fmt": "946.00B"
+       }
+      },
+      {
+       "dataId": 23132,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 205136800000.0,
+        "fmt": "205.14B"
+       }
+      },
+      {
+       "dataId": 23132,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 983462000000.0,
+        "fmt": "983.46B"
+       }
+      },
+      {
+       "dataId": 23132,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 993299100000.0,
+        "fmt": "993.30B"
        }
       }
      ]
@@ -1565,6 +2134,111 @@
        "HDFCBANK.NS"
       ],
       "type": [
+       "quarterlyAccountsReceivable"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1759190400,
+      1774915200
+     ],
+     "quarterlyAccountsReceivable": [
+      {
+       "dataId": 23001,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 323230700000.0,
+        "fmt": "323.23B"
+       }
+      },
+      {
+       "dataId": 23001,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 334584000000.0,
+        "fmt": "334.58B"
+       }
+      },
+      {
+       "dataId": 23001,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 330247200000.0,
+        "fmt": "330.25B"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
+       "annualInvestmentsAndAdvances"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualInvestmentsAndAdvances": [
+      {
+       "dataId": 23111,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2965824900000.0,
+        "fmt": "2.97T"
+       }
+      },
+      {
+       "dataId": 23111,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 7282178300000.0,
+        "fmt": "7.28T"
+       }
+      },
+      {
+       "dataId": 23111,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 6981246400000.0,
+        "fmt": "6.98T"
+       }
+      },
+      {
+       "dataId": 23111,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 8429935700000.0,
+        "fmt": "8.43T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
        "annualFinancingCashFlow"
       ]
      },
@@ -1613,6 +2287,64 @@
        "reportedValue": {
         "raw": 2972418500000.0,
         "fmt": "2.97T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
+       "annualRetainedEarnings"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualRetainedEarnings": [
+      {
+       "dataId": 23204,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1447784100000.0,
+        "fmt": "1.45T"
+       }
+      },
+      {
+       "dataId": 23204,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1746416900000.0,
+        "fmt": "1.75T"
+       }
+      },
+      {
+       "dataId": 23204,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2099097200000.0,
+        "fmt": "2.10T"
+       }
+      },
+      {
+       "dataId": 23204,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 2405694200000.0,
+        "fmt": "2.41T"
        }
       }
      ]
@@ -1789,6 +2521,64 @@
        "HDFCBANK.NS"
       ],
       "type": [
+       "annualCurrentDebtAndCapitalLeaseObligation"
+      ]
+     },
+     "timestamp": [
+      1680220800,
+      1711843200,
+      1743379200,
+      1774915200
+     ],
+     "annualCurrentDebtAndCapitalLeaseObligation": [
+      {
+       "dataId": 23046,
+       "asOfDate": "2023-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1089897500000.0,
+        "fmt": "1.09T"
+       }
+      },
+      {
+       "dataId": 23046,
+       "asOfDate": "2024-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1313737100000.0,
+        "fmt": "1.31T"
+       }
+      },
+      {
+       "dataId": 23046,
+       "asOfDate": "2025-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1306013100000.0,
+        "fmt": "1.31T"
+       }
+      },
+      {
+       "dataId": 23046,
+       "asOfDate": "2026-03-31",
+       "periodType": "12M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1349648400000.0,
+        "fmt": "1.35T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
        "quarterlyNetIncome"
       ]
      },
@@ -1941,6 +2731,53 @@
        "HDFCBANK.NS"
       ],
       "type": [
+       "quarterlyCurrentDebtAndCapitalLeaseObligation"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1759190400,
+      1774915200
+     ],
+     "quarterlyCurrentDebtAndCapitalLeaseObligation": [
+      {
+       "dataId": 23046,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1306013100000.0,
+        "fmt": "1.31T"
+       }
+      },
+      {
+       "dataId": 23046,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1096054700000.0,
+        "fmt": "1.10T"
+       }
+      },
+      {
+       "dataId": 23046,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 1349648400000.0,
+        "fmt": "1.35T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
        "quarterlyTotalLiabilitiesNetMinorityInterest"
       ]
      },
@@ -1989,6 +2826,64 @@
        "reportedValue": {
         "raw": 43460498500000.0,
         "fmt": "43.46T"
+       }
+      }
+     ]
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
+       "quarterlyInvestmentsAndAdvances"
+      ]
+     },
+     "timestamp": [
+      1743379200,
+      1751241600,
+      1759190400,
+      1774915200
+     ],
+     "quarterlyInvestmentsAndAdvances": [
+      {
+       "dataId": 23111,
+       "asOfDate": "2025-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 6981246400000.0,
+        "fmt": "6.98T"
+       }
+      },
+      {
+       "dataId": 23111,
+       "asOfDate": "2025-06-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 12657715400000.0,
+        "fmt": "12.66T"
+       }
+      },
+      {
+       "dataId": 23111,
+       "asOfDate": "2025-09-30",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 7380567700000.0,
+        "fmt": "7.38T"
+       }
+      },
+      {
+       "dataId": 23111,
+       "asOfDate": "2026-03-31",
+       "periodType": "3M",
+       "currencyCode": "INR",
+       "reportedValue": {
+        "raw": 8429935700000.0,
+        "fmt": "8.43T"
        }
       }
      ]
@@ -2213,6 +3108,16 @@
        "HDFCBANK.NS"
       ],
       "type": [
+       "quarterlyInventory"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
        "annualGrossProfit"
       ]
      }
@@ -2304,6 +3209,16 @@
       ],
       "type": [
        "quarterlyTotalRevenue"
+      ]
+     }
+    },
+    {
+     "meta": {
+      "symbol": [
+       "HDFCBANK.NS"
+      ],
+      "type": [
+       "annualInventory"
       ]
      }
     },

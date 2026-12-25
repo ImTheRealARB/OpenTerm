@@ -9,7 +9,7 @@ import json
 import os
 from collections import defaultdict
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import httpx
@@ -122,7 +122,7 @@ _TV_RECORDINGS: list[tuple[object, str]] = []
 
 
 def _route_tradingview(request: httpx.Request) -> httpx.Response | None:
-    if request.url.host != "scanner.tradingview.com" or request.url.path not in ("/america/scan", "/india/scan"):
+    if request.url.host != "scanner.tradingview.com" or request.url.path not in ("/america/scan", "/india/scan", "/global/scan", "/futures/scan"):
         return None
     if not _TV_RECORDINGS:  # read once, on the first scan request
         _TV_RECORDINGS.extend((json.loads(f.read_text(encoding="utf-8"))["request"], f.stem)
@@ -167,6 +167,11 @@ def _route_base(request: httpx.Request) -> httpx.Response:
         return _keyed(COINGECKO, q.get("vs_currency", ""))
     if p == "/api/company/AAPL/company-profile":
         return _load("nasdaq_profile_aapl")
+    if p == "/v7/finance/quote":
+        rec = json.loads((FIXTURES / "yahoo_quote_dates.json").read_text(encoding="utf-8"))
+        wanted = set(q.get("symbols", "").split(","))
+        rec["body"]["quoteResponse"]["result"] = [r for r in rec["body"]["quoteResponse"]["result"] if r["symbol"] in wanted]
+        return httpx.Response(200, json=rec["body"])
     if p == "/v7/finance/spark":
         # range=2d is the board sparkline call (a real recording, 30 minute closes); the one-day call carries the quotes.
         rec = json.loads((FIXTURES / ("yahoo_spark_2d.json" if q.get("range") == "2d" else "yahoo_spark.json")).read_text(encoding="utf-8"))
@@ -859,6 +864,9 @@ def _route_phase19f(request: httpx.Request) -> httpx.Response | None:
         return httpx.Response(302, headers={"location": "https://portal.amfiindia.com/spages/NAVAll.txt"}, text="Object moved")
     if host == "portal.amfiindia.com" and p == "/spages/NAVAll.txt":
         return _load("amfi_navall")
+    if host == "portal.amfiindia.com" and p == "/DownloadNAVHistoryReport_Po.aspx":
+        name = f"amfi_history_{datetime.strptime(request.url.params['frmdt'], '%d-%b-%Y'):%Y%m%d}"
+        return _load(name) if (FIXTURES / f"{name}.json").exists() else httpx.Response(200, text="")  # a day without prices is an empty file
     return None
 
 
@@ -1169,6 +1177,45 @@ def _route_cryptoex(request: httpx.Request) -> httpx.Response | None:
 # --- FSRC: the ETF list (Nasdaq Trader symbol file) and one fund's profile (Yahoo quoteSummary fundProfile + summaryDetail) ---
 # Both are REAL recordings, trimmed (scripts/record_fsrc.py): 30 ETFs of the symbol file, and each one's real Yahoo answer. A fund that is not
 # among the 30 is Yahoo's own "Quote not found" 404. The modules string must equal providers/etf.py FUND_MODULES.
+_NSE_FILES = {"/content/equities/bulk.csv": "nse_bulk.csv", "/content/equities/block.csv": "nse_block.csv", "/content/fo/fo_secban.csv": "nse_secban.csv",
+              "/products/content/sec_bhavdata_full_24122026.csv": "nse_delivery.csv", "/content/nsccl/fao_participant_oi_24122026.csv": "nse_participant_oi.csv"}
+_NSE_PAGES = {"fiidiiTradeReact": "fiidii", "reportASM": "asm", "reportGSM": "gsm", "event-calendar": "events"}
+_NSE_COMPANY = {"corporate-announcements": "announcements_INFY", "corporate-share-holdings-master": "shareholding_INFY", "corporates-pit": "pit_INFY",
+                "corporate-pledgedata": "pledge_ADANIENT"}
+
+
+def _route_nse_site(request: httpx.Request) -> httpx.Response | None:
+    """NSE reports, recorded on 24 Dec 2026 by scripts/record_nse.py (trimmed; private people's names replaced). A company without a
+    recording gets NSE's own answer for "nothing on file": an empty list."""
+    host, p, q = request.url.host, request.url.path, request.url.params
+
+    def raw(name: str) -> httpx.Response:
+        return httpx.Response(200, text=(FIXTURES / name).read_text(encoding="utf-8"))
+
+    if host == "nsearchives.nseindia.in":
+        if p in _NSE_FILES:
+            return raw(_NSE_FILES[p])
+        if p.startswith("/corporate/xbrl/"):
+            rows = json.loads((FIXTURES / "nse_shareholding_INFY.json").read_text(encoding="utf-8"))
+            n = next((i for i, r in enumerate(rows[:2]) if r["xbrl"].endswith(p)), None)
+            return raw(f"nse_shp_INFY_{n}.xml") if n is not None else httpx.Response(404, text="not recorded")
+        return httpx.Response(404, text="not recorded")
+    if host != "www.nseindia.in":
+        return None
+    page, sym = p.removeprefix("/api/"), q.get("symbol", "")
+    if page in _NSE_PAGES:
+        return raw(f"nse_{_NSE_PAGES[page]}.json")
+    if page in _NSE_COMPANY:
+        name = _NSE_COMPANY[page]
+        return raw(f"nse_{name}.json") if name.endswith(f"_{sym}") else httpx.Response(200, json={"data": []} if page in ("corporates-pit", "corporate-pledgedata") else [])
+    part = {"NIFTY": ("info", "v3"), "RELIANCE": ("info_eq", "eq")}.get(sym)
+    if part and page == "option-chain-contract-info":
+        return raw(f"nse_chain_{part[0]}.json")
+    if part and page == "option-chain-v3" and q.get("expiry") == "29-Dec-2026":
+        return raw(f"nse_chain_{part[1]}.json")
+    return httpx.Response(200, json={})
+
+
 def _route_nseindices(request: httpx.Request) -> httpx.Response | None:
     """NIFTY constituent CSVs: DOC-SHAPED (NOT A RECORDING): NSE Indices' licence forbids shipping the real lists."""
     if request.url.host == "www.niftyindices.com" and request.url.path.startswith("/IndexConstituent/ind_nifty"):
@@ -1273,6 +1320,7 @@ def _route_usgov(request: httpx.Request) -> httpx.Response | None:
 ROUTE_TABLE: tuple[Callable[[httpx.Request], httpx.Response | None], ...] = (
     route_macrod,       # Phase 30: NY Fed, ESTR, SONIA, GDPNow, SPF, IMF, OECD, FOMC statements, TreasuryDirect, WASDE, EIA, NASS, WPE, WCRS
     route_filings,      # Phase 29: SEC full-text search + enforcement feeds + ticker file, OpenFIGI tickers, CourtListener, EPA GHGRP
+    _route_nse_site,    # NSE market reports (24 Dec 2026)
     _route_nseindices,  # NIFTY constituent lists (doc-shaped)
     _route_fsrc,        # FSRC: Nasdaq Trader ETF list, Yahoo fund profiles
     _route_aggtrades,   # Binance spot aggregated trades (order flow)

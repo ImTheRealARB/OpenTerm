@@ -129,8 +129,8 @@ def parse_rss(content: bytes, publisher: str | None, source: str) -> list[NewsIt
     return out
 
 
-def merge(items: list[NewsItem]) -> list[NewsItem]:
-    """Newest first, one entry per URL (and per identical headline), capped."""
+def merge(items: list[NewsItem], cap: int | None = MAX_ITEMS) -> list[NewsItem]:
+    """Newest first, one entry per URL (and per identical headline), at most `cap` of them (None = all, for counting words)."""
     seen: set[str] = set()
     out = []
     for i in sorted(items, key=lambda x: x.published or 0, reverse=True):
@@ -139,7 +139,7 @@ def merge(items: list[NewsItem]) -> list[NewsItem]:
             continue
         seen.update((i.url, title_key))
         out.append(i)
-    return out[:MAX_ITEMS]
+    return out[:cap]
 
 
 def configured_feeds() -> list[Feed]:
@@ -254,10 +254,15 @@ def bing_time(ts: float | None) -> float | None:
 _LEGAL_FORM = re.compile(r"[\s,]+(?:limited|ltd)\.?$", re.IGNORECASE)
 
 
+def short_name(name: str) -> str:
+    """A company's name without "Limited" or "Ltd" at the end."""
+    return _LEGAL_FORM.sub("", name.strip())
+
+
 def name_query(name: str) -> str:
     """The search words for a company's headlines: its name as one phrase, without "Limited" (news writes "Tata Steel").
     A one-word name can be an ordinary word (Trent, Eternal), so "shares" is added to keep the search on the stock market."""
-    short = _LEGAL_FORM.sub("", name.strip()).replace('"', "")
+    short = short_name(name).replace('"', "")
     return f'"{short}"' if " " in short else f'"{short}" shares'
 
 

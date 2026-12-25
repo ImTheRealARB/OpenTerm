@@ -502,9 +502,10 @@ async def btmm(svc: Any, country: str) -> dict:
     async def fetch() -> dict:
         ids = [v for k, v in spec.items() if k in {f[0] for f in B.BTMM_FIELDS} and v and ":" not in v]
         got = await _fred_many(svc, ids, "2Y")
-        _all_failed(got)
+        if ids:
+            _all_failed(got)
         rows = []
-        for field, label, kind, yoy in B.BTMM_FIELDS:
+        for field, label, kind, yoy in (*B.BTMM_FIELDS, *(x for x in B.BTMM_EXTRA if x[0] in spec)):
             sid = spec.get(field)
             name = f"{label} ({spec['fx_label']})" if field == "fx" else f"{label} ({spec['gdp_label']})" if field == "gdp" else label
             if not sid:
@@ -513,6 +514,9 @@ async def btmm(svc: Any, country: str) -> dict:
                     rows.append(await _quote_row(svc, name, q))
                 else:
                     rows.append({"field": name, "note": "NO FREE KEYLESS SERIES WIRED FOR THIS COUNTRY"})
+                continue
+            if sid.startswith("econ:"):
+                rows.append({"field": name, **await _econ_row(svc, sid)})
                 continue
             if sid.startswith(("curve:", "policy:")):
                 rows.append({"field": name, **await _daily_row(svc, sid)})
@@ -528,16 +532,33 @@ async def btmm(svc: Any, country: str) -> dict:
             col("field", "ITEM"), col("last", "LAST", "num"), col("date", "DATE", "date"), col("freq", "FREQ"), col("chg", "1M CHG BP", "bp"),
             col("chg_pct", "1M %", "pct"), col("id", "SOURCE ID"), col("note", "NOTE")], rows,
             "RATES CHANGE IN BASIS POINTS, LEVELS IN PERCENT. CPI ROW = YEAR-ON-YEAR % OF THE INDEX")]
-        notes = ["SOURCES: FRED (FEDERAL RESERVE, OECD, NATIONAL STATISTICS); INDEX QUOTES THROUGH THE NORMAL QUOTE CHAIN"]
+        src = "fred_csv" if ids else "tradingview"
+        notes = ["SOURCES: FRED (FEDERAL RESERVE, OECD, NATIONAL STATISTICS); INDEX QUOTES THROUGH THE NORMAL QUOTE CHAIN" if ids else
+                 "SOURCES: TRADINGVIEW (RBI, MINISTRY OF STATISTICS); INDEX QUOTE THROUGH THE NORMAL QUOTE CHAIN"]
         if releases:
             secs.append(section("next", "NEXT US RELEASES (ECO)", [col("date", "DATE", "date"), col("time", "TIME"), col("event", "RELEASE"),
                                                                    col("agency", "AGENCY")], releases))
         elif cc != "US":
             notes.append(f"NEXT RELEASES: ONLY THE US CALENDAR (BLS, BEA) IS WIRED; NO FREE CALENDAR FOR {spec['name']}")
-        data = payload(f"BTMM {cc}", f"BTMM {spec['name']}", [head("COUNTRY", spec["name"]), head("ITEMS", str(len(rows)))], secs, notes, "fred_csv")
-        return {"data": data, "source": "fred_csv", "fallback_from": []}
+        data = payload(f"BTMM {cc}", f"BTMM {spec['name']}", [head("COUNTRY", spec["name"]), head("ITEMS", str(len(rows)))], secs, notes, src)
+        return {"data": data, "source": src, "fallback_from": []}
 
     return await svc.swr(f"md:btmm:{cc}", TTL["board"], fetch)
+
+
+async def _econ_row(svc: Any, ref: str) -> dict:
+    """A BTMM row from the India board. The date is the one the figure belongs to, so an old release looks old."""
+    try:
+        board = (await svc.india.econ())["data"]
+    except DataError as e:
+        return {"id": ref, "note": redact(str(e))[:60]}
+    r = next(x for x in board if x["group"] == ref.partition(":")[2])
+    if r["last"] is None:
+        return {"id": r["id"], "note": "NO VALUE"}
+    day = datetime.fromtimestamp(r["time"], UTC).date().isoformat() if r["time"] else None
+    live = r["group"] in ("fx", "y2", "y10")
+    return {"id": r["id"], "last": r["last"], "date": day, "freq": "QUOTE" if live else "RELEASE",
+            "chg_pct": r["change_pct"] / 100 if r["group"] == "fx" and r["change_pct"] is not None else None, "note": "CHANGE = TODAY" if r["group"] == "fx" else None}
 
 
 async def _daily_row(svc: Any, ref: str) -> dict:

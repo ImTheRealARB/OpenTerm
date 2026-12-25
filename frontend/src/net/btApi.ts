@@ -1,5 +1,5 @@
 /** Backtesting (BT): templates, strategies, imported bars, stored runs, exports, and the jobs that run and validate them. */
-import { ApiError, send } from "./core";
+import { ApiError, getBlob, send } from "./core";
 import type { JobRec } from "./jobFrames";
 import type {
   BtSynth,
@@ -54,19 +54,7 @@ export const btApi = {
     return res.text();
   },
   /** The server-built binary export (PDF report, XLSX workbook). */
-  exportBlob: async (id: string, fmt: string): Promise<Blob> => {
-    let res: Response;
-    try {
-      res = await fetch(`/api/bt/runs/${encodeURIComponent(id)}/export?fmt=${fmt}`);
-    } catch {
-      throw new ApiError(0, "BACKEND DOWN");
-    }
-    if (!res.ok) {
-      const json = await res.json().catch(() => null);
-      throw new ApiError(res.status, json?.error ?? `HTTP ${res.status}`, json?.kind, json?.detail);
-    }
-    return res.blob();
-  },
+  exportBlob: (id: string, fmt: string): Promise<Blob> => getBlob(`/api/bt/runs/${encodeURIComponent(id)}/export?fmt=${fmt}`),
   /** Start a Monte Carlo (`mc`) or walk-forward (`wf`) job on a stored run. */
   validate: (id: string, kind: "mc" | "wf", body: Record<string, unknown> = {}) =>
     send<JobRec>("POST", `/api/bt/runs/${encodeURIComponent(id)}/${kind}`, body),

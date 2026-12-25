@@ -5,7 +5,9 @@ submits an internal `journal.shadow` job, so pandas and the backtester load in a
 """
 
 import asyncio
+import re
 import statistics
+import time
 from datetime import date
 
 from fastapi import APIRouter, Query, Request
@@ -16,9 +18,10 @@ from .bt import catalog
 from .errors import DataError
 from .http_util import error, jobs_of, json_object, loopback, svc, user
 from .jobs.kinds import BadParams
-from .journal import roundtrips
+from .journal import roundtrips, tax
 from .journal.parsers import BROKERS, JournalError, inspect, parse
 from .journal.store import MAX_FILLS_SHOWN, JournalStore
+from .research.table import col, head, payload, section
 from .responses import Orjson, OrjsonRoute
 from .symbols import resolve
 from .userdata import UserDataError
@@ -97,6 +100,72 @@ async def journal_analysis(request: Request, currency: str | None = Query(None, 
         return await store_of(request).analysis(currency.upper() if currency else None)
     except KeyError:
         return bad(f"NO TRADES IN {currency.upper() if currency else ''}")
+
+
+TAX_NOTES = [
+    "NOT TAX ADVICE. CHECK IT AGAINST YOUR BROKER'S TAX REPORT BEFORE YOU FILE",
+    "OLDEST SHARES ARE SOLD FIRST. HELD OVER 12 MONTHS = LONG TERM. BOUGHT AND SOLD THE SAME DAY = INTRADAY, WHICH IS BUSINESS INCOME",
+    "EVERY SYMBOL IS TREATED AS A LISTED SHARE OR SHARE FUND. GOLD, SILVER, DEBT AND OVERSEAS FUNDS HAVE OTHER RULES",
+    "SPLITS, BONUS SHARES, MERGERS AND IPO SHARES ARE NOT IN A TRADE FILE: CHECK THOSE COMPANIES BY HAND",
+]
+TAX_COLS = [col("symbol", "SYMBOL", width=16), col("type", "TYPE", width=12), col("qty", "SHARES", "num"), col("bought", "BOUGHT", "date"), col("sold", "SOLD", "date"),
+            col("days", "DAYS HELD", "int"), col("cost", "COST", "num"), col("value", "SOLD FOR", "num"), col("fees", "CHARGES", "num"), col("gain", "GAIN", "num"),
+            col("check", "CHECK", width=60)]
+
+
+def _tax_table(fills: list[dict], year: int | None) -> dict:
+    got = tax.gains(fills)
+    every = [*got["rows"], *got["missing"]]
+    years = sorted({r["fy"] for r in every}, reverse=True)
+    if not years:
+        return payload(None, "Capital gains", [], [], ["NO SALES OF INDIAN SHARES IN THE JOURNAL: JRNL IMPORT ADDS A BROKER FILE (ZERODHA: CONSOLE, REPORTS, TRADEBOOK)"], "your journal")
+    year = years[0] if year is None else year
+    rows = [r for r in got["rows"] if r["fy"] == year]
+    missing = [r for r in got["missing"] if r["fy"] == year]
+    unsure = {r["symbol"][:-3] for r in got["missing"]}  # a split shows up as sales without purchases: the matched rows may be wrong too
+    for r in rows:
+        why = []
+        if r["symbol"][:-3] in unsure:
+            why.append("SOME PURCHASES ARE MISSING, OR THE SHARE SPLIT")
+        if r["type"] == "Long term" and date.fromisoformat(r["bought"]) < tax.GRANDFATHERED:
+            why.append("BOUGHT BEFORE FEB 2018: THE PRICE OF 31 JAN 2018 MAY LOWER THE GAIN")
+        r["check"] = " · ".join(why) or None
+    kinds = {k: [r for r in rows if r["type"] == k] for k in ("Short term", "Long term", "Intraday")}
+    total = {k: sum(r["gain"] for r in v) for k, v in kinds.items()}
+    est = tax.estimate(year, total["Short term"], total["Long term"])
+    tops = [head("YEAR", f"{tax.fy_name(year)} (APR TO MAR)"), *(head(f"{k.upper()} GAIN", f"{total[k]:,.0f} INR", total[k]) for k in kinds),
+            head("TAX ESTIMATE", f"{est['tax']:,.0f} INR" if est else "-", est["tax"] if est else None)]
+    notes = list(TAX_NOTES)
+    if est:
+        st, lt, free = tax.RATES[year]
+        notes.insert(1, f"ESTIMATE = {st:.0%} OF SHORT-TERM AND {lt:.1%} OF LONG-TERM GAINS OVER {free:,.0f} INR. BEFORE CESS, SURCHARGE, INTRADAY INCOME AND LOSSES OF EARLIER YEARS")
+    else:
+        notes.insert(1, "NO TAX ESTIMATE FOR THIS YEAR: OPENTERM KNOWS THE RATES OF " + " AND ".join(tax.fy_name(y) for y in sorted(tax.RATES))
+                     + (". THE RATES CHANGED ON 23 JULY 2024, INSIDE THIS YEAR" if year == 2024 else ""))
+    if rows and not any(r["fees"] for r in rows):
+        notes.append("YOUR FILE HAS NO CHARGES, SO THESE GAINS ARE BEFORE BROKERAGE")
+    if got["other"]:
+        notes.append(f"{got['other']} TRADES LEFT OUT: FUTURES, OPTIONS, OTHER CURRENCIES OR SHARES THAT ARE NOT ON NSE OR BSE")
+    summary = [{"type": k, "sales": len(v), "cost": sum(r["cost"] for r in v), "value": sum(r["value"] for r in v), "fees": sum(r["fees"] for r in v), "gain": total[k]}
+               for k, v in kinds.items()]
+    sections = [
+        section("summary", "SUMMARY", [col("type", "TYPE", width=14), col("sales", "LOTS SOLD", "int"), *TAX_COLS[6:10]], summary,
+                f"Years with sales: {', '.join(tax.fy_name(y) for y in years)}. JRNL TAX {tax.fy_name(years[-1])} opens that year. V shows the next table, E saves it as CSV."),
+        section("lots", "EACH LOT SOLD", TAX_COLS, sorted(rows, key=lambda r: (r["sold"], r["symbol"], r["bought"])))]
+    if missing:
+        sections.append(section("missing", "SOLD WITHOUT A PURCHASE", [c for c in TAX_COLS if c["key"] in ("symbol", "qty", "sold", "value")], missing,
+                                "Not counted above. Import the older trade files, or add these by hand: IPO, bonus, split or transferred shares have no purchase in the file."))
+    return payload(None, "Capital gains, India", tops, sections, notes, "your journal")
+
+
+@router.get("/tax")
+async def journal_tax(request: Request, year: str | None = Query(None, max_length=7)):
+    """JRNL TAX: Indian capital gains per lot for one financial year (`2025-26` or `2025`), the newest year with a sale when none is named."""
+    if year and not (re.fullmatch(r"20\d\d(-\d\d)?", year) and (len(year) == 4 or int(year[5:]) == (int(year[:4]) + 1) % 100)):
+        return bad("YEAR MUST LOOK LIKE 2025-26")
+    now = time.time()
+    data = _tax_table(await store_of(request).fills(), int(year[:4]) if year else None)
+    return {"data": data, "source": "journal", "as_of": now, "age_s": 0.0, "stale": False, "fallback_from": []}
 
 
 @router.delete("/trades")

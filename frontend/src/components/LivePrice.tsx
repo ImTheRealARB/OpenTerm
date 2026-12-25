@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { fmtChg, fmtPct, fmtPrice, fmtTime } from "../format";
+import { fmtChg, fmtPct, fmtTime, priceOf } from "../format";
 import type { Quote } from "../net/types";
 import { subscribe } from "../net/socket";
 import { symId } from "../state/symbols";
@@ -22,9 +22,9 @@ export function LivePrice({ quote, stale, ageS }: { quote: Quote; stale: boolean
       const change = l?.change ?? quote.change;
       const pct = l?.pct ?? quote.change_pct;
       const cls = (change ?? 0) > 0 ? "up" : (change ?? 0) < 0 ? "down" : "";
-      px.current!.textContent = fmtPrice(price);
+      px.current!.textContent = priceOf(quote.symbol)(price);
       px.current!.className = "big " + (l ? (l.dir > 0 ? "up" : l.dir < 0 ? "down" : "") : "");
-      ch.current!.textContent = `${fmtChg(change, price)}  ${fmtPct(pct)}`;
+      ch.current!.textContent = `${fmtChg(change, price, quote.symbol)}  ${fmtPct(pct)}`;
       ch.current!.className = cls;
       tm.current!.textContent = fmtTime(l?.t ?? (quote.market_time ? quote.market_time * 1000 : null));
       src.current!.textContent = l ? `LIVE ${SRC_LABEL[l.src] ?? l.src}` : stale ? `STALE (${Math.round(ageS)}S OLD)` : (quote.source ?? "").toUpperCase();

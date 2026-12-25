@@ -25,11 +25,13 @@ from ..options import recorder as rec
 from ..options import surface as sf
 from ..options import surface_tables as st
 from ..options import tables as ot
+from ..providers.nse_site import INDEX_OPTIONS, OFF
 from ..redact import redact
 from ..research import corp_parse as cp
 from ..router import AllFailed
 from ..service import envelope
 from ..symbols import resolve
+from ..world.india import nse_symbol
 from .calc_service import CalcMixin
 from .fut_service import FuturesMixin
 from .phase28 import Phase28Mixin
@@ -89,6 +91,9 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
     # --- chains ---------------------------------------------------------------------------------
     async def chain(self, symbol: str, epoch: int | None = None) -> dict:
         """One normalised chain, cached; `epoch=None` is the nearest expiry (which also lists every expiry)."""
+        if (symbol in INDEX_OPTIONS or nse_symbol(symbol)) and not self.svc.india.nse.pages_on:
+            raise DataError("unavailable", OFF)  # no other keyless source has Indian options: say how to get them, not "provider down"
+
         async def fetch() -> dict:
             out, failed = await self.svc.router.call("option_chain", lambda p: p.option_chain(symbol, epoch), symbol)
             return {"data": out, "fallback_from": failed}
@@ -116,10 +121,18 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
     # --- market inputs --------------------------------------------------------------------------
     async def rate_and_yield(self, symbol: str, years: float, q_typed: float | None) -> tuple[float, float | None, str | None, float | None, str | None]:
         """(r, UST par yield %, curve date, q, note about q)."""
-        env = await self.svc.rates()
-        freshness.note(env)
-        curve = env["data"]
-        r, par = mk.treasury_rate(curve, years)
+        if symbol in INDEX_OPTIONS or nse_symbol(symbol):  # rupee options are priced with a rupee rate, never with US Treasuries
+            env = await self.svc.india.econ()
+            freshness.note(env)
+            repo = next((x["last"] for x in env["data"] if x["group"] == "policy"), None)
+            if repo is None:
+                raise DataError("unavailable", "NO RBI REPO RATE: THE GREEKS NEED AN INTEREST RATE")
+            r, par, curve = math.log(1 + repo / 100), None, {"date": None}
+        else:
+            env = await self.svc.rates()
+            freshness.note(env)
+            curve = env["data"]
+            r, par = mk.treasury_rate(curve, years)
         q, note = q_typed, None
         if q is None:
             try:
@@ -131,7 +144,10 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
                 note = "DIVIDEND YIELD NOT FOUND AT YAHOO: 0 IS USED. TYPE Q=<percent> FOR A DIVIDEND PAYER"
         return r, par, curve.get("date"), q, note
 
-    def tradier_missing(self) -> list[dict]:
+    def tradier_missing(self, symbol: str) -> list[dict]:
+        """Tradier covers US options only, so an Indian chain never asks for its key."""
+        if symbol in INDEX_OPTIONS or nse_symbol(symbol):
+            return []
         t = self.svc.router.providers.get("tradier")
         return [] if t is None or t.has_key else [{"key": t.key_name if t else "TRADIER_TOKEN", "what": "VENDOR GREEKS AND IV"}]
 
@@ -162,11 +178,11 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
                 raise DataError("bad_request", f"NOT AN EXPIRY. NEXT EXPIRIES: {near}")
             env = base_env if epoch == base["expiry"] else await self.chain(sym, epoch)
         chain = env["data"]
-        T = ch.years_to_expiry(chain["expiry"], self.now())
+        T = ch.years_left(chain, self.now())
         r, par, cdate, qv, note = await self.rate_and_yield(sym, T, q_typed)
         # Phase 28: open interest change since the chain recorder's last snapshot of this expiry (None when it never recorded one)
         prev, prev_day = (None, None) if self.db is None else await rec.prev_oi(self.db, sym, chain["expiry"], self.today().isoformat())
-        data = ot.omon_payload(chain, T, r, par, cdate, qv, note, m, self.tradier_missing(), prev_oi=prev, prev_day=prev_day)
+        data = ot.omon_payload(chain, T, r, par, cdate, qv, note, m, self.tradier_missing(sym), prev_oi=prev, prev_day=prev_day)
         return {**env, "data": data, "source": chain["source"]}
 
     async def kite_omon(self, sym: str, day: str | None, moneyness: str, q_typed: float | None, r_text: str | None) -> dict:
@@ -183,7 +199,7 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
     async def fn_pcr(self, symbol: str | None = None, **_: Any) -> dict:
         sym = resolve(self._need({"symbol": symbol}, "symbol"))
         base, chains, planned = await self.chains(sym)
-        data = ot.pcr_payload(sym, chains, planned, base["source"], self.tradier_missing())
+        data = ot.pcr_payload(sym, chains, planned, base["source"], self.tradier_missing(sym))
         return envelope({"data": data, "source": base["source"]}, time.time(), stale=False)
 
     # --- shared inputs for OV and OSA -----------------------------------------------------------
@@ -445,13 +461,13 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
         sm, rows, notes, env = await self.fitted(sym)
         iv30, _ = self.iv30(rows)
         await self.snapshot(sym, iv30)
-        data = st.ovdv_payload(sym, sm, rows, notes, [] if sm["kind"] == "crypto" else self.tradier_missing())
+        data = st.ovdv_payload(sym, sm, rows, notes, [] if sm["kind"] == "crypto" else self.tradier_missing(sym))
         return {**env, "data": data, "source": sm["source"]}
 
     async def fn_skew(self, symbol: str | None = None, **_: Any) -> dict:
         sym = resolve(self._need({"symbol": symbol}, "symbol"))
         sm, rows, notes, env = await self.fitted(sym)
-        data = st.skew_payload(sym, sm, rows, notes, [] if sm["kind"] == "crypto" else self.tradier_missing())
+        data = st.skew_payload(sym, sm, rows, notes, [] if sm["kind"] == "crypto" else self.tradier_missing(sym))
         return {**env, "data": data, "source": sm["source"]}
 
     async def fn_hivg(self, symbol: str | None = None, **_: Any) -> dict:
@@ -471,5 +487,5 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
         notes = [*notes, f"RV: CLOSE-TO-CLOSE AND PARKINSON, ANNUALISED WITH SQRT({days}); VRP = IV30 - RV30 (A SPREAD, NOT A FORECAST)",
                  "IV RANK / PERCENTILE USE ONLY THIS MACHINE'S DAILY IV30 SNAPSHOTS (NO FREE SOURCE HAS IV HISTORY)"]
         data = st.hivg_payload(sym, sm, rows, bars, bars_error, iv30, iv30_note, history, notes,
-                               [] if sm["kind"] == "crypto" else self.tradier_missing())
+                               [] if sm["kind"] == "crypto" else self.tradier_missing(sym))
         return {**env, "data": data, "source": sm["source"]}

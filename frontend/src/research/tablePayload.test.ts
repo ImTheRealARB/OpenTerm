@@ -3,7 +3,7 @@ import { cellColor, cellText, isLevel, gridColumns, keyValueArgs, type TableColu
 
 describe("cellText", () => {
   it("prints null as a dash and never invents a value", () => {
-    for (const k of ["text", "int", "num", "num4", "pct", "bp", "money", "price", "date"] as const) expect(cellText(k, null)).toBe("—");
+    for (const k of ["text", "int", "num", "num4", "pct", "bp", "money", "crore", "price", "date"] as const) expect(cellText(k, null)).toBe("—");
     expect(cellText("num", Number.NaN)).toBe("—");
     expect(cellText("num", "abc")).toBe("—");
   });
@@ -14,6 +14,8 @@ describe("cellText", () => {
     expect(cellText("price", 0.0512)).toBe("0.0512");
     expect(cellText("money", 113626875100)).toBe("113.63B");
     expect(cellText("money", 16759518)).toBe("16.76M");
+    expect(cellText("crore", -18550000000)).toBe("-1,855");
+    expect(cellText("crore", 45000000)).toBe("4.50"); // small amounts keep two decimals
     expect(cellText("pct", 0.0452)).toBe("+4.52%");
     expect(cellText("pct", -0.041)).toBe("-4.10%");
     // A level (a volatility, a weight, a probability) has no plus sign: it did not go up.

@@ -7,6 +7,8 @@ import { usePanelRefresh } from "./panelRefresh";
 import { secApi } from "../net/secApi";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
+import { FilingsIn } from "./indiaPanels";
+import { isNse } from "./nse";
 import type { FunctionProps } from "./registry";
 import { ErrorLine } from "./panelStatus";
 import { Header, openUrl, useEnvelope } from "./secPanel";
@@ -25,7 +27,12 @@ const COLUMNS: Column<Filing>[] = [
   { title: "ACCESSION", width: 20, text: (r) => r.accession, color: () => "dim" },
 ];
 
-export default function FIL({ panelId, security, args }: FunctionProps) {
+/** One command for every market: an Indian company's data comes from NSE, a US one's from here. */
+export default function FIL(props: FunctionProps) {
+  return isNse(props.security?.symbol) ? <FilingsIn {...props} /> : <FILus {...props} />;
+}
+
+function FILus({ panelId, security, args }: FunctionProps) {
   const symbol = security!.symbol;
   const [form, setForm] = useState(() => filingForm(args));
   const grid = useRef<GridHandle>(null);

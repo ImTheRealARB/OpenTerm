@@ -34,6 +34,7 @@ def side_rows(contracts: list[dict], kind: str, S: float, T: float, r: float, q:
         g = ch.greeks_row(c, kind, S, T, r, q)
         out.append({
             "strike": c["strike"], "bid": c["bid"], "ask": c["ask"], "last": c["last"], "volume": c["volume"], "oi": c["oi"],
+            "oi_chg": c.get("oi_chg"),  # NSE sends the day's change itself; other sources leave it to the chain recorder
             **g, "itm": "ITM" if (c["strike"] < S if kind == "call" else c["strike"] > S) else "",
         })
     return out
@@ -77,7 +78,8 @@ def omon_payload(chain: dict, T: float, r: float, y_par: float | None, curve_dat
         an.prob_columns(rows, kind, S, T, r, q_used)
         for row in rows:
             old = prev_oi.get((kind, row["strike"])) if prev_oi else None
-            row["oi_chg"] = row["oi"] - old if (old is not None and row["oi"] is not None) else None
+            if row["oi_chg"] is None and old is not None and row["oi"] is not None:
+                row["oi_chg"] = row["oi"] - old
     em = an.expected_move(S, T, all_c, all_p, ch.atm_iv(all_c, all_p, S))
     pain = an.max_pain(all_c, all_p)
     cwall, pwall = an.walls(all_c), an.walls(all_p)
@@ -96,12 +98,17 @@ def omon_payload(chain: dict, T: float, r: float, y_par: float | None, curve_dat
         head("CALL WALL", "-" if cwall is None else f"{cwall:,.2f}", cwall),
         head("PUT WALL", "-" if pwall is None else f"{pwall:,.2f}", pwall),
     ]
+    legs = chain["calls"] + chain["puts"]
+    vendor = next((c["iv_from"] for c in legs if c.get("iv_from")), "YAHOO")
+    from_nse = any(c.get("oi_chg") is not None for c in legs)  # NSE sends the day's change in open interest itself
     notes = ["THETA PER CALENDAR DAY; VEGA AND RHO PER 1 VOL POINT AND PER 1 RATE POINT",
-             "AMERICAN EARLY EXERCISE IS IGNORED: THE GREEKS ARE EUROPEAN BLACK-SCHOLES APPROXIMATIONS",
-             "IV SRC: MID = SOLVED FROM THE BID/ASK MID, YAHOO = THE VENDOR'S OWN IV (NO TWO-SIDED MARKET), DASH = NEITHER USABLE"]
+             "NSE OPTIONS CAN BE EXERCISED ONLY ON THE LAST DAY, WHICH IS WHAT THE BLACK-SCHOLES GREEKS ASSUME" if from_nse
+             else "AMERICAN EARLY EXERCISE IS IGNORED: THE GREEKS ARE EUROPEAN BLACK-SCHOLES APPROXIMATIONS",
+             f"IV SRC: MID = SOLVED FROM THE BID/ASK MID, {vendor} = THE SOURCE'S OWN IV (NO TWO-SIDED MARKET), DASH = NEITHER USABLE"]
     notes += [an.PROB_LABEL, an.TOUCH_LABEL,
               "EXP MOVE: STRADDLE = ATM CALL MID + PUT MID; IV = SPOT x ATM IV x SQRT(T). MAX PAIN AND WALLS FROM OPEN INTEREST",
-              f"OI CHG = SINCE THE CHAIN RECORDER'S SNAPSHOT OF {prev_day} (RECORDED BY OPENTERM)" if prev_day
+              "OI CHG = CHANGE SINCE THE LAST TRADING DAY, FROM NSE" if from_nse
+              else f"OI CHG = SINCE THE CHAIN RECORDER'S SNAPSHOT OF {prev_day} (RECORDED BY OPENTERM)" if prev_day
               else "OI CHG: NO EARLIER SNAPSHOT (TURN ON THE CHAIN RECORDER: OREC <WATCHLIST>)"]
     if q_note:
         notes.append(q_note)

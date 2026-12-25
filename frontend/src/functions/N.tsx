@@ -15,6 +15,8 @@ import { sentimentClass, sentimentText } from "./newsSentiment";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
+import { navigate } from "../state/workspace";
+import NewsTrends from "./newsTrends";
 import { useEnvelope } from "./secPanel";
 import { openExternal } from "../safeUrl";
 import { gridCsv, useCsvExport } from "./tableExport";
@@ -36,7 +38,11 @@ function openArticle(url: string): void {
   openExternal(url); // http/https only (audit C-05)
 }
 
-export default function N({ panelId, args, security, source }: FunctionProps) {
+export default function N(props: FunctionProps) {
+  return props.args.length === 1 && props.args[0].toUpperCase() === "TRENDS" ? <NewsTrends {...props} /> : <NewsList {...props} />;
+}
+
+function NewsList({ panelId, args, security, source }: FunctionProps) {
   const query = useMemo(() => newsQuery(args, security), [args, security]);
   const [sel, setSel] = useState(0);
   const firstIds = useRef<Set<string> | null>(null);
@@ -82,6 +88,10 @@ export default function N({ panelId, args, security, source }: FunctionProps) {
             if (r) openArticle(r.url);
             return true;
           }
+          case "t":
+          case "T":
+            navigate(panelId, { fn: "N", args: ["TRENDS"] });
+            return true;
         }
         return false;
       }),
@@ -108,7 +118,7 @@ export default function N({ panelId, args, security, source }: FunctionProps) {
         )}
         {d && d.failed.length > 0 && <span className="warn"> · NOT ANSWERING: {d.failed.join(", ")}</span>}
         {loading && <span className="dim"> · LOADING…{query.kind === "keyword" && " (THE BACKUP SOURCE, GDELT, CAN TAKE 5-15 S)"}</span>}
-        <span className="dim legend"> · J/K MOVE · ENTER OPEN ARTICLE · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · J/K MOVE · ENTER OPEN ARTICLE · T TRENDS · E CSV · F5 REFRESH</span>
       </div>
       {/* The active filters, always visible, so a short list is never a mystery. */}
       {filterLine && (

@@ -2,11 +2,23 @@
  * Only the first word picks a mode. */
 export type AiArgs =
   | { mode: "ask" | "bt" | "btcode" | "chart" | "doc" | "docoff" | "auto"; text: string }
+  | { mode: "files"; text: string }
+  | { mode: "call"; text: string; symbol: string }
   | { mode: "docfiling"; text: string; symbol: string; form: string }
   | { mode: "filing"; text: string; symbol: string; form: string | null; drivers: boolean; preset?: "guidance" | "chain" | "earnings" }
   | { mode: "bad"; text: string; error: string };
 
-export function aiArgs(args: string[]): AiArgs {
+/**
+ * `AI CALL TCS` typed with nothing in front: the first word is the company, whatever company the panel showed before. Only Indian
+ * companies file their calls with NSE, so a plain code gets `.NS`. (`TCS.NS AI CALL margins?` names it in front: every word is the question.)
+ */
+export function callCompany(args: string[]): string[] {
+  if ((args[0] ?? "").toUpperCase() !== "CALL" || !args[1] || args[1].includes(".")) return args;
+  return [args[0], `${args[1].toUpperCase()}.NS`, ...args.slice(2)];
+}
+
+/** `symbol` = the security in front of the command (`TCS.NS AI CALL`), used when AI CALL names none itself. */
+export function aiArgs(args: string[], symbol?: string): AiArgs {
   const first = (args[0] ?? "").toUpperCase();
   if (first === "BT" && (args[1] ?? "").toUpperCase() === "CODE") {
     const text = args.slice(2).join(" ").trim();
@@ -21,6 +33,16 @@ export function aiArgs(args: string[]): AiArgs {
     return text ? { mode: "auto", text } : { mode: "bad", text: "", error: "USAGE: AI AUTO <hypothesis in words>" };
   }
   if (first === "FILING") return filingArgs(args.slice(1));
+  if (first === "FILES") {
+    const text = args.slice(1).join(" ").trim();
+    return text ? { mode: "files", text } : { mode: "bad", text: "", error: "USAGE: AI FILES <question about your own documents>. LIB SHOWS AND ADDS THEM" };
+  }
+  if (first === "CALL") {
+    const own = /\.(NS|BO)$/i.test(args[1] ?? "") || !symbol; // else every word after CALL is the question
+    const company = own ? (args[1] ?? "").toUpperCase() : symbol;
+    if (!/^[A-Z0-9&.-]{1,20}$/.test(company)) return { mode: "bad", text: "", error: "USAGE: AI CALL <SYMBOL> [question] (INDIAN COMPANIES, E.G. AI CALL TCS.NS)" };
+    return { mode: "call", text: args.slice(own ? 2 : 1).join(" ").trim(), symbol: company };
+  }
   if (first === "DOC") {
     const sub = (args[1] ?? "").toUpperCase();
     if (!sub) return { mode: "doc", text: "" };

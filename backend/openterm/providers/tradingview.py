@@ -72,6 +72,91 @@ RATIOS: dict[str, str] = {
 INDIA_COLS = [*SCREENER_COLS, "fiscal_period_end_current", *RATIOS.values()]
 INDIA_SCAN: dict[str, Any] = {"columns": INDIA_COLS, "filter": [NSE, STOCKS], "range": [0, 20000]}
 
+INDIA_SCAN_MIN_CAP = 1e10  # rupees (1,000 crore). Without a floor the biggest movers are shares nobody can really trade
+
+# --- small boards (added 2026-12-25): the same scanner, asked for a fixed list of symbols or for every company with its past returns ---
+_ALL = "https://scanner.tradingview.com/{list}/scan"
+BOARD_COLS = ["description", "close", "change_abs", "change", "time", "update_mode", "currency"]
+# (TradingView symbol, plain name, group). Continuous front contract: the one that expires next.
+FUTURES = (
+    ("NSEIX:NIFTY1!", "Gift Nifty (Nifty 50, trades almost all day)", "INDIA"), ("NSE:NIFTY1!", "Nifty 50, Mumbai", "INDIA"),
+    ("CME_MINI:ES1!", "S&P 500", "US SHARES"), ("CME_MINI:NQ1!", "Nasdaq-100", "US SHARES"),
+    ("CBOT_MINI:YM1!", "Dow Jones", "US SHARES"), ("CME_MINI:RTY1!", "Russell 2000, smaller companies", "US SHARES"),
+    ("EUREX:FESX1!", "Euro Stoxx 50", "EUROPE"), ("EUREX:FDAX1!", "DAX, Germany", "EUROPE"), ("ICEEUR:Z1!", "FTSE 100, UK", "EUROPE"),
+    ("OSE:NK2251!", "Nikkei 225, Japan", "ASIA"), ("HKEX:HSI1!", "Hang Seng, Hong Kong", "ASIA"),
+    ("CBOT:ZN1!", "US 10-year government bond", "BONDS"), ("CBOT:ZB1!", "US 30-year government bond", "BONDS"),
+    ("EUREX:FGBL1!", "German 10-year government bond", "BONDS"),
+)
+ECON_IN = (
+    ("ECONOMICS:ININTR", "RBI repo rate", "policy"), ("ECONOMICS:INCRR", "Cash reserve ratio", "crr"),
+    ("TVC:IN02Y", "2-year government bond yield", "y2"), ("TVC:IN10Y", "10-year government bond yield", "y10"),
+    ("ECONOMICS:INIRYY", "Inflation (CPI, year on year)", "cpi"), ("ECONOMICS:INGDPYY", "GDP growth (year on year)", "gdp"),
+    ("ECONOMICS:INUR", "Unemployment rate", "jobs"), ("FX_IDC:USDINR", "Rupees per US dollar", "fx"),
+)
+BOARDS = {"futures": ("futures", FUTURES), "econ_in": ("global", ECON_IN)}
+PERIODS = {"1D": "change", "1W": "Perf.W", "1M": "Perf.1M", "3M": "Perf.3M", "YTD": "Perf.YTD", "1Y": "Perf.Y"}
+SECTOR_COLS = ["sector", "industry", "market_cap_basic", *PERIODS.values()]
+
+
+def _board_scan(name: str) -> dict[str, Any]:
+    return {"columns": BOARD_COLS, "symbols": {"tickers": [s for s, _, _ in BOARDS[name][1]]}}
+
+
+def _sector_scan(market: str) -> dict[str, Any]:
+    """The 500 largest companies: they are nearly all of the market's value, and the answer stays small."""
+    return {"columns": SECTOR_COLS, "filter": [NSE if market == "IN" else EXCHANGES, STOCKS],
+            "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"}, "range": [0, 500]}
+
+
+def _india_movers_scan(by: str, order: str) -> dict[str, Any]:
+    big = {"left": "market_cap_basic", "operation": "greater", "right": INDIA_SCAN_MIN_CAP}
+    return {"columns": MOVER_COLS, "filter": [NSE, STOCKS, big], "sort": {"sortBy": by, "sortOrder": order}, "range": [0, 25]}
+
+
+INDIA_MOVER_SCANS = {
+    "GAINERS": _india_movers_scan("change", "desc"), "LOSERS": _india_movers_scan("change", "asc"),
+    "ACTIVE": _india_movers_scan("volume", "desc"), "DOLLAR": _india_movers_scan("Value.Traded", "desc"),
+}
+
+
+def board_from_scan(name: str, body: Any) -> list[dict]:
+    """One row per symbol of the board, in the board's order. A symbol the scanner left out is kept with empty values, so a gap is visible."""
+    if not isinstance(body, dict) or body.get("error") or not body.get("data"):
+        raise ProviderError("unavailable", "scanner sent no board")
+    got = {r["s"]: r["d"] for r in body["data"]}
+    out = []
+    for sym, label, group in BOARDS[name][1]:
+        d = got.get(sym) or [None] * len(BOARD_COLS)
+        out.append({"id": sym, "name": label, "group": group, "last": num(d[1]), "change": num(d[2]), "change_pct": num(d[3]),
+                    "time": num(d[4]), "delayed": str(d[5] or "").startswith("delayed"), "currency": d[6]})
+    return out
+
+
+def sectors_from_scan(body: Any) -> list[dict]:
+    """Return of each sector as if you had held its companies in proportion to their size.
+
+    A company worth 110 after +10% was worth 100 before. So a sector's return is (value now) / (value before) - 1, which weighs each company
+    by its size at the START of the period. An average weighted by today's size would count the winners twice."""
+    groups: dict[str, dict] = {}
+    for sector, industry, cap, *perf in _rows(body):
+        name, size = from_tradingview(sector, industry), num(cap)
+        if not name or not size:
+            continue
+        g = groups.setdefault(name, {"count": 0, "cap": 0.0, "now": dict.fromkeys(PERIODS, 0.0), "then": dict.fromkeys(PERIODS, 0.0)})
+        g["count"] += 1
+        g["cap"] += size
+        for period, p in zip(PERIODS, perf, strict=True):
+            r = num(p)
+            if r is not None and r > -100:  # a company listed 2 months ago has no 1-year return: it is left out of that column only
+                g["now"][period] += size
+                g["then"][period] += size / (1 + r / 100)
+    if not groups:
+        raise ProviderError("not_found", "scanner returned no sectors")
+    rows = [{"sector": k, "count": g["count"], "cap": g["cap"], **{p: g["now"][p] / g["then"][p] - 1 if g["then"][p] else None for p in PERIODS}}
+            for k, g in groups.items()]
+    return sorted(rows, key=lambda r: -(r["1D"] if r["1D"] is not None else -9))
+
+
 _PREFERRED = re.compile(r"/P([A-Z]*)$")
 
 
@@ -186,8 +271,8 @@ def movers_from_scans(bodies: dict[str, Any], source: str, as_of: float) -> Move
 class TradingViewProvider(Provider):
     name = "tradingview"
     label = "TradingView stock scanner"
-    capabilities = frozenset({SCREENER, SCREENER_IN, MOVERS})
-    markets = "US-listed stocks (NASDAQ, NYSE, AMEX): screener universe and market movers; NSE stocks: screener with ratios"
+    capabilities = frozenset({SCREENER, SCREENER_IN, MOVERS, "movers_in", "sectors", "boards"})
+    markets = "US-listed and NSE stocks: screener, movers, sector returns; world index and bond futures; India: rates, yields, inflation"
     terms = "Unofficial endpoint of TradingView's public screener; personal use. Delayed 15 min. May change without notice."
     # MOV sends its five scans at once; the burst of 6 lets them all go without waiting.
     rate = (1.0, 6)
@@ -206,6 +291,23 @@ class TradingViewProvider(Provider):
         # The five tabs are independent requests, so they run side by side (about 0.6 s each).
         answers = await asyncio.gather(*(self.post_json(URL, MOVER_SCANS[t]) for t in tabs))
         return movers_from_scans(dict(zip(tabs, answers, strict=True)), self.source, self.now())
+
+    async def movers_india(self) -> Movers:
+        tabs = list(INDIA_MOVER_SCANS)
+        answers = await asyncio.gather(*(self.post_json(URL_IN, INDIA_MOVER_SCANS[t]) for t in tabs))
+        tables = {}
+        for tab, body in zip(tabs, answers, strict=True):
+            rows = [(nse_symbol(d[0]), _mover(d)) for d in _rows(body) if d and d[0]]
+            tables[tab] = [m.model_copy(update={"symbol": sym}) for sym, m in rows if sym]
+        if not any(tables.values()):
+            raise ProviderError("not_found", "no movers")
+        return Movers(tables=tables, table_as_of=dict.fromkeys(tables), source=self.source, as_of=self.now())
+
+    async def board(self, name: str) -> list[dict]:
+        return board_from_scan(name, await self.post_json(_ALL.format(list=BOARDS[name][0]), _board_scan(name)))
+
+    async def sectors(self, market: str) -> list[dict]:
+        return sectors_from_scan(await self.post_json(URL_IN if market == "IN" else URL, _sector_scan(market)))
 
     async def probe(self) -> None:
         # One row, not the 1 MB universe (the scheduler probes a tripped provider every 30 s).

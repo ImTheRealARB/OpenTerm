@@ -12,7 +12,7 @@ import { fmtAge } from "../format";
 import { PanelNote } from "../components/PanelNote";
 import type { ApiError } from "../net/core";
 import type { Envelope } from "../net/types";
-import { settingsStore } from "../settings/runtime";
+import { settingsStore, updateSettings } from "../settings/runtime";
 import { usePanelId } from "../state/panelContext";
 import { useStore } from "../state/store";
 import { isKeyRequired, KeyRequiredLine } from "./KeyRequiredLine";
@@ -47,6 +47,30 @@ export function EnvStatus({ env, loading, extra }: { env: Envelope<unknown> | nu
   );
 }
 
+/** The server's message when the user has not switched NSE's website on (providers/nse_site.py `OFF`). */
+const NSE_OFF = "NSE WEBSITE DATA IS OFF";
+
+/** Not a failure: a choice nobody has made yet. Says what it means and offers the switch, on by one click or by command. */
+function NseOff({ onDone }: { onDone: () => void }) {
+  return (
+    <PanelNote
+      kind="empty"
+      hint="OpenTerm then reads NSE pages only when you open an Indian screen, at most one a second. NSE's terms of use do not allow automated reading, so the choice is yours. You can turn it off again in SETTINGS."
+      actions={[
+        {
+          label: "Turn on",
+          onClick: () => {
+            updateSettings((s) => ({ ...s, nse: true }));
+            void import("../settings/sync").then((m) => m.pushNow()).then(onDone);
+          },
+        },
+      ]}
+    >
+      This screen needs data from the NSE website, which is off. Turn it on here or type SETTINGS NSE ON.
+    </PanelNote>
+  );
+}
+
 /**
  * A failed load. When older data is still on screen it is said to be STALE rather than hidden.
  * `usage` (optional) is the command's syntax, shown only for a bad-request error.
@@ -56,6 +80,7 @@ export function ErrorLine({ error, hasData, usage }: { error: ApiError | null; h
   const panelId = usePanelId();
   if (!error) return null;
   if (isKeyRequired(error)) return <KeyRequiredLine error={error} />;
+  if (error.message.startsWith(NSE_OFF)) return <NseOff onDone={() => refreshPanel(panelId)} />;
   // "US filers only" is a coverage state, not a failure, so it is shown in the warning colour.
   if (error.message === US_ONLY)
     return (

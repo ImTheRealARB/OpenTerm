@@ -106,7 +106,7 @@ export const TOOLBARS: Readonly<Record<string, readonly ToolbarButton[]>> = {
     { label: "Open list", key: "Enter", when: "noargs", title: "Open the selected watchlist (Enter)" },
     { label: "Delete list", key: "x", when: "noargs", title: "Delete the selected watchlist: press twice to confirm (X)" },
   ],
-  N: [{ label: "Open article", key: "Enter", title: "Open the selected article in the browser (Enter)" }],
+  N: [{ label: "Open article", key: "Enter", title: "Open the selected article in the browser (Enter)" }, { label: "What is trending", key: "t", open: "N TRENDS", title: "Topics in the news today that were not there before (T)" }],
   WEI: [{ label: "Open chart", key: "Enter", title: "Open the chart of the selected index (Enter)" }],
   FA: [
     { label: "Income", key: "1", title: "Income statement (1)" },
@@ -137,11 +137,17 @@ export const TOOLBARS: Readonly<Record<string, readonly ToolbarButton[]>> = {
     { label: "Sync IBKR", key: "i", title: "Read Interactive Brokers positions into PORT (I)" },
     { label: "Reload", key: "r", title: "Reload the last-sync status (R)" },
   ],
+  LIB: [
+    { label: "Add files", key: "u", title: "Add PDF, Word, Excel or text files (U)" },
+    { label: "Remove", key: "d", title: "Remove the selected file from this list. Press twice. Your original file stays (D)" },
+  ],
+  MODEL: [{ label: "Save as Excel", key: "x", title: "Save the forecast as an Excel file with live formulas (X)" }],
   JRNL: [
     { label: "Round trips", key: "1", title: "FIFO round trips (1)" },
     { label: "Stats", key: "2", title: "Statistics (2)" },
     { label: "Findings", key: "3", title: "Behaviour findings: heuristics over your own history (3)" },
     { label: "Shadow", key: "4", title: "Shadow Account: your entries with one fixed exit rule (4)" },
+    { label: "Capital gains", key: "t", title: "Indian capital gains for one tax year (T)" },
     { label: "Import", key: "i", title: "Import a trades file (I)" },
     { label: "Currency", key: "c", title: "Next currency (C)" },
     { label: "Run shadow", key: "s", bandHidden: true, title: "Run the Shadow Account job (S, in the Shadow view)" },

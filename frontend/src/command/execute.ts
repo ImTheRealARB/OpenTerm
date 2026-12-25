@@ -1,3 +1,5 @@
+import { compCompanies } from "../functions/compArgs";
+import { callCompany } from "../functions/aiArgs";
 import { TWINS } from "../functions/aliases";
 import { FUNCTIONS, isFunction } from "../functions/registry";
 import { commandStart } from "../perf/metrics";
@@ -133,11 +135,21 @@ export function execute(input: string, opts: { newPanel?: boolean; replay?: bool
   }
 
   // Phase 22: `GP AAPL/MSFT` puts the formula where `AAPL/MSFT GP` would: it becomes the panel's security.
-  let formulaSec: SecurityRef | undefined;
+  let typedSec: SecurityRef | undefined;
   if (!parsed.security && args[0] && FUNCTIONS.get(fnOverride ?? parsed.fn ?? "")?.needsSecurity && isFormulaArg(args[0])) {
-    formulaSec = { symbol: args[0].toUpperCase() };
+    typedSec = { symbol: args[0].toUpperCase() };
     args = args.slice(1);
   }
+  // `COMP TCS.NS INFY.NS` names every company itself, so the company the panel showed before must not join them.
+  if (!parsed.security && (fnOverride ?? parsed.fn) === "COMP") {
+    const typed = compCompanies(args);
+    if (typed.length > 1) {
+      typedSec = { symbol: typed[0] };
+      args = typed.slice(1);
+    }
+  }
+
+  if (!parsed.security && parsed.fn === "AI") args = callCompany(args);
 
   const s = workspace.get();
   let panelId = parsed.target ?? s.focus;
@@ -154,9 +166,9 @@ export function execute(input: string, opts: { newPanel?: boolean; replay?: bool
   const fn = fnOverride ?? parsed.fn ?? bareSecurityFn(opts.keepFn, cur.fn, (code) => FUNCTIONS.get(code)?.needsSecurity === true);
   const def = FUNCTIONS.get(fn)!;
   // Security context is sticky per panel, even across functions that don't use it.
-  const security = parsed.security ?? formulaSec ?? sticky;
+  const security = parsed.security ?? typedSec ?? sticky;
   if (def.needsSecurity && !security) return fail(`${fn} NEEDS A SECURITY, E.G. AAPL ${fn}`);
-  if (parsed.security ?? formulaSec) history.addRecentSecurity((parsed.security ?? formulaSec)!.symbol);
+  if (parsed.security ?? typedSec) history.addRecentSecurity((parsed.security ?? typedSec)!.symbol);
 
   statusMsg.set(() => null);
   // Editing the list a panel already shows: it refetches by itself, no new history entry.

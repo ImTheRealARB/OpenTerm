@@ -34,9 +34,10 @@ async def test_migration_rekeys_rows_stored_with_the_old_rule(tmp_path):
         ]
         await db.executemany(f"INSERT INTO journal_trades ({COLS}) VALUES ({','.join('?' * 14)})", rows)
         # As if the DB predates the re-key step (migration 21): roll the version back to 20 and drop what later
-        # migrations create, so they can run again (22 = `scripts`, Phase 25). A new migration adds its tables here.
+        # migrations create, so they can run again (22 = `scripts`, Phase 25; 23 = `library_files`, LIB). A new migration adds its tables here.
         await db.execute(f"PRAGMA user_version={REKEY_MIGRATION - 1}")
         await db.execute("DROP TABLE scripts")
+        await db.execute("DROP TABLE library_files")
         await db.commit()
 
         await migrate(db)

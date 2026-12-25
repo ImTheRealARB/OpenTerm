@@ -23,7 +23,7 @@ from openterm.providers.yahoo_statements import URL, query
 OUT = ROOT / "backend" / "tests" / "fixtures"
 HEADERS = {"User-Agent": UA, "Accept": "application/json"}
 # RELIANCE = plain INR; INFY = reports in USD; HCLTECH = USD in older years, INR in newer ones; HDFCBANK = a bank.
-ACCOUNTS = ("RELIANCE.NS", "INFY.NS", "HCLTECH.NS", "HDFCBANK.NS")
+ACCOUNTS = ("RELIANCE.NS", "INFY.NS", "HCLTECH.NS", "HDFCBANK.NS", "TCS.NS")
 
 
 def save(name: str, rec: dict) -> None:

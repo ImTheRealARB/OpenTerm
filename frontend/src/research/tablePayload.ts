@@ -5,7 +5,7 @@
 import type { CellColor, Column } from "../components/Grid";
 import type { ChartPayload, HeatPayload } from "./chartMath";
 
-export type Kind = "text" | "int" | "num" | "num4" | "pct" | "bp" | "money" | "price" | "date";
+export type Kind = "text" | "int" | "num" | "num4" | "pct" | "bp" | "money" | "crore" | "price" | "date";
 
 export interface TableColumn {
   key: string;
@@ -15,7 +15,11 @@ export interface TableColumn {
   width?: number;
 }
 
-export type TableRow = Record<string, string | number | boolean | null> & { url?: string | null };
+/**
+ * One row. `_kind` prints the whole row in that kind instead of each column's own (a comparison has one figure per row and one company per
+ * column); `_level` marks its percentages as levels, which print without a plus sign.
+ */
+export type TableRow = Record<string, string | number | boolean | null> & { url?: string | null; _kind?: Kind; _level?: boolean };
 
 export interface TableSection {
   id: string;
@@ -65,7 +69,7 @@ function big(v: number): string {
  * Percent columns that hold a level, not a change: a weight, a volatility, a probability, a coverage. A plus sign there would read
  * as "went up", so they print bare. Every other percent column keeps its sign.
  */
-const LEVEL_KEY = /^(p_\w+|w_target|w_now|wp|wb|iv|\w*_iv|iv_\w+|vol|cc_vol|parkinson|weight|allocation|share|move_share|coverage|pctl|wacc|short_pct|yield|es_pct|hvar|pvar|cvar|var_pct|mode_p|big_move|pos_ratio|selection|screen|abs|rmse)$/;
+const LEVEL_KEY = /^(p_\w+|w_target|w_now|wp|wb|iv|\w*_iv|iv_\w+|vol|cc_vol|parkinson|weight|allocation|share|margin|long_share|owns|after|q\d+|move_share|coverage|pctl|wacc|short_pct|yield|es_pct|hvar|pvar|cvar|var_pct|mode_p|big_move|pos_ratio|selection|screen|abs|rmse)$/;
 export const isLevel = (key: string): boolean => LEVEL_KEY.test(key);
 
 /** One cell as text. `pct` cells hold ratios (0.0452 prints +4.52%, or 4.52% for a level, see `isLevel`). */
@@ -86,6 +90,8 @@ export function cellText(kind: Kind, v: unknown, level = false): string {
       return grouped(v, Math.abs(v) >= 1 ? 2 : 4);
     case "money":
       return big(v);
+    case "crore": // rupees, shown in crore (1 crore = 10 million) because that is how Indian amounts are read
+      return grouped(v / 1e7, Math.abs(v) >= 1e9 ? 0 : 2);
     case "pct":
       return (v > 0 && !level ? "+" : "") + (v * 100).toFixed(2) + "%";
   }
@@ -109,13 +115,15 @@ const MAX_W = 44;
 export function gridColumns(s: TableSection): Column<TableRow>[] {
   return s.columns.map((c, i) => {
     const level = isLevel(c.key);
+    // A text column (a name, an explanation) stays text in a row with its own kind.
+    const print = (r: TableRow) => cellText(r._kind && c.kind !== "text" ? r._kind : c.kind, r[c.key], r._level ?? level);
     let w = Math.max(c.title.length, c.width ?? 0, MIN_W);
-    for (const r of s.rows.slice(0, 200)) w = Math.max(w, cellText(c.kind, r[c.key], level).length);
+    for (const r of s.rows.slice(0, 200)) w = Math.max(w, print(r).length);
     return {
       title: c.title,
       width: Math.min(w, MAX_W),
       align: c.align,
-      text: (r: TableRow) => cellText(c.kind, r[c.key], level),
+      text: print,
       color: (r: TableRow) => (i === 0 && c.kind === "text" ? "acc" : cellColor(c, r[c.key])),
     };
   });

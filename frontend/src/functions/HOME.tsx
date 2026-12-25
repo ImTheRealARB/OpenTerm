@@ -13,7 +13,7 @@ import { execute } from "../command/execute";
 import { fmtAge } from "../format";
 import { Headline } from "../components/Headline";
 import { Tile } from "../components/Tile";
-import { BLOCKS, BLOCK_DRILL, homeSymbols, mergeNews, newsQuery, type NewsBlock, type QuoteBlock, type QuoteItem } from "../home/homeConfig";
+import { BLOCKS, BLOCK_DRILL, homeSymbols, mergeNews, newsQuery, withoutRepeats, type NewsBlock, type QuoteBlock, type QuoteItem } from "../home/homeConfig";
 import { firstBlock, moveNav, type Pos } from "../home/homeNav";
 import { LiveCell, quoteFlag } from "../home/liveCells";
 import { TickerTape } from "../home/TickerTape";
@@ -46,13 +46,15 @@ interface NewsState {
 }
 
 const NEWS_BLOCKS = BLOCKS.filter((b): b is NewsBlock => b.kind === "news");
+/** Headlines asked for beyond what a block shows: they take the place of stories an earlier block already has. */
+const SPARE = 12;
 const LOADING: NewsState = { items: [], source: "", ageS: 0, stale: false, failed: [], loading: true };
 
 
 /** Fetches every news block (all at once, each independent). `fresh` skips the short client cache (F5). */
 function loadNews(fresh: boolean, alive: () => boolean, put: (id: string, s: NewsState) => void): void {
   for (const b of NEWS_BLOCKS) {
-    void Promise.allSettled(b.sections.map((s) => marketApi.news(newsQuery(s, b.limit), fresh))).then((results) => {
+    void Promise.allSettled(b.sections.map((s) => marketApi.news(newsQuery(s, b.limit + SPARE), fresh))).then((results) => {
       if (!alive()) return;
       const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
       const bad = results.flatMap((r, i) => (r.status === "rejected" ? [{ section: b.sections[i] ?? "top", why: errText(r.reason) }] : []));
@@ -61,7 +63,7 @@ function loadNews(fresh: boolean, alive: () => boolean, put: (id: string, s: New
         return;
       }
       put(b.id, {
-        items: mergeNews(ok.map((e) => e.data.items), b.limit),
+        items: mergeNews(ok.map((e) => e.data.items), b.limit + SPARE),
         source: [...new Set(ok.map((e) => (e.source ?? "").toUpperCase()).filter(Boolean))].join("+"),
         ageS: Math.max(...ok.map((e) => e.age_s)),
         stale: ok.some((e) => e.stale),
@@ -128,7 +130,11 @@ export default function HOME({ panelId }: FunctionProps) {
   const symbols = useMemo(() => homeSymbols(tapeSymbols), [tapeSymbols]);
   const quotes = useQuoteMap(symbols);
 
-  const [news, setNews] = useState<Record<string, NewsState>>({});
+  const [loaded, setNews] = useState<Record<string, NewsState>>({});
+  const news = useMemo(() => {
+    const items = withoutRepeats(NEWS_BLOCKS, Object.fromEntries(Object.entries(loaded).map(([id, s]) => [id, s.items])));
+    return Object.fromEntries(Object.entries(loaded).map(([id, s]) => [id, { ...s, items: items[id] }]));
+  }, [loaded]);
   const aliveRef = useRef(true);
   const refresh = (fresh: boolean) => loadNews(fresh, () => aliveRef.current, (id, s) => setNews((n) => ({ ...n, [id]: s })));
   useEffect(() => {
@@ -171,7 +177,7 @@ export default function HOME({ panelId }: FunctionProps) {
 
   const live = useLatest({ counts, cur, activate });
   usePanelRefresh(panelId, () => refresh(true));
-  useStaleFollowUp(news, Object.values(news).some((n) => n.stale), () => refresh(true));
+  useStaleFollowUp(loaded, Object.values(news).some((n) => n.stale), () => refresh(true));
   useEffect(
     () =>
       registerPanelKeys(panelId, (e) => {

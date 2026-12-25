@@ -1,7 +1,7 @@
 /**
  * Command-line settings (pure; unit-tested):
  *   THEME [AMBER|GREEN|WHITE|LIGHT]
- *   SETTINGS STARTUP HOME|LAYOUT | ROWNUMBERS AUTO|ON|OFF | TAPE ON|OFF | RECORDER CAP <MB>|DAYS <n> | MODE GUI|TERMINAL | THEME name | FONT name|DEFAULT | VIM ON|OFF | CLOCKS zone... | CHART [range] [type] | THOUSANDS COMMA|DOT|SPACE|APOS|NONE
+ *   SETTINGS STARTUP HOME|LAYOUT | ROWNUMBERS AUTO|ON|OFF | TAPE ON|OFF | RECORDER CAP <MB>|DAYS <n> | MODE GUI|TERMINAL | THEME name | FONT name|DEFAULT | VIM ON|OFF | NSE ON|OFF | CLOCKS zone... | CHART [range] [type] | THOUSANDS COMMA|DOT|SPACE|APOS|NONE
  *            | SOURCE <capability> <source>|DEFAULT | SOURCE RESET | DECIMAL DOT|COMMA | POLL NEWS|MOVERS|CRYPTO|SOURCES seconds | AI MODEL|VISION|PROVIDER|STORETEXT ... | KEYS RESET | RESET
  */
 import {
@@ -82,6 +82,9 @@ export function settingsArgs(args: string[], cur: Settings): SettingsCommand | n
     case "VIM":
       if (word !== "ON" && word !== "OFF") return fail("SETTINGS VIM ON|OFF");
       return { ok: true, next: { ...cur, vim: word === "ON" }, message: `VIM MODE ${word}` };
+    case "NSE":
+      if (word !== "ON" && word !== "OFF") return fail("SETTINGS NSE ON|OFF");
+      return { ok: true, next: { ...cur, nse: word === "ON" }, message: `NSE WEBSITE DATA ${word}` };
     case "CLOCK":
     case "CLOCKS": {
       if (!rest.length || rest.length > MAX_CLOCKS) return fail(`SETTINGS CLOCKS: 1-${MAX_CLOCKS} ZONES (LOCAL, UTC, AREA/CITY)`);
@@ -179,6 +182,6 @@ export function settingsArgs(args: string[], cur: Settings): SettingsCommand | n
       // The shell (mode) is kept: RESET restores preferences, it must not switch between TERMINAL and GUI.
       return { ok: true, next: { ...DEFAULTS, mode: cur.mode, keys: {} }, message: "SETTINGS RESET TO DEFAULTS" };
     default:
-      return fail("SETTINGS STARTUP|TAPE|MODE|THEME|FONT|VIM|CLOCKS|CHART|THOUSANDS|DECIMAL|POLL|SOURCE|AI|KEYS|RESET ...");
+      return fail("SETTINGS STARTUP|TAPE|MODE|THEME|FONT|VIM|NSE|CLOCKS|CHART|THOUSANDS|DECIMAL|POLL|SOURCE|AI|KEYS|RESET ...");
   }
 }

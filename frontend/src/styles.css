@@ -79,7 +79,8 @@ input, button { font: inherit; color: inherit; background: none; border: 0; outl
 .cmd input:focus-visible { outline: 0; } /* the frame around the whole box already shows the focus */
 .ac { position: absolute; left: 0; top: 22px; z-index: 20; min-width: 420px; max-width: 100%;
   background: var(--bar); border: 1px solid var(--line); }
-.ac div { display: grid; grid-template-columns: 110px 1fr 70px; padding: 0 6px; white-space: nowrap; overflow: hidden; }
+.ac div { display: grid; grid-template-columns: 130px minmax(0, 1fr) 84px; column-gap: 8px; padding: 0 6px; white-space: nowrap; overflow: hidden; }
+.ac div > span { overflow: hidden; text-overflow: ellipsis; } /* a long name is cut, never printed over its neighbour */
 .ac div.on { background: var(--row-sel); color: var(--val); }
 .ac b { color: var(--val); } /* the letters that match what was typed */
 .ac .k { color: var(--fg-dim); text-align: right; }
@@ -89,7 +90,7 @@ input, button { font: inherit; color: inherit; background: none; border: 0; outl
 .ac .ac-h:first-child { border-top: 0; }
 .ac .ac-fn > :first-child, .ac .ac-sec > :first-child { color: var(--val); }
 .ac .ac-fn > :nth-child(2), .ac .ac-sec > :nth-child(2) { color: var(--fg); }
-.ac .ac-fn { grid-template-columns: 110px 1fr; }
+.ac .ac-fn { grid-template-columns: 130px minmax(0, 1fr); }
 .ac .ac-more { display: block; color: var(--fg-dim); font-style: italic; }
 .msg { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 .msg.err { color: var(--err); }
@@ -196,6 +197,7 @@ h2 { font-size: inherit; font-weight: bold; color: var(--val); background: var(-
 .tabs i { font-style: normal; color: var(--fg); }
 .tabs .on { background: var(--sel); color: var(--val); font-weight: bold; }
 .tabs .on i { color: inherit; }
+.mov-tabs { display: flex; flex-wrap: wrap; gap: 0 12px; flex: none; } /* market switch, then the tables of that market */
 /* The other themes (amber sets no attribute) have a selection colour close to the idle chip, so the open view takes the accent. */
 :root[data-theme] .tabs .on { background: var(--accent); color: var(--bg); }
 .summary { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--line); }
@@ -274,3 +276,5 @@ h2 { font-size: inherit; font-weight: bold; color: var(--val); background: var(-
 .ord-edit { margin: 4px 0; }
 .ord-h { margin-top: 6px; }
 .ord-sel { background: var(--sel); color: var(--val); }
+/* SETTINGS: a click on a line changes it */
+.settings tr[data-row] { cursor: pointer; }

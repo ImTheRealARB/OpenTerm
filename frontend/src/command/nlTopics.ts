@@ -40,12 +40,22 @@ export const TOPICS: readonly [RegExp, string][] = (
     ["(?:most |top )?(?:active|traded)(?: stocks?| shares?)?|most traded stocks?|highest volume(?: stocks?)?", "MOV ACTIVE"],
     ["(?:top |biggest |market |stock )*movers?(?: and shakers)?|(?:stocks? )?(?:moved|moving)(?: the)?(?: markets?| most)?", "MOV"],
     ["(?:world|global|major|stock|international|share)* ?(?:market|markets|indices|indexes)(?: overview| summary| performance| status)?|market (?:doing|down|up)|why (?:is|are) (?:the )?(?:stock )?markets? (?:down|up)", "WEI"],
-    ["(?:sector|sectors|industry|industries)(?: performance| heat ?map| overview| returns)?", "IMAP SECTOR"],
+    ["(?:top |biggest |market |stock )*(?:indian?|nse|nifty) (?:stock |market |top )*(?:movers?|gainers?|winners?)|(?:top |biggest )*(?:movers?|gainers?) in india", "MOV IN"],
+    ["(?:top |biggest |worst )*(?:indian?|nse|nifty) (?:stock |market |top )*losers?|(?:top |biggest )*losers? in india", "MOV IN LOSERS"],
+    ["(?:fii|dii|fiis|diis|fpi|foreign|foreign investors?|foreign funds?)(?: ?(?:/|and|&) ?(?:dii|fii|diis|fiis|domestic))?(?: (?:flows?|activity|data|buying|selling|net|cash|investment))*|who is buying(?: in)?(?: india| indian shares)?", "FLOWS"],
+    ["(?:bulk|block|large|big)(?: (?:and|&|/) (?:bulk|block))? (?:deals?|trades?)(?: india| nse)?", "DEALS"],
+    ["(?:indian?|nse|nifty) (?:results?|earnings)(?: calendar| dates?| season| schedule)?|results? (?:calendar|dates?|season)(?: india)?|board meetings?", "ERN IN"],
+    ["(?:gift nifty|index futures|stock futures|market futures|futures market|sgx nifty)(?: price)?|futures", "WEI FUT"],
+    ["(?:us|american) sectors?(?: performance| returns?)?", "SECT US"],
+    ["(?:indian?|nse) (?:sectors?|industries)(?: performance| returns?)?|sector returns?", "SECT IN"],
+    ["(?:indian?|india's) (?:economy|macro|inflation|gdp|interest rates?|economic data)|(?:rbi )?repo rate", "BTMM IN"],
+    ["(?:sector|sectors|industry|industries)(?: performance| heat ?map| overview)?", "IMAP SECTOR"],
     ["(?:stock |stocks |market |equity |s&p 500 )*heat ?map|(?:heat ?)?map of the (?:stock )?market", "IMAP"],
     ["crypto(?:currency)? heat ?map", "IMAP CRYPTO"],
     ["etf heat ?map", "IMAP ETF"],
 
     // ---- calendars ----
+    ["my (?:calendar|dates|events|upcoming (?:results|earnings|events|dividends))|(?:what(?:s| is) )?coming up(?: for (?:me|my (?:stocks|shares|companies|portfolio)))?|(?:upcoming |next )?(?:results|earnings|dividends|events) (?:of|for|in) my (?:stocks|shares|companies|portfolio|watch ?list)", "CAL"],
     ["(?:economic|economy|eco|macro) (?:calendar|events?|releases?|data)", "ECO"],
     ["(?:upcoming |next )?earnings(?: calendar| dates?| season| reports?| schedule)?(?: this)?|(?:companies|who|which companies)(?: is| are)? report(?:s|ing)?(?: earnings)?", "ERN"],
     ["(?:upcoming |recent |new |next )*ipos?(?: calendar| list| this month)?", "IPO"],
@@ -83,12 +93,19 @@ export const TOPICS: readonly [RegExp, string][] = (
     // ---- the user's own things and the app ----
     ["(?:risk of )(?:my )?portfolio|portfolio risk", "RISK"],
     ["portfolio|holdings|positions|investments", "PORT"],
+    ["my (?:files|documents|library|pdfs?|reports)|(?:file|document) library|(?:upload|add) (?:a |an |my )?(?:files?|documents?|pdfs?|annual reports?)", "LIB"],
     ["watch ?lists?", "WL"],
     ["(?:price )?alerts?", "ALRT"],
+    ["(?:my )?(?:capital gains?|tax report|capital gains? (?:tax|report))(?: report| tax)?", "JRNL TAX"],
     ["(?:trade|trading) journal", "JRNL"],
     ["(?:stocks? |equity |share )?screeners?|screen (?:for )?(?:stocks|shares)", "EQS"],
     ["etfs?(?: screener| list| finder)?", "FSRC"],
+    ["(?:best |top )(?:performing )?(?:indian )?(?:mutual )?funds?|(?:mutual )?fund (?:rankings?|categories)|rank(?:ing)?(?: of)? (?:mutual )?funds?", "MF RANK"],
+    ...["large cap", "mid cap", "small cap", "flexi cap", "multi cap", "elss", "liquid", "gilt", "index", "hybrid"].map(
+      (kind): [string, string] => [`(?:best |top )?(?:performing )?(?:indian )?${kind}s? (?:mutual )?funds?`, `MF RANK ${kind.toUpperCase()}`],
+    ),
     ["(?:indian )?mutual funds?", "MF"],
+    ["(?:news |trending |hot )(?:trends?|topics?)|trending(?: news| now| today)?|what(?:s| is) trending|what is (?:in the news|the news about)", "N TRENDS"],
     ["prediction markets?|polymarket|kalshi", "PRED"],
     ["weather(?: forecast)?", "WETR"],
     ["world map|map of the world|ships? map", "MAP"],
@@ -146,7 +163,9 @@ function withSubject(core: string): string | null {
 export function topicCommand(text: string, isFunction: (code: string) => boolean): string | null {
   const core = topicCore(text);
   if (!core) return null;
-  const row = TOPICS.find(([re]) => re.test(core));
+  // "my" is a polite word ("my portfolio"), but in "my calendar" and "my files" it is the point: a row that names it goes first.
+  const own = /\bmy\b/i.test(text) ? `my ${topicCore(text.replace(/^.*?\bmy\b/i, ""))}` : null;
+  const row = (own && TOPICS.find(([re]) => re.source.includes("my ") && re.test(own))) || TOPICS.find(([re]) => re.test(core));
   const cmd = row?.[1] ?? countryStat(core) ?? withSubject(core);
   return cmd && isFunction(cmd.split(" ")[0]) ? cmd : null;
 }

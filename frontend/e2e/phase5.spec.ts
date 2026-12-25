@@ -228,7 +228,8 @@ test("MOV: tabs by number keys, Enter describes the security", async ({ page }) 
   await expect(p).toContainText("DATA AS OF OCT 16, 2026 4:15 PM ET");
   await expect(selected(page)).toContainText("XLAB");
   await page.keyboard.press("2");
-  await expect(p.locator(".tabs .on")).toHaveText("2 LOSERS");
+  // The row also has the US / India switch, so ask for the tab itself.
+  await expect(p.locator(".tabs [role=tab].on")).toHaveText("2 LOSERS");
   await expect(selected(page)).toContainText("MDXH");
   await page.keyboard.press("Enter");
   await expect(p.locator(".ph")).toContainText("MDXH | DES");

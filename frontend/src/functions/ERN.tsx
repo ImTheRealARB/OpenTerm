@@ -15,6 +15,7 @@ import { addDays, dayLabel, isWeekend, nyToday, parseErnArgs } from "./macroArgs
 import { EnvStatus, ErrorLine } from "./panelStatus";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
+import { ResultsIn } from "./indiaPanels";
 import type { FunctionProps } from "./registry";
 import { gridCsv, useCsvExport } from "./tableExport";
 
@@ -44,7 +45,12 @@ const COLUMNS: Column<Earning>[] = [
  * (Finnhub answers while Nasdaq blocks OpenTerm, 2026-11-26). */
 const calendarName = (source: string): string => source.split(/[_\s]/)[0].toUpperCase();
 
-export default function ERN({ panelId, args }: FunctionProps) {
+/** `ERN IN` is the Indian calendar (NSE board meetings); anything else is the US one below. */
+export default function ERN(props: FunctionProps) {
+  return props.args[0]?.toUpperCase() === "IN" ? <ResultsIn {...props} /> : <ErnUs {...props} />;
+}
+
+function ErnUs({ panelId, args }: FunctionProps) {
   const parsed = useMemo(() => parseErnArgs(args, nyToday()), [args]);
   const date = parsed.ok ? parsed.date : null;
   const [env, setEnv] = useState<Envelope<EarningsPayload> | null>(null);

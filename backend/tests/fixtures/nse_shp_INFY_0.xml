@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+<x xmlns:in-bse-shp="http://www.bseindia.com/xbrl/shp">
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="Indian_ContextI" decimals="INF" unitRef="pure">0.139</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="ShareholdingOfPromoterAndPromoterGroup_ContextI" decimals="INF" unitRef="pure">0.139</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="MutualFundsOrUTI_ContextI" decimals="INF" unitRef="pure">0.2296</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="AlternativeInvestmentFunds_ContextI" decimals="INF" unitRef="pure">0.003</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="Banks_ContextI" decimals="INF" unitRef="pure">0</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="InsuranceCompanies_ContextI" decimals="INF" unitRef="pure">0.1602</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="ProvidentFundsOrPensionFunds_ContextI" decimals="INF" unitRef="pure">0.0338</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="SovereignWealthFundsDomestic_ContextI" decimals="INF" unitRef="pure">0.0018</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="NBFCsRegisteredWithRBI_ContextI" decimals="INF" unitRef="pure">0</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="InstitutionsDomestic_ContextI" decimals="INF" unitRef="pure">0.4285</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="InstitutionsForeignPortfolioInvestorCategoryOne_ContextI" decimals="INF" unitRef="pure">0.2643</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="InstitutionsForeignPortfolioInvestorCategoryTwo_ContextI" decimals="INF" unitRef="pure">0.0101</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="InstitutionsForeign_ContextI" decimals="INF" unitRef="pure">0.2744</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="ShareholdingByCompaniesOrBodiesCorporateWhereCentralOrStateGovernmentIsPromoter_ContextI" decimals="INF" unitRef="pure">0.0002</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="Governments_ContextI" decimals="INF" unitRef="pure">0.0002</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="RelativesOfPromotersOtherThanPromoterGroup_ContextI" decimals="INF" unitRef="pure">0.0001</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="InvestorEducationAndProtectionFund_ContextI" decimals="INF" unitRef="pure">0.0004</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="ResidentIndividualShareholdersHoldingNominalShareCapitalUpToRsTwoLakh_ContextI" decimals="INF" unitRef="pure">0.0847</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="ResidentIndividualShareholdersHoldingNominalShareCapitalInExcessOfRsTwoLakh_ContextI" decimals="INF" unitRef="pure">0.0468</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="NonResidentIndians_ContextI" decimals="INF" unitRef="pure">0.0124</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="ForeignNationals_ContextI" decimals="INF" unitRef="pure">0</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="ForeignCompanies_ContextI" decimals="INF" unitRef="pure">0.0004</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="BodiesCorporate_ContextI" decimals="INF" unitRef="pure">0.0054</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="OtherNonInstitutions_ContextI" decimals="INF" unitRef="pure">0.0052</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="NonInstitutions_ContextI" decimals="INF" unitRef="pure">0.1557</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="PublicShareholding_ContextI" decimals="INF" unitRef="pure">0.8588</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="EmployeeBenefitsTrusts_ContextI" decimals="INF" unitRef="pure">0.0021</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="ShareholdingPattern_ContextI" decimals="INF" unitRef="pure">1</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_MutualFundsOrUTI_Context15">ICICI PRUDENTIAL MUTUAL FUND</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="MutualFundsOrUTI_Context15" decimals="INF" unitRef="pure">0.0395</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_MutualFundsOrUTI_Context16">HDFC MUTUAL FUND</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="MutualFundsOrUTI_Context16" decimals="INF" unitRef="pure">0.0171</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_MutualFundsOrUTI_Context17">NIPPON LIFE INDIA TRUSTEE</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="MutualFundsOrUTI_Context17" decimals="INF" unitRef="pure">0.0265</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_MutualFundsOrUTI_Context18">UTI MUTUAL FUND</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="MutualFundsOrUTI_Context18" decimals="INF" unitRef="pure">0.0193</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_MutualFundsOrUTI_Context19">SBI MUTUAL FUND</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="MutualFundsOrUTI_Context19" decimals="INF" unitRef="pure">0.0451</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_MutualFundsOrUTI_Context20">PARAG PARIKH MUTUAL FUND</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="MutualFundsOrUTI_Context20" decimals="INF" unitRef="pure">0.0117</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_DetailsOfSharesHeldByInstitutionsForeignPortfolioInvestorOne_Context15">VANGUARD EMERGING MARKETS STOCK INDEX FUND</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="DetailsOfSharesHeldByInstitutionsForeignPortfolioInvestorOne_Context15" decimals="INF" unitRef="pure">0.0135</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_DetailsOfSharesHeldByInstitutionsForeignPortfolioInvestorOne_Context16">VANGUARD TOTAL INTERNATIONAL STOCK INDEX FUND</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="DetailsOfSharesHeldByInstitutionsForeignPortfolioInvestorOne_Context16" decimals="INF" unitRef="pure">0.0141</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_InsuranceCompanies_Context15">LIFE INSURANCE CORPORATION OF INDIA - ULIF00220091</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="InsuranceCompanies_Context15" decimals="INF" unitRef="pure">0.118</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_InsuranceCompanies_Context16">SBI LIFE INSURANCE CO. LTD</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="InsuranceCompanies_Context16" decimals="INF" unitRef="pure">0.0127</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_ProvidentFundsOrPensionFunds_Context15">National Pension System Trust</in-bse-shp:NameOfTheShareholder>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="ProvidentFundsOrPensionFunds_Context15" decimals="INF" unitRef="pure">0.0338</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="OtherNonInstitutions_Context15" decimals="INF" unitRef="pure">0.0025</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="OtherNonInstitutions_Context16" decimals="INF" unitRef="pure">0.0024</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="OtherNonInstitutions_Context17" decimals="INF" unitRef="pure">0.0002</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="OtherNonInstitutions_Context18" decimals="INF" unitRef="pure">0</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+<in-bse-shp:NameOfTheShareholder contextRef="D_CustodianOrDRHolder_Context15">DEUTSCHE BANK TRUST COMPANY AMERICAS</in-bse-shp:NameOfTheShareholder>
+</x>

@@ -56,14 +56,17 @@ RE: tuple[tuple[str, str, str, str, bool], ...] = (
 BTMM_FIELDS = (("policy", "POLICY RATE", "rate", False), ("y2", "2Y GOVT YIELD", "rate", False), ("y10", "10Y GOVT YIELD", "rate", False),
                ("fx", "FX", "level", False), ("index", "MAIN EQUITY INDEX", "level", False), ("cpi", "CPI INFLATION Y/Y", "level", True),
                ("gdp", "REAL GDP GROWTH", "rate", False))
+#: extra rows a country may have
+BTMM_EXTRA = (("crr", "CASH RESERVE RATIO", "rate", False), ("jobs", "UNEMPLOYMENT RATE", "rate", False))
 #: A value is a FRED id, "curve:<capability>:<tenor>" (the RATES curves: daily) or "policy:<BANK>" (CENB's policy-rate source).
+#: "econ:<item>" is the India board of india/service.py (TradingView): FRED's Indian series stopped or lag by a year.
 #: The OECD monthly series on FRED stopped for several countries (India policy rate and 10Y, Japan and UK policy rates: checked
 #: 2026-11-24), so daily central-bank sources are used where the app has them.
 BTMM: dict[str, dict[str, str | None]] = {
     "US": {"name": "UNITED STATES", "policy": "DFEDTARU", "y2": "DGS2", "y10": "DGS10", "fx": "DTWEXBGS", "index": "SP500",
            "cpi": "CPIAUCSL", "gdp": "A191RL1Q225SBEA", "fx_label": "BROAD DOLLAR INDEX", "gdp_label": "Q/Q SAAR"},
-    "IN": {"name": "INDIA", "policy": None, "y2": None, "y10": None, "fx": "DEXINUS", "index": None,
-           "cpi": "INDCPIALLMINMEI", "gdp": "NAEXKP01INQ657S", "fx_label": "INR PER USD", "gdp_label": "Q/Q"},
+    "IN": {"name": "INDIA", "policy": "econ:policy", "y2": "econ:y2", "y10": "econ:y10", "fx": "econ:fx", "index": None,
+           "cpi": "econ:cpi", "gdp": "econ:gdp", "fx_label": "INR PER USD", "gdp_label": "Y/Y", "crr": "econ:crr", "jobs": "econ:jobs"},
     "UK": {"name": "UNITED KINGDOM", "policy": "policy:BOE", "y2": None, "y10": "curve:curve_gbp:10Y", "fx": "DEXUSUK", "index": None,
            "cpi": "GBRCPIALLMINMEI", "gdp": "NAEXKP01GBQ657S", "fx_label": "USD PER GBP", "gdp_label": "Q/Q"},
     "EA": {"name": "EURO AREA", "policy": "ECBDFR", "y2": "curve:curve_eur:2Y", "y10": "curve:curve_eur:10Y", "fx": "DEXUSEU", "index": None,

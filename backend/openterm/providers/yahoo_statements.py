@@ -12,13 +12,13 @@ What a reader must know, and how it is handled here:
 - GAPS. Most Indian companies have no EPS, share count or quarterly cash flow at Yahoo, and banks have no gross profit or
   operating income. A missing line stays blank; it is never estimated.
 
-DCF, SCORE and the other calculators still take SEC filers only (`service.sec_only`): they combine per-share prices with the
-accounts, which is wrong when the two are in different currencies. That needs its own work first.
+The calculators (DCF, SCORE ...) put a share price next to the accounts, so they never read this payload directly: they ask
+`service.priced_accounts`, which first turns the accounts into rupees (`in_rupees` below).
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from .base import ProviderError
@@ -51,17 +51,24 @@ FIELDS: dict[str, tuple[str, str | tuple[str, ...], Any]] = {
     "shares_diluted": ("IS", "DilutedAverageShares", None),
     "cash": ("BS", "CashAndCashEquivalents", None), "current_assets": ("BS", "CurrentAssets", None),
     "total_assets": ("BS", "TotalAssets", None), "current_liabilities": ("BS", "CurrentLiabilities", None),
-    "total_liabilities": ("BS", "TotalLiabilitiesNetMinorityInterest", None), "current_debt": ("BS", "CurrentDebt", None),
-    "long_term_debt": ("BS", "LongTermDebt", None), "equity": ("BS", "StockholdersEquity", None),
+    "total_liabilities": ("BS", "TotalLiabilitiesNetMinorityInterest", None), "current_debt": ("BS", ("CurrentDebt", "CurrentDebtAndCapitalLeaseObligation"), None),
+    # A company whose only debt is its leases has no LongTermDebt line, only the total with leases (Infosys, TCS).
+    "long_term_debt": ("BS", ("LongTermDebt", "LongTermDebtAndCapitalLeaseObligation"), None), "equity": ("BS", "StockholdersEquity", None),
     "operating_cf": ("CF", "OperatingCashFlow", None), "capex": ("CF", "CapitalExpenditure", _abs),
     "investing_cf": ("CF", "InvestingCashFlow", None), "financing_cf": ("CF", "FinancingCashFlow", None),
     "dividends": ("CF", "CashDividendsPaid", _abs), "buybacks": ("CF", "RepurchaseOfCapitalStock", _abs),
     "da": ("CF", "ReconciledDepreciation", None),
 }
+# Lines FA does not show but the calculators need, all from the balance sheet: same keys as sec_parse.EXTRA_ROWS, plus minority interest.
+EXTRA: dict[str, str] = {
+    "retained_earnings": "RetainedEarnings", "receivables": "AccountsReceivable", "inventory": "Inventory", "ppe": "NetPPE",
+    "lt_investments": "InvestmentsAndAdvances", "shares_out": "OrdinarySharesNumber", "minority_interest": "MinorityInterest",
+}
+NO_CURRENCY = {"DilutedAverageShares", "OrdinarySharesNumber"}
 # Yahoo field -> its statement, in a fixed order (the order is part of the request, and fixture mode replays by request).
 STATEMENT_OF: dict[str, str] = {
     f: spec[0] for spec in FIELDS.values() for f in ((spec[1],) if isinstance(spec[1], str) else spec[1])
-}
+} | dict.fromkeys(EXTRA.values(), "BS")
 TYPES = ",".join(p + f for p in PREFIX.values() for f in STATEMENT_OF)
 
 
@@ -98,7 +105,7 @@ def _reports(result: list[dict], mode: str) -> tuple[dict[str, dict[str, dict]],
             end = v["asOfDate"]
             out[stmt].setdefault(end, {"date": end})[field] = raw
             # Share counts have no currency of their own, so they do not vote.
-            if (cur := v.get("currencyCode")) and field != "DilutedAverageShares" and currency.setdefault(end, cur) != cur:
+            if (cur := v.get("currencyCode")) and field not in NO_CURRENCY and currency.setdefault(end, cur) != cur:
                 mixed.add(end)
     for end in mixed:  # one period in two currencies cannot be shown under one unit
         currency[end] = "MIXED"
@@ -136,6 +143,7 @@ def statements_from_body(symbol: str, body: Any, source: str, as_of: float) -> d
     cur = max(known)[1]
     year_end = date.fromisoformat(ends["A"][0]).month if ends["A"] else None
     out: dict[str, dict] = {}
+    extra: dict[str, dict] = {}
     for m in ("A", "Q"):
         rows, currency = views[m]
         notes: list[str] = []  # kept with the view they are about: FA shows one view at a time
@@ -149,7 +157,55 @@ def statements_from_body(symbol: str, body: Any, source: str, as_of: float) -> d
             for r in stmt_rows:  # build_fa labels money rows USD: say the real currency
                 r["unit"] = r["unit"].replace("USD", cur)
         out[m] = {**view, "notes": notes}
-    return {"cik": None, "name": None, "currency": cur, **out, "symbol": symbol, "source": source, "as_of": as_of}
+        sheets = {r["date"]: r for r in keep["BS"]}
+        extra[m] = {}
+        for key, field in EXTRA.items():
+            values = [fnum((sheets.get(p["end"]) or {}).get(field)) for p in view["periods"]]
+            extra[m][key] = {"values": values, "tags": [field if v is not None else None for v in values]}
+    return {"cik": None, "name": None, "currency": cur, **out, "extra": extra, "symbol": symbol, "source": source, "as_of": as_of}
+
+
+# SEBI Regulation 33: annual results within 60 days of the year end, quarterly within 45. The source has no publication dates, so a past
+# P/E uses each result only from its deadline on: later than the truth, never earlier, so it cannot look into the future.
+DEADLINE = {"A": 60, "Q": 45}
+
+
+def in_rupees(d: dict, rate: float | None) -> dict:
+    """The accounts as the calculators need them: in rupees like the share price, with share counts and EPS filled in. Returns a copy.
+
+    ONE rate, today's, converts every year. A calculator values the company now, so today's rate is the right one for the newest
+    figures; and because every year is multiplied by the same number, growth rates and margins stay exactly what the company reported.
+    Converting each year at its own rate would mix the fall of the rupee into the growth of the business.
+
+    Yahoo has no diluted share count or EPS for most Indian companies. Shares outstanding is in the balance sheet, so the count comes from
+    there and EPS is net income / shares, and the notes say so."""
+    factor = rate or 1.0
+    out = {**d, "currency": "INR"}
+    filled = False
+    for m in ("A", "Q"):
+        view, extra = d[m], (d.get("extra") or {}).get(m) or {}
+        money = lambda values: [None if v is None else v * factor for v in values]
+        statements = {s: [{**r, "values": r["values"] if r["unit"] == "shares" else money(r["values"]), "unit": r["unit"].replace(d["currency"], "INR")}
+                          for r in rows] for s, rows in view["statements"].items()}
+        extra = {k: r if k == "shares_out" else {**r, "values": money(r["values"])} for k, r in extra.items()}
+        by = {r["key"]: r for rows in statements.values() for r in rows}
+        for i, shares in enumerate((extra.get("shares_out") or {}).get("values") or []):
+            if not shares:
+                continue
+            if by["shares_diluted"]["values"][i] is None:
+                by["shares_diluted"]["values"] = [shares if j == i else v for j, v in enumerate(by["shares_diluted"]["values"])]
+                filled = True
+            if by["eps_diluted"]["values"][i] is None and by["net_income"]["values"][i] is not None:
+                eps = by["net_income"]["values"][i] / shares
+                by["eps_diluted"]["values"] = [eps if j == i else v for j, v in enumerate(by["eps_diluted"]["values"])]
+        periods = [{**p, "filed": (date.fromisoformat(p["end"]) + timedelta(days=DEADLINE[m])).isoformat()} for p in view["periods"]]
+        out[m] = {**view, "periods": periods, "statements": statements}
+        out["extra"] = {**(out.get("extra") or {}), m: extra}
+    out["price_notes"] = [
+        *([f"ACCOUNTS CONVERTED FROM {d['currency']} TO RUPEES AT TODAY'S RATE, {rate:,.2f}, FOR EVERY YEAR"] if rate else []),
+        "A RESULT COUNTS AS KNOWN 60 DAYS AFTER A YEAR ENDS AND 45 DAYS AFTER A QUARTER ENDS (SEBI'S DEADLINES): THE SOURCE HAS NO PUBLICATION DATES",
+        *(["SHARES = SHARES OUTSTANDING AT THE BALANCE SHEET DATE; EPS = NET INCOME / THOSE SHARES (THE SOURCE HAS NO DILUTED FIGURES)"] if filled else [])]
+    return out
 
 
 class YahooStatementsProvider(YahooProvider):

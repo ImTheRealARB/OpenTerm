@@ -64,6 +64,8 @@ class DataService:
         self.router = router
         self.local: LocalData | None = None  # IMPORT: set by the lifespan (bars the user imported)
         self.research = None  # Phase 13 research functions: set by the lifespan (research/service.py)
+        self.company = None  # compare, forecast model and PDF report: set by the lifespan (company/service.py)
+        self.india = None  # Indian market screens: set by the lifespan (india/service.py)
         self.fixed_today: date | None = None  # fixture mode only: set by the lifespan, see today()
         self.derivs = None  # Phase 14 options, rates and futures: set by the lifespan (derivs/service.py)
         self.rates_views = None  # Phase 14 RATES views (EUR, GBP, CAD, JPY, SPRD, AUCT, NS): set by the lifespan (rates/service.py)
@@ -641,12 +643,23 @@ class DataService:
                 raise DataError("not_found", US_ONLY, e.detail or f"{symbol}: not an SEC filer") from e
             raise
 
-    @staticmethod
-    def sec_only(symbol: str) -> None:
-        """Refuse a symbol whose accounts do not come from US filings. The calculators (DCF, SCORE, GF ...) call this: they put
-        a share price next to the accounts, and an Indian company's two can be in different currencies (Infosys: INR and USD)."""
-        if yahoo_statements.covers(symbol):
-            raise DataError("not_found", US_ONLY, f"{symbol}: not an SEC filer")
+    async def priced_accounts(self, symbol: str) -> dict:
+        """The company's accounts in the currency its share trades in: what every calculator that puts a price next to the accounts must read
+        (DCF, RV, SCORE, GF ...). An Indian company's two can differ (Infosys: share in INR, accounts in USD). `price_notes` says what was done."""
+        env = await self._sec(f"fa2:{symbol}", "facts", "fundamentals", symbol, lambda p: p.fundamentals(symbol))
+        freshness.note(env)
+        d = env["data"]
+        if not yahoo_statements.covers(symbol):
+            return d
+        rate = None
+        if d["currency"] != "INR":
+            pair = f"{d['currency']}INR=X"
+            quote = (await self.quotes([pair])).get(pair) or {}
+            rate = (quote.get("data") or {}).get("price")
+            if not rate:
+                raise DataError("unavailable", f"NO {d['currency']} TO RUPEE RATE: THE ACCOUNTS ARE IN {d['currency']} AND THE SHARE IS IN RUPEES", quote.get("error"))
+            freshness.note(quote)
+        return yahoo_statements.in_rupees(d, rate)
 
     async def fundamentals(self, raw_symbol: str, period: str = "A") -> dict:
         """FA. One upstream call (company facts) serves both views; the envelope carries only `period`."""

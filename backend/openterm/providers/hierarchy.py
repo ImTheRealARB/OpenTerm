@@ -133,6 +133,8 @@ DEFAULT_ORDER: dict[str, list[str]] = {
     # FMP last (2026-11-28): needs FMP_API_KEY (inert without it), three tabs, no volume, three calls of a 250-a-day free key per refresh.
     "movers": ["nasdaq", "tradingview", "yahoo_movers", "fmp"],
     "screener": ["nasdaq_screener", "tradingview", "yahoo_screener"],
+    "movers_in": ["tradingview"], "sectors": ["tradingview"], "boards": ["tradingview"],
+    "nse_files": ["nse_site"], "nse_pages": ["nse_site"],  # NSE's own reports: no other source has them
     "screener_in": ["tradingview"],  # EQS MARKET=IN: the NSE list, with ratios
     "peers": ["yahoo_peers"],
     "figi": ["openfigi"],  # SECF identifier mapping
@@ -165,6 +167,7 @@ DEFAULT_ORDER: dict[str, list[str]] = {
     # Research functions (keyless first; finnhub is keyed and inert without a key)
     "estimates": ["yahoo_research"],
     "ratings": ["yahoo_research", "finnhub"],
+    "dates": ["yahoo_research"],
     "surprises": ["yahoo_research", "finnhub"],
     "officers": ["yahoo_research"],
     "keystats": ["yahoo_research"],
@@ -185,7 +188,7 @@ DEFAULT_ORDER: dict[str, list[str]] = {
     "earnings": ["nasdaq_earnings", "finnhub"],  # Finnhub needs FINNHUB_API_KEY; it has no names or market caps (the service adds them)
     "eco_calendar": ["agency_ics", "fred"],
     # Options and rates views
-    "option_chain": ["yahoo_options", "tradier"],  # Tradier is a keyed fallback
+    "option_chain": ["nse_site", "yahoo_options", "tradier"],  # nse_site declines everything that is not Indian; Tradier is a keyed fallback
     "curve_eur": ["ecb"],
     "curve_gbp": ["boe"],
     "curve_cad": ["boc"],

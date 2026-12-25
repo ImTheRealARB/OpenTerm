@@ -9,7 +9,7 @@
  *     so a busy market costs a handful of text writes per frame, not a React render.
  */
 import { useEffect, useRef } from "react";
-import { fmtAge, fmtPct, fmtPrice, sign } from "../format";
+import { fmtAge, fmtPct, priceOf, sign } from "../format";
 import { rowId, rowLive, type QRow } from "../functions/quoteRows";
 import { symId } from "../state/symbols";
 import { hasLive, live, onTicks, SRC_SYNTHETIC, tickFrame } from "../state/ticks";
@@ -17,6 +17,7 @@ import { hasLive, live, onTicks, SRC_SYNTHETIC, tickFrame } from "../state/ticks
 export type CellKind = "last" | "pct";
 interface Cell {
   el: HTMLElement;
+  symbol: string;
   kind: CellKind;
 }
 
@@ -29,7 +30,7 @@ export const dirClass = (v: number | null | undefined): "up" | "down" | "" => (s
 function paint(c: Cell, id: number): void {
   if (!hasLive(id)) return;
   if (c.kind === "last") {
-    c.el.textContent = fmtPrice(live.price[id]);
+    c.el.textContent = priceOf(c.symbol)(live.price[id]);
     return;
   }
   const p = live.pct[id];
@@ -53,7 +54,7 @@ function listen(): void {
 /** Registers `el` to show the live value of `symbol`. Returns the function that unregisters it. */
 export function bindCell(symbol: string, kind: CellKind, el: HTMLElement): () => void {
   const id = symId(symbol);
-  const cell: Cell = { el, kind };
+  const cell: Cell = { el, symbol, kind };
   let set = cells.get(id);
   if (!set) cells.set(id, (set = new Set()));
   set.add(cell);
@@ -81,7 +82,7 @@ function liveOr(r: QRow, which: "price" | "pct"): number | null {
   return which === "price" ? (r.q?.price ?? null) : (r.q?.change_pct ?? null);
 }
 
-export const lastText = (r: QRow | undefined): string => fmtPrice(r ? liveOr(r, "price") : null);
+export const lastText = (r: QRow | undefined): string => priceOf(r?.symbol ?? "")(r ? liveOr(r, "price") : null);
 export const pctText = (r: QRow | undefined): string => fmtPct(r ? liveOr(r, "pct") : null);
 export const pctClass = (r: QRow | undefined): string => (r ? dirClass(liveOr(r, "pct")) : "");
 

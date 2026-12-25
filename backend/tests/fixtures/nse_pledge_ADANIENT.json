@@ -1,0 +1,30 @@
+{
+ "comNameList": [
+  "Adani Enterprises Limited"
+ ],
+ "data": [
+  {
+   "broadcastDt": "24-Dec-2026 16:30:19",
+   "comName": "Adani Enterprises Limited",
+   "compBroadcastDate": "31-12-2018",
+   "disclosureFromDate": null,
+   "disclosureToDate": null,
+   "nbfcNonPromoShare": "0",
+   "nbfcPromoShare": "0",
+   "noOfPledgeShare": "2235.618",
+   "noOfSecPledgeShare": "8253.315",
+   "numSharesPledged": "28426381",
+   "percPromoterHolding": "    71.97",
+   "percPromoterShares": "     0.79",
+   "percSharesPledged": "2.1",
+   "percTotShares": "     0.57",
+   "sharesCollateral": "0",
+   "shp": "30-Sep-2026",
+   "totDematShares": "1353353831",
+   "totIssuedShares": "1353722600",
+   "totPromoterHolding": "974234554",
+   "totPromoterShares": "7700000",
+   "totPublicHolding": "379488046"
+  }
+ ]
+}

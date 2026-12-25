@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from .. import freshness
 from ..errors import DataError
+from ..providers import yahoo_statements
 from ..providers.base import ProviderError
 from ..redact import redact
 from ..router import AllFailed
@@ -100,13 +101,15 @@ class Research:
         async def fetch() -> dict:
             # GDELT is left out: one call per 5 s and 8-12 s answers would hold the panel for every other source.
             live = [p for p in router.candidates("news_symbol", symbol) if p.name != "gdelt"]
-            results = await asyncio.gather(*(one(p) for p in live))
-            items = [i for _, found, _ in results for i in found]
+            # Ticker feeds hardly cover Indian companies, so those are searched by name too (as N and DES do).
+            named = [self.svc._name_news(symbol)] if symbol.endswith((".NS", ".BO")) else []
+            results, by_name = await asyncio.gather(asyncio.gather(*(one(p) for p in live)), asyncio.gather(*named))
+            items = [i for _, found, _ in results for i in found] + [i for found, _ in by_name for i in found]
             errors = [(p.name, e) for p, _, e in results if e is not None]
-            answered = [p.name for p, found, e in results if e is None and found]
+            answered = [p.name for p, found, e in results if e is None and found] + [cn.short_source(found[0].source) for found, _ in by_name if found]
             if not answered:
                 raise AllFailed(errors or [("news", ProviderError("not_found"))])
-            failed = [n for n, e in errors if e.kind not in ("not_found", "unsupported")]
+            failed = [n for n, e in errors if e.kind not in ("not_found", "unsupported")] + [n for _, n in by_name if n]
             missing = [
                 {"key": p.key_name, "what": f"{p.name.upper()} COMPANY HEADLINES"}
                 for n in ("finnhub", "alpaca") if (p := router.providers.get(n)) is not None and not p.has_key
@@ -297,14 +300,10 @@ class Research:
             return e
 
     async def _fin(self, symbol: str, period: str = "A"):
-        try:
-            self.svc.sec_only(symbol)
-        except DataError as e:
-            return None, str(e.detail or e)
-        r = await self._safe(self.svc.fundamentals(symbol, period))
+        r = await self._safe(self.svc.priced_accounts(symbol))
         if isinstance(r, Exception):
             return None, str(getattr(r, "detail", None) or r)
-        return vp.Fin(r["data"]), None
+        return vp.Fin({**r, **r[period]}, (r.get("extra") or {}).get(period)), None
 
     async def _prices(self, symbols: list[str]) -> dict[str, float | None]:
         """One batched quote call for several symbols (separate concurrent calls raced on the quote cache)."""
@@ -322,7 +321,12 @@ class Research:
             out, _ = await self._raw_call(symbol, "keystats", lambda p: p.keystats(symbol))
             return cp.keystats_values(out)["beta"]
 
+        india = yahoo_statements.covers(symbol)
+
         async def rate():
+            if india:  # a rupee cash flow is discounted with a rupee rate
+                y10 = next(x for x in (await self.svc.india.econ())["data"] if x["group"] == "y10")
+                return (y10["last"] / 100.0 if y10["last"] is not None else None), None
             env = await self.svc.rates()
             d = env["data"]
             y = d["yields"][d["tenors"].index("10Y")]
@@ -333,19 +337,24 @@ class Research:
 
         b, r, m = await asyncio.gather(beta(), rate(), profile(), return_exceptions=True)
         b_out = (None, "Yahoo key statistics unavailable") if isinstance(b, BaseException) else (b, "Yahoo key statistics (beta)")
-        r_out = (None, "US Treasury curve unavailable") if isinstance(r, BaseException) else (r[0], f"US Treasury 10Y par yield, {r[1]}")
+        rate_name = "India 10Y government bond yield" if india else "US Treasury 10Y par yield"
+        r_out = (None, f"{rate_name} unavailable") if isinstance(r, BaseException) else (r[0], f"{rate_name}, {r[1]}" if r[1] else rate_name)
         m_out = (None, "profile unavailable") if isinstance(m, BaseException) else (m, "profile market cap (Yahoo/Nasdaq)")
         return b_out, r_out, m_out
+
+    @staticmethod
+    def _val_source(symbol: str) -> str:
+        return "yahoo + tradingview" if yahoo_statements.covers(symbol) else "sec + yahoo_research + treasury"
 
     async def val_wacc(self, symbol: str, p: dict) -> dict:
         (fin, err), (beta, rf, cap) = await asyncio.gather(self._fin(symbol), self._market(symbol))
         g = vp.gather(fin, err, beta, rf, cap, p)
-        return vp.build_wacc(symbol, g, p, "sec + yahoo_research + treasury")
+        return vp.build_wacc(symbol, g, p, self._val_source(symbol))
 
     async def val_dcf(self, symbol: str, p: dict) -> dict:
         (fin, err), (beta, rf, cap), price = await asyncio.gather(self._fin(symbol), self._market(symbol), self._price(symbol))
         g = vp.gather(fin, err, beta, rf, cap, p)
-        return vp.build_dcf(symbol, g, p, price, "sec + yahoo_research + treasury")
+        return vp.build_dcf(symbol, g, p, price, self._val_source(symbol))
 
     async def val_rv(self, symbol: str, p: dict) -> dict:
         peer_basis = "typed on the command line (PEERS=)"
@@ -372,4 +381,4 @@ class Research:
         _, target, target_why = results[0]
         peers = [c for _, c, _ in results[1:] if c]
         skipped = {s: why for s, c, why in results[1:] if not c}
-        return vp.build_rv(symbol, target, target_why, peers, skipped, prices.get(symbol), "sec + yahoo", peer_basis)
+        return vp.build_rv(symbol, target, target_why, peers, skipped, prices.get(symbol), "yahoo" if yahoo_statements.covers(symbol) else "sec + yahoo", peer_basis)

@@ -1,0 +1,48 @@
+{
+ "status": 200,
+ "body": {
+  "quoteResponse": {
+   "result": [
+    {
+     "symbol": "AAPL",
+     "longName": "Apple Inc.",
+     "shortName": "Apple Inc.",
+     "earningsTimestamp": 1793653200,
+     "earningsTimestampStart": 1801170000,
+     "earningsTimestampEnd": 1801170000,
+     "isEarningsDateEstimate": true,
+     "dividendDate": 1794787200
+    },
+    {
+     "symbol": "MSFT",
+     "longName": "Microsoft Corporation",
+     "shortName": "Microsoft Corporation",
+     "earningsTimestamp": 1793217600,
+     "earningsTimestampStart": 1801083600,
+     "earningsTimestampEnd": 1801083600,
+     "isEarningsDateEstimate": true,
+     "dividendDate": 1804723200
+    },
+    {
+     "symbol": "TCS.NS",
+     "longName": "Tata Consultancy Services Limited",
+     "shortName": "TATA CONSULTANCY SERV LT",
+     "earningsTimestamp": 1799748000,
+     "earningsTimestampStart": 1799748000,
+     "earningsTimestampEnd": 1799748000,
+     "isEarningsDateEstimate": false
+    },
+    {
+     "symbol": "INFY.NS",
+     "longName": "Infosys Limited",
+     "shortName": "INFOSYS LIMITED",
+     "earningsTimestamp": 1799834400,
+     "earningsTimestampStart": 1799834400,
+     "earningsTimestampEnd": 1799834400,
+     "isEarningsDateEstimate": false
+    }
+   ],
+   "error": null
+  }
+ }
+}

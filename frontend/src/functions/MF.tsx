@@ -1,6 +1,7 @@
 /**
  * MF: Indian mutual funds from MFapi.in (a free community service that republishes AMFI's daily NAV; not an official AMFI API, may lag a day).
  *
+ *   MF, MF RANK large cap   all kinds of funds, and one kind ranked by return (mfRank.tsx).
  *   MF parag parikh     lists schemes whose name has every word. Up/Down move, Enter opens the highlighted fund.
  *   MF 122639           one fund: latest NAV and its date, 1D 1W 1M 3M 6M 1Y 3Y 5Y returns, and the NAV chart.
  *
@@ -23,6 +24,7 @@ import { fmtNav, fmtPct, isoOfEpoch, MF_USAGE, NAV_NORMAL_AGE_DAYS, navAgeDays, 
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
+import MfRank from "./mfRank";
 import { gridCsv, useCsvExport } from "./tableExport";
 
 
@@ -45,7 +47,12 @@ function toBars(f: MfFund): BarData {
   return { symbol: `MF.${f.code}`, interval: "1d", tz: "UTC", t: Float64Array.from(f.t), o: c, h: c, l: c, c, v: new Float64Array(c.length) };
 }
 
-export default function MF({ panelId, args }: FunctionProps) {
+export default function MF(props: FunctionProps) {
+  const first = props.args.find(Boolean)?.toUpperCase();
+  return !first || first === "RANK" ? <MfRank {...props} /> : <MfOne {...props} />;
+}
+
+function MfOne({ panelId, args }: FunctionProps) {
   const p = useMemo(() => parseMfArgs(args), [args]);
   if (p.error) {
     return (

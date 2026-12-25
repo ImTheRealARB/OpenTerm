@@ -97,6 +97,61 @@ async def load_filing(request: Request, symbol: str, form: str | None, earnings:
     return parsed
 
 
+async def quoted_answer(gateway, filing: filings.ParsedFiling, hits: list[filings.Hit], ask: str, model: str, provider: str, *, preset: str | None = None,
+                        extra: str = "", source: str = SOURCE, what: str = "ONE SEC filing", label: str | None = None) -> AsyncIterator[dict]:
+    """The events of one answer that rests on quotes: what was read, the passages, the model's points and each quote checked word for word.
+    Shared by AI FILING (an SEC filing), AI CALL (an Indian earnings call) and AI FILES (the user's own documents)."""
+    now = time.gmtime()
+    yield {"type": "start", "model": model, "provider": provider, "started": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", now)}
+    yield {"type": "filing", "symbol": filing.symbol, "form": filing.form, "filed": filing.filed, "accession": filing.accession, "url": filing.url,
+           "source": source, "sections": len(filing.sections), "passages": len(filing.passages), "mode": preset or "ask"}
+    args = {"symbol": filing.symbol, "form": filing.form, "accession": filing.accession, "mode": preset or "ask"}
+    yield {"type": "tool_call", "id": "T1", "name": TOOL, "args": args}
+    sections = sorted({h.section for h in hits})
+    yield {"type": "tool_result", "id": "T1", "name": TOOL, "ok": True, "empty": not hits, "source": f"{source} {filing.form} {filing.filed}".strip(),
+           "age_s": max(0.0, time.time() - filing.fetched_at), "stale": False, "bytes": sum(len(h.text) for h in hits),
+           "summary": f"{len(hits)} PASSAGES FROM {'; '.join(sections)[:160]}" if hits else "NO PASSAGE MATCHES THE QUESTION"}
+    yield {"type": "passages", "items": [{"id": h.pid, "section": h.section, "chars": len(h.text), "preview": h.text[:240]} for h in hits]}
+    if not hits:  # nothing retrieved: no model call, no spend, and the answer says so
+        yield {"type": "done", "answer": "NO PASSAGE MATCHES THIS QUESTION: TRY OTHER WORDS.", "grounded": False, "label": "UNGROUNDED",
+               "unsourced": [], "tool_calls": 1, "cost": 0.0, "stopped": None, "verified": 0, "unverified": 0}
+        return
+    messages = filings.build_messages(filing.symbol, filing.form, filing.filed, ask, hits, time.strftime("%Y-%m-%d", now), extra, what, label)
+    parts: list[str] = []
+    cost = 0.0
+    used = 0  # output tokens the provider reports: tells "ran out of budget" apart from "answered badly"
+    # Tokens are NOT forwarded: the reply is JSON for us to check, and showing half a JSON object is noise. The user sees the checked answer.
+    async for ev in gateway.chat(messages, model, provider, None, MAX_OUTPUT_TOKENS, 0.1):
+        if ev.type == "token":
+            parts.append(ev.text)
+        elif ev.type == "usage":
+            cost += ev.cost or 0.0
+            used = max(used, ev.completion_tokens or 0)
+            yield {"type": "usage", "prompt_tokens": ev.prompt_tokens, "completion_tokens": ev.completion_tokens, "cost": ev.cost}
+        elif ev.type == "error":
+            yield {"type": "error", "kind": ev.kind, "text": redact(ev.text)}
+            return
+    try:
+        points = filings.parse_points("".join(parts))
+    except filings.FilingsError as e:
+        if used >= MAX_OUTPUT_TOKENS:  # the budget ran out first (a reasoning model thinks in these tokens too): say so, not "bad JSON"
+            yield {"type": "error", "kind": "bad_model_output", "text": OUT_OF_TOKENS}
+        else:
+            yield {"type": "error", "kind": "bad_model_output", "text": str(e)}
+        return
+    checked = filings.verify_points(points, filing.full_norm, filing.sections)
+    for c in checked:  # a claim is model output: mask any key it might echo, as every error text is masked
+        c["claim"] = redact(c["claim"])
+    yield {"type": "quotes", "items": checked}
+    summary = filings.rebuild_summary(checked)
+    good = sum(1 for c in checked if c["verified"])
+    # Numbers in the (verified-only) summary must appear in the retrieved passages, the same check every AI panel makes.
+    unsourced = ground.check(summary, [h.text for h in hits]) if good else []
+    # grounded = at least one quote was found word for word in the filing; with none, the model's text is all there is (H-19)
+    yield {"type": "done", "answer": summary, "grounded": good > 0, "label": None if good else "UNGROUNDED", "unsourced": unsourced, "tool_calls": 1, "cost": cost, "stopped": None,
+           "verified": good, "unverified": len(checked) - good}
+
+
 @router.post("/filing")
 async def ai_filing(request: Request):
     t0 = time.perf_counter()
@@ -133,62 +188,10 @@ async def ai_filing(request: Request):
                                        filings.DRIVERS_PER_THEME * len(questions) if drivers else filings.MAX_HITS)
     except filings.FilingsError as e:
         return http_util.error_response(500, "unavailable", str(e))
-    gateway = api_mod.llm_of(request)
     model, provider = names
     ask = question.strip()
-
-    async def events() -> AsyncIterator[dict]:
-        now = time.gmtime()
-        yield {"type": "start", "model": model, "provider": provider, "started": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", now)}
-        yield {"type": "filing", "symbol": filing.symbol, "form": filing.form, "filed": filing.filed, "accession": filing.accession, "url": filing.url,
-               "source": SOURCE, "sections": len(filing.sections), "passages": len(filing.passages), "mode": preset or "ask"}
-        args = {"symbol": filing.symbol, "form": filing.form, "accession": filing.accession, "mode": preset or "ask"}
-        yield {"type": "tool_call", "id": "T1", "name": TOOL, "args": args}
-        sections = sorted({h.section for h in hits})
-        yield {"type": "tool_result", "id": "T1", "name": TOOL, "ok": True, "empty": not hits, "source": f"{SOURCE} {filing.form} {filing.filed}",
-               "age_s": max(0.0, time.time() - filing.fetched_at), "stale": False, "bytes": sum(len(h.text) for h in hits),
-               "summary": f"{len(hits)} PASSAGES FROM {'; '.join(sections)[:160]}" if hits else "NO PASSAGE MATCHES THE QUESTION"}
-        yield {"type": "passages", "items": [{"id": h.pid, "section": h.section, "chars": len(h.text), "preview": h.text[:240]} for h in hits]}
-        if not hits:  # nothing retrieved: no model call, no spend, and the answer says so
-            yield {"type": "done", "answer": "NO PASSAGE OF THE FILING MATCHES THIS QUESTION: TRY OTHER WORDS.", "grounded": False, "label": "UNGROUNDED",
-                   "unsourced": [], "tool_calls": 1, "cost": 0.0, "stopped": None, "verified": 0, "unverified": 0}
-            return
-        messages = filings.build_messages(filing.symbol, filing.form, filing.filed, ask, hits, time.strftime("%Y-%m-%d", now), extra)
-        parts: list[str] = []
-        cost = 0.0
-        used = 0  # output tokens the provider reports: tells "ran out of budget" apart from "answered badly"
-        # Tokens are NOT forwarded: the reply is JSON for us to check, and showing half a JSON object is noise. The user sees the checked answer.
-        async for ev in gateway.chat(messages, model, provider, None, MAX_OUTPUT_TOKENS, 0.1):
-            if ev.type == "token":
-                parts.append(ev.text)
-            elif ev.type == "usage":
-                cost += ev.cost or 0.0
-                used = max(used, ev.completion_tokens or 0)
-                yield {"type": "usage", "prompt_tokens": ev.prompt_tokens, "completion_tokens": ev.completion_tokens, "cost": ev.cost}
-            elif ev.type == "error":
-                yield {"type": "error", "kind": ev.kind, "text": redact(ev.text)}
-                return
-        try:
-            points = filings.parse_points("".join(parts))
-        except filings.FilingsError as e:
-            if used >= MAX_OUTPUT_TOKENS:  # the budget ran out first (a reasoning model thinks in these tokens too): say so, not "bad JSON"
-                yield {"type": "error", "kind": "bad_model_output", "text": OUT_OF_TOKENS}
-            else:
-                yield {"type": "error", "kind": "bad_model_output", "text": str(e)}
-            return
-        checked = filings.verify_points(points, filing.full_norm, filing.sections)
-        for c in checked:  # a claim is model output: mask any key it might echo, as every error text is masked
-            c["claim"] = redact(c["claim"])
-        yield {"type": "quotes", "items": checked}
-        summary = filings.rebuild_summary(checked)
-        good = sum(1 for c in checked if c["verified"])
-        # Numbers in the (verified-only) summary must appear in the retrieved passages, the same check every AI panel makes.
-        unsourced = ground.check(summary, [h.text for h in hits]) if good else []
-        # grounded = at least one quote was found word for word in the filing; with none, the model's text is all there is (H-19)
-        yield {"type": "done", "answer": summary, "grounded": good > 0, "label": None if good else "UNGROUNDED", "unsourced": unsourced, "tool_calls": 1, "cost": cost, "stopped": None,
-               "verified": good, "unverified": len(checked) - good}
-
+    events = quoted_answer(api_mod.llm_of(request), filing, hits, ask, model, provider, preset=preset, extra=extra)
     system_for_audit = filings.FILING_SYSTEM
     tag = preset.upper() if preset else ask
-    stream = audit(request, events(), "ai_filing", system_for_audit, f"{symbol.upper()} {tag}", [TOOL], model, provider)
+    stream = audit(request, events, "ai_filing", system_for_audit, f"{symbol.upper()} {tag}", [TOOL], model, provider)
     return _stream(request, t0, stream)

@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-KINDS = ("text", "int", "num", "num4", "pct", "bp", "money", "price", "date")
+KINDS = ("text", "int", "num", "num4", "pct", "bp", "money", "crore", "price", "date")
 
 
 def col(key: str, title: str, kind: str = "text", width: int | None = None) -> dict:
