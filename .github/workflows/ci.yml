@@ -1,5 +1,10 @@
 name: CI
-on: [push, pull_request]
+# A commit on a branch with a pull request used to run everything twice (once for the push, once for the pull request).
+# Now pushes run on main only, and branches are checked through their pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 # Every job starts at once: each has its own machine, so waiting for another job only adds time. The repo is public, so the
 # minutes a job spends while another one is failing cost nothing. Separate machines never share ports, so Playwright cannot
