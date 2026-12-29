@@ -17,6 +17,11 @@ describe("bareSecurityFn: which function a bare ticker opens", () => {
     expect(bareSecurityFn(true, "N", needs)).toBe("DES");
     expect(bareSecurityFn(true, "HELP", needs)).toBe("DES");
   });
+  it("GUI mode opens the chart where Terminal mode opens DES, and keeps a screen that takes a security", () => {
+    expect(bareSecurityFn(true, "HOME", needs, "GP")).toBe("GP");
+    expect(bareSecurityFn(true, undefined, needs, "GP")).toBe("GP");
+    expect(bareSecurityFn(true, "FA", needs, "GP")).toBe("FA");
+  });
   it("Terminal mode opens DES in a brand-new empty panel (it has no function yet)", () => {
     expect(bareSecurityFn(true, undefined, needs)).toBe("DES");
   });

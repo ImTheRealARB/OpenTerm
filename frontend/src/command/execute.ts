@@ -173,11 +173,10 @@ export function execute(input: string, opts: { newPanel?: boolean; replay?: bool
 
   let cur = currentView(workspace.get().panels[panelId]);
   const sticky = cur.security;
-  // No function in the text means a bare security: DES, or (GUI, `keepFn`) the function this panel already shows.
-  const fn = fnOverride ?? parsed.fn ?? bareSecurityFn(opts.keepFn, cur.fn, (code) => FUNCTIONS.get(code)?.needsSecurity === true);
+  // No function in the text means a bare security: the function this panel already shows (`keepFn`), else DES, or the chart in GUI mode.
+  const guiMode = getSettings().shell === "gui";
+  const fn = fnOverride ?? parsed.fn ?? bareSecurityFn(opts.keepFn, cur.fn, (code) => FUNCTIONS.get(code)?.needsSecurity === true, guiMode ? "GP" : "DES");
   const def = FUNCTIONS.get(fn)!;
-  // GUI shell: a bare security changes only the chart's symbol, so its range, type and indicators stay (they are the view's args).
-  if (opts.keepFn && !fnOverride && !parsed.fn && !args.length && fn === cur.fn && getSettings().shell === "gui") args = cur.args;
   // Security context is sticky per panel, even across functions that don't use it.
   const security = parsed.security ?? typedSec ?? sticky;
   if (def.needsSecurity && !security) return fail(`${fn} NEEDS A SECURITY, E.G. AAPL ${fn}`);
@@ -191,6 +190,9 @@ export function execute(input: string, opts: { newPanel?: boolean; replay?: bool
     panelId = to;
     cur = currentView(workspace.get().panels[panelId]);
   }
+  // GUI shell: a bare security changes only the chart's symbol, so its range, type and indicators stay (they are the view's args).
+  // After the routing above, because a ticker typed while the news drawer has the focus goes to the chart behind it.
+  if (opts.keepFn && !fnOverride && !parsed.fn && !args.length && fn === cur.fn && guiMode) args = cur.args;
   // Editing the list a panel already shows: it refetches by itself, no new history entry.
   if (fn === "WL" && cur.fn === "WL" && args.length && cur.args[0]?.toUpperCase() === args[0]) return true;
   if ((fn === "PORT" || fn === "ALRT") && cur.fn === fn && (cur.args[0] ?? "").toUpperCase() === (args[0] ?? "")) return true; // Phase 8
