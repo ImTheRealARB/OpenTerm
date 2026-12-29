@@ -17,6 +17,27 @@ test("a brand-new user starts in GUI mode, and it stays after a reload", async (
   await expect(page.getByTestId("studio-main-menu")).toBeVisible();
 });
 
+test("a typed word or the button switches the mode", async ({ page }) => {
+  await api(page);
+  await page.addInitScript(() => localStorage.setItem("openterm.welcomed", "1")); // starts in Terminal mode, see below
+  await page.goto("/");
+  const type = async (text: string) => {
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type(text);
+    await page.keyboard.press("Enter");
+  };
+  await page.getByTestId("to-gui-mode").click();
+  await expect(page.getByTestId("studio-main-menu")).toBeVisible();
+  await type("switch to terminal mode");
+  await expect(page.getByTestId("gui-sidebar")).toBeVisible();
+  await type("GUI");
+  await expect(page.getByTestId("studio-main-menu")).toBeVisible();
+  await type("keyboard");
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "keyboard");
+  await type("mode gui");
+  await expect(page.getByTestId("studio-main-menu")).toBeVisible();
+});
+
 test("someone who used OpenTerm while Terminal mode was the default keeps Terminal mode", async ({ page }) => {
   await api(page);
   // All that Terminal mode's first start leaves behind when no setting was ever changed.

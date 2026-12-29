@@ -52,7 +52,7 @@ This is Terminal mode. GUI mode, which OpenTerm starts in, is described below. T
 
 ### GUI, Terminal and Keyboard only mode
 
-OpenTerm has three modes. All show the same data, in the same colours. Press `Alt+G` to go to the next one. OpenTerm remembers your choice.
+OpenTerm has three modes. All show the same data, in the same colours. To switch, type `GUI`, `TERMINAL` or `KEYBOARD` in the command line and press `Enter`, or press `Alt+G` to go to the next mode. OpenTerm remembers your choice.
 
 ![GUI mode: the chart in the middle, the drawing tools on the left and the watchlist on the right](screenshots/gui-chart.png)
 
@@ -473,7 +473,7 @@ Each value also shows its source and age. If one source fails, the next source a
 | `THEME GREEN` | Changes the colours. Choose `AMBER`, `GREEN`, `WHITE` or `LIGHT`. |
 | `SETTINGS FONT Fira Code` | Changes the font. `SETTINGS FONT NEXT` steps through the presets. |
 | `SETTINGS KEYS` | Changes a keyboard shortcut |
-| `SETTINGS MODE GUI` | Switches the mode: `KEYBOARD`, `TERMINAL` or `GUI`. `Alt+G` goes to the next one. |
+| `GUI`, `TERMINAL`, `KEYBOARD` | Switches the mode. `MODE GUI` and `SETTINGS MODE GUI` do the same. `Alt+G` goes to the next one. |
 | `SOURCES` | Shows the health and speed of each data source |
 
 ### API keys
