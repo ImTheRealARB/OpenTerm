@@ -8,12 +8,14 @@ import { bareSecurityFn } from "./bareSecurity";
 import { history } from "./history";
 import { layoutCommand } from "./layouts";
 import { isFormulaArg, type SecurityRef } from "./markets";
+import { modeWords } from "./modeWords";
 import { parseCommand } from "./parser";
 import { fail, info, statusMsg } from "./status";
 import { deleteWatchlist, editWatchlist, editWatchlistMeta, parseWl } from "./watchlists";
 import { alrtCommand } from "./alerts"; // Phase 8
 import { portCommand } from "./portfolios"; // Phase 8
-import { getSettings, updateSettings } from "../settings/runtime";
+import { getSettings, setShell, updateSettings } from "../settings/runtime";
+import { SHELL_LABELS } from "../settings/schema";
 import { warmSymbol } from "../net/warmSymbol";
 
 export { statusMsg, type StatusMsg } from "./status";
@@ -38,6 +40,15 @@ export function preloadSettingsCommands(): Promise<unknown> {
  * takes a security, instead of opening DES. See `bareSecurity.ts`.
  */
 export function execute(input: string, opts: { newPanel?: boolean; replay?: boolean; keepFn?: boolean } = {}): boolean {
+  // "GUI", "MODE GUI", "switch to terminal mode": before the parser, which would read the words as a ticker or an unknown function.
+  const mode = modeWords(input);
+  if (mode === "?") return fail("MODE GUI | TERMINAL | KEYBOARD (ALT+G = NEXT MODE)");
+  if (mode) {
+    history.push(input.trim().toUpperCase());
+    setShell(mode);
+    info(`MODE ${SHELL_LABELS[mode]}`);
+    return true;
+  }
   const parsed = parseCommand(input, isFunction);
   if (!parsed.ok) return fail(parsed.error);
   if (!opts.replay) history.push(parsed.raw.toUpperCase());

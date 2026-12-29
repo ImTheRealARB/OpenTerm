@@ -137,7 +137,7 @@ Plain English is read by fixed rules on your computer, not by an AI, so it costs
 codes such as `AAPL GP` always run as typed.
 
 **Terminal mode** shows panels side by side, with a command line at the top and a sidebar that lists every screen.
-**Keyboard only mode** shows only the command line and the panels. Press `Alt+G` to go to the next mode. OpenTerm remembers your choice.
+**Keyboard only mode** shows only the command line and the panels. To switch modes, type `GUI`, `TERMINAL` or `KEYBOARD` and press `Enter`, or press `Alt+G`. OpenTerm remembers your choice.
 
 The **[user guide](docs/GUIDE.md)** explains the screen, the command line, panels and layouts, and every function in
 plain words.

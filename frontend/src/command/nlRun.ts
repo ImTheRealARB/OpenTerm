@@ -4,6 +4,7 @@
  * that is not a valid command is typed. See natural.ts for the rules on when natural language is consulted.
  */
 import { FUNCTIONS, isFunction } from "../functions/registry";
+import { modeWords } from "./modeWords";
 import { parseCommand } from "./parser";
 import type { RouteResult } from "./nlRoute";
 
@@ -53,6 +54,7 @@ export const USES_STICKY = new Set(["BETA", "ESG", "MA", "TAS", "BIGT", "FOOT", 
 export function needsNatural(input: string): boolean {
   const body = input.replace(PANEL_PREFIX, "").trim();
   if (body.length < 3 || !/[a-zA-Z]/.test(body)) return false;
+  if (modeWords(body)) return false; // "gui mode" is a command, not a company (execute.ts)
   const p = parseCommand(input, isFunction);
   if (!p.ok) return true; // BAD SYMBOL / UNKNOWN FUNCTION: the error is shown only if natural language finds nothing
   // Valid grammar wins, unless it only looks valid: "apple dcf" (APPLE is no ticker), "home depot" (HOME takes no arguments).
