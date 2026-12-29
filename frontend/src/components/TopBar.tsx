@@ -3,7 +3,7 @@ import { execute, statusMsg } from "../command/execute";
 import { APP_NAME } from "../config";
 import { MARKETS, basisNote, basisOf, lightOf } from "../markets/hours";
 import { loadHolidays, unavailable } from "../markets/holidays";
-import { settingsStore } from "../settings/runtime";
+import { settingsStore, useGuiShell } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { CommandLine } from "./CommandLine";
 
@@ -68,14 +68,14 @@ function Clock() {
   );
 }
 
-function Message() {
+export function Message() {
   const msg = useStore(statusMsg, (s) => s);
   return <div className={"msg " + (msg?.kind ?? "")}>{msg?.text}</div>;
 }
 
 export function TopBar() {
-  // GUI mode shows a HELP key next to the command line (it runs the HELP function, same as typing HELP + Enter).
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  // Terminal mode shows a HELP key next to the command line (it runs the HELP function, same as typing HELP + Enter).
+  const gui = useGuiShell();
   return (
     <div className="top">
       <div className="brand">{APP_NAME}</div>

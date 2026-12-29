@@ -10,181 +10,50 @@
  * C cancel the selected open order (Up/Down select) · I add today's fills to a portfolio · R reload.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { refreshPortfolios } from "../command/portfolios";
+import { useGuiView } from "../chart/guiParts";
 import { registerPanelKeys } from "../keys/panelKeys";
-import type { ApiError } from "../net/core";
-import { ordersApi, type Blotter, type LedgerView, type OrderBroker, type OrdersStatus, type Preview } from "../net/ordersApi";
+import { useLatest } from "../state/useLatest";
 import { usePanelRefresh } from "./panelRefresh";
 import type { FunctionProps } from "./registry";
-import { ageText, BROKER_NAME, EMPTY_DRAFT, mandateText, money, ORD_USAGE, parseMandate, parseOrdArgs, toBody, type Draft } from "./ordModel";
+import { ageText, BROKER_NAME, EMPTY_DRAFT, mandateText, money, ORD_USAGE, parseMandate, parseOrdArgs, type Draft } from "./ordModel";
+import { useOrderBook, useTicket } from "./useOrders";
 
-type Msg = { text: string; cls: string } | null;
 const TYPES: Draft["type"][] = ["market", "limit", "stop"];
 const TIFS: Draft["tif"][] = ["day", "gtc", "ioc"];
 const cycle = <T,>(list: T[], cur: T): T => list[(list.indexOf(cur) + 1) % list.length];
 
-export default function ORD({ panelId, args }: FunctionProps) {
+export default function ORD(props: FunctionProps) {
+  const View = useGuiView("trade");
+  return View ? <View {...props} /> : <OrdText {...props} />;
+}
+
+function OrdText({ panelId, args }: FunctionProps) {
   const parsed = useMemo(() => parseOrdArgs(args), [args]);
-  const [draft, setDraft] = useState<Draft>(() => ("error" in parsed ? EMPTY_DRAFT : parsed));
-  const [status, setStatus] = useState<OrdersStatus | null>(null);
-  const [blotter, setBlotter] = useState<Blotter | null>(null);
-  const [blotterErr, setBlotterErr] = useState<string | null>(null);
-  const [ledger, setLedger] = useState<LedgerView | null>(null);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [previewAt, setPreviewAt] = useState(0);
-  const [msg, setMsg] = useState<Msg>(null);
-  const [busy, setBusy] = useState(false);
+  const first = "error" in parsed ? EMPTY_DRAFT : parsed;
+  const book = useOrderBook(first.broker);
+  const { status, blotter, blotterErr, ledger, msg, setMsg, now, reload, kill, unkill } = book;
+  const { draft, change, preview, dropPreview, left, busy, review, send } = useTicket(first, setMsg);
   const [sel, setSel] = useState(0);
-  const [now, setNow] = useState(() => Date.now() / 1000);
   const [edit, setEdit] = useState<null | "mandate" | "import">(null);
   const [editText, setEditText] = useState("");
   const symbolRef = useRef<HTMLInputElement>(null);
-  const latest = useRef({ draft, status, blotter, preview, sel, busy, edit });
-  latest.current = { draft, status, blotter, preview, sel, busy, edit };
-
-  const loadStatus = useCallback(async () => {
-    try {
-      setStatus(await ordersApi.status());
-    } catch (e) {
-      setMsg({ text: `ERR: ORDER STATUS UNAVAILABLE (${(e as ApiError).message})`, cls: "err" });
-    }
-  }, []);
-  const loadLedger = useCallback(async () => {
-    try {
-      setLedger(await ordersApi.ledger());
-    } catch {
-      setLedger(null);
-    }
-  }, []);
-  const loadBlotter = useCallback(async (broker: OrderBroker) => {
-    try {
-      setBlotter(await ordersApi.blotter(broker));
-      setBlotterErr(null);
-    } catch (e) {
-      setBlotter(null);
-      setBlotterErr((e as ApiError).message);
-    }
-  }, []);
-  const reload = useCallback(async () => {
-    await Promise.all([loadStatus(), loadLedger(), loadBlotter(latest.current.draft.broker)]);
-    setNow(Date.now() / 1000);
-  }, [loadStatus, loadLedger, loadBlotter]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload, draft.broker]);
+  const latest = useLatest({ draft, status, blotter, preview, sel, edit });
   usePanelRefresh(panelId, () => void reload());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now() / 1000), 1000);
-    return () => clearInterval(t);
-  }, []);
 
-  // The one-time token is short lived: when it runs out the review is dropped, never kept on screen as if it still worked.
-  const left = preview?.token && preview.token_ttl_s ? Math.max(0, Math.ceil(previewAt + preview.token_ttl_s - now)) : null;
-  useEffect(() => {
-    if (preview?.token && left === 0) {
-      setPreview(null);
-      setMsg({ text: "THE CONFIRM TOKEN EXPIRED: REVIEW THE ORDER AGAIN", cls: "warn" });
-    }
-  }, [left, preview]);
-
-  const change = (patch: Partial<Draft>) => {
-    setDraft((d) => ({ ...d, ...patch }));
-    setPreview(null); // any change voids the review: the token was issued for exactly the old order
-  };
-
-  const review = useCallback(async () => {
-    const { draft: d, busy: b } = latest.current;
-    if (b) return;
-    const body = toBody(d);
-    if ("error" in body) return setMsg({ text: body.error, cls: "warn" });
-    setBusy(true);
-    setMsg(null);
-    try {
-      const p = await ordersApi.preview(body);
-      setPreview(p);
-      setPreviewAt(Date.now() / 1000);
-      if (!p.token) setMsg({ text: "THE MANDATE REFUSES THIS ORDER: NOTHING CAN BE SENT", cls: "err" });
-    } catch (e) {
-      setPreview(null);
-      setMsg({ text: `${(e as ApiError).message}`, cls: (e as ApiError).kind === "key_required" ? "warn" : "err" });
-    }
-    setBusy(false);
-    void loadLedger();
-  }, [loadLedger]);
-
-  const send = useCallback(async () => {
-    const { preview: p, busy: b } = latest.current;
-    if (b || !p?.token) return;
-    const body = toBody({ ...latest.current.draft });
-    if ("error" in body) return;
-    setBusy(true);
-    try {
-      const r = await ordersApi.submit(body, p.token);
-      setMsg({ text: `SENT ${p.mode.toUpperCase()} ORDER ${r.order.id ?? ""} ${r.order.status}`, cls: "up" });
-    } catch (e) {
-      setMsg({ text: (e as ApiError).message, cls: "err" });
-    }
-    setPreview(null);
-    setBusy(false);
-    await reload();
-  }, [reload]);
-
-  const kill = useCallback(async () => {
-    try {
-      const r = await ordersApi.kill();
-      const lines = Object.entries(r.brokers).map(([id, x]) => `${id.toUpperCase()}: ${x.detail}`);
-      setMsg({ text: `KILL SWITCH ON. ${lines.join(" · ")}`, cls: "err" });
-    } catch (e) {
-      setMsg({ text: `KILL FAILED: ${(e as ApiError).message}. TRY AGAIN`, cls: "err" });
-    }
-    setPreview(null);
-    await reload();
-  }, [reload]);
-
-  const unkill = useCallback(async () => {
-    try {
-      await ordersApi.unkill();
-      setMsg({ text: "KILL SWITCH RELEASED: ORDERS ARE ALLOWED AGAIN", cls: "warn" });
-    } catch (e) {
-      setMsg({ text: (e as ApiError).message, cls: "err" });
-    }
-    await reload();
-  }, [reload]);
-
-  const cancelSelected = useCallback(async () => {
-    const { blotter: bl, sel: i, draft: d } = latest.current;
-    const o = bl?.open_orders?.[i];
+  const cancel = book.cancel;
+  const cancelSelected = useCallback(() => {
+    const o = latest.current.blotter?.open_orders?.[latest.current.sel];
     if (!o?.id) return setMsg({ text: "NO OPEN ORDER SELECTED", cls: "warn" });
-    try {
-      await ordersApi.cancel(d.broker, o.id);
-      setMsg({ text: `CANCEL SENT FOR ${o.id}`, cls: "dim" });
-    } catch (e) {
-      setMsg({ text: (e as ApiError).message, cls: "err" });
-    }
-    await reload();
-  }, [reload]);
+    void cancel(o.id);
+  }, [cancel, latest, setMsg]);
 
-  const commitEdit = useCallback(async () => {
-    const { edit: kind, status: st, draft: d } = latest.current;
-    try {
-      if (kind === "mandate" && st) {
-        const m = parseMandate(editText, st.mandate);
-        if ("error" in m) return setMsg({ text: m.error, cls: "warn" });
-        await ordersApi.setMandate(m);
-        setMsg({ text: "MANDATE SAVED (ANY OPEN REVIEW IS VOID)", cls: "up" });
-        setPreview(null);
-      } else if (kind === "import") {
-        const r = await ordersApi.importFills(d.broker, editText.trim());
-        setMsg({ text: r.detail, cls: "up" });
-        void refreshPortfolios();
-      }
-      setEdit(null);
-    } catch (e) {
-      setMsg({ text: (e as ApiError).message, cls: "err" });
-    }
-    await reload();
-  }, [editText, reload]);
+  const commitEdit = async () => {
+    if (edit === "mandate" && status) {
+      const m = parseMandate(editText, status.mandate);
+      if ("error" in m) return setMsg({ text: m.error, cls: "warn" });
+      if (await book.saveMandate(m)) setEdit(null);
+    } else if (edit === "import" && (await book.importFills(editText.trim()))) setEdit(null);
+  };
 
   useEffect(
     () =>
@@ -211,7 +80,7 @@ export default function ORD({ panelId, args }: FunctionProps) {
             return true;
           case "Escape":
             if (latest.current.edit) setEdit(null);
-            else setPreview(null);
+            else dropPreview();
             return true;
           case "x":
             void kill();
@@ -230,7 +99,7 @@ export default function ORD({ panelId, args }: FunctionProps) {
             setEditText("PAPER");
             return true;
           case "c":
-            void cancelSelected();
+            cancelSelected();
             return true;
           case "ArrowDown":
             setSel((i) => Math.min(i + 1, Math.max(0, (bl?.open_orders?.length ?? 1) - 1)));
@@ -244,7 +113,8 @@ export default function ORD({ panelId, args }: FunctionProps) {
         }
         return false;
       }),
-    [panelId, review, send, kill, unkill, cancelSelected, reload],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dropPreview only sets state; the rest is read through `latest`
+    [panelId, change, review, send, kill, unkill, cancelSelected, reload],
   );
 
   if ("error" in parsed)

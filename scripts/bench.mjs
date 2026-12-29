@@ -269,7 +269,7 @@ async function quantBench() {
 }
 
 /**
- * The budgets were set on the terminal shell, but a brand-new browser profile now starts in GUI mode. Seed the settings
+ * The budgets were set on the keyboard only shell, but a brand-new browser profile starts in GUI mode. Seed the settings
  * mirror (localStorage `openterm.settings`) with `{}`, i.e. "saved settings without a mode" = terminal, before every page
  * load of this context. Only when nothing is stored yet, so a bench that clears localStorage and reloads is seeded again.
  */
@@ -295,6 +295,59 @@ async function freshPage(browser) {
   await page.waitForFunction(() => window.__openterm_perf?.ready);
   await page.waitForTimeout(500); // idle preload of modules
   return page;
+}
+
+/** ms from opening the page to the first frame in which `n` elements match the selector. */
+const firstFrameWith = (page, selector, n) =>
+  page.evaluate(([selector, n]) => new Promise((done) => {
+    const look = () => (document.querySelectorAll(selector).length >= n ? done(performance.now()) : requestAnimationFrame(look));
+    look();
+  }), [selector, n]);
+
+/**
+ * GUI mode with one chart and with four in one tab: 5 years of daily bars, a moving average and an RSI each. Three things a person
+ * feels: how long until the charts are drawn, and whether the crosshair and a drag keep up with the mouse (with four charts the
+ * crosshair moves in all of them).
+ */
+async function guiBench(browser) {
+  const half = (dir, a, b) => ({ t: "split", dir, ratio: 0.5, a, b });
+  const leaf = (id) => ({ t: "leaf", id });
+  const result = {};
+  for (const n of [1, 4]) {
+    const ids = [1, 2, 3, 4].slice(0, n);
+    const panels = Object.fromEntries(ids.map((id) => [id, { id, pos: 0, views: [{ fn: "GP", security: { symbol: `SYN000${id}` }, args: ["5Y", "SMA20", "RSI"] }] }]));
+    const layout = n === 1 ? leaf(1) : half("v", half("h", leaf(1), leaf(2)), half("h", leaf(3), leaf(4)));
+    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+    await ctx.addInitScript((ws) => {
+      localStorage.setItem("openterm.settings", JSON.stringify({ settings: { shell: "gui", startup: "layout" }, updatedAt: 0, dirty: false }));
+      localStorage.setItem("openterm.workspace", ws);
+    }, JSON.stringify({ layout, panels, focus: 1, maximized: null, ...(n > 1 ? { grid: ids } : {}) }));
+    const page = await ctx.newPage();
+    // Every chart has at least this many canvases once its candles, scales and RSI pane exist.
+    const drawn = () => firstFrameWith(page, ".chart canvas", n * 5);
+    await page.goto(FRONTEND);
+    await drawn(); // the first visit also fills the browser's cache
+    const starts = [];
+    for (let i = 0; i < 5; i++) {
+      await page.reload();
+      starts.push(await drawn());
+    }
+    await page.waitForTimeout(1200); // idle preload of the other screens is not part of what is measured next
+    const box = await page.locator(".chart").first().boundingBox();
+    const cross = await measure(page, async () => {
+      for (let i = 0; i < 150; i++) await page.mouse.move(box.x + 60 + ((i * 3) % (box.width - 140)), box.y + 150 + (i % 40));
+    });
+    const drag = await measure(page, async () => {
+      const x = box.x + box.width * 0.6;
+      await page.mouse.move(x, box.y + 170);
+      await page.mouse.down();
+      for (let i = 0; i < 120; i++) await page.mouse.move(x - (i % 60) * 4, box.y + 170);
+      await page.mouse.up();
+    });
+    result[n] = { start: p95(starts), cross: cross.frameP95, drag: drag.frameP95 };
+    await ctx.close();
+  }
+  return result;
 }
 
 async function run(page, text) {
@@ -328,19 +381,24 @@ async function browserBench() {
       await ctx.close();
     }
 
-    // Same cold start in GUI mode (what a brand-new user sees: menu bar, sidebar, welcome card). No seed, so the
-    // app starts in its default GUI shell. Reported as INFO, not a budget: the budgets stay on the terminal shell.
-    const coldGui = [];
-    for (let i = 0; i < 5; i++) {
-      const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
-      const page = await ctx.newPage();
-      await page.goto(FRONTEND);
-      await page.waitForFunction(() => window.__openterm_perf?.ready);
-      coldGui.push(await page.evaluate(() => window.__openterm_perf.ready));
-      await ctx.close();
-    }
+    // The same start in the two other modes, up to the moment the mode's own frame is on screen (their frames arrive in their own
+    // chunks, after `ready`). GUI mode needs no seed: it is what a brand-new user gets. Its budget is the one above.
+    const coldIn = async (shell, frame) => {
+      const runs = [];
+      for (let i = 0; i < 5; i++) {
+        const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+        const page = await ctx.newPage();
+        if (shell) await page.addInitScript((s) => localStorage.setItem("openterm.settings", JSON.stringify({ settings: { shell: s }, updatedAt: 0, dirty: false })), shell);
+        await page.goto(FRONTEND);
+        runs.push(await firstFrameWith(page, frame, 1));
+        await ctx.close();
+      }
+      return p95(runs);
+    };
+    const coldGui = await coldIn(null, '[data-testid="studio-main-menu"]');
+    const coldTerminal = await coldIn("terminal", '[data-testid="gui-sidebar"], [data-testid="gui-menubar"]');
 
-    const out = { cold: p95(cold), coldGui: p95(coldGui) };
+    const out = { cold: p95(cold), coldGui, coldTerminal, gui: await guiBench(browser) };
 
     // A. Keystrokes, cached commands, 8 panels.
     {
@@ -555,7 +613,13 @@ async function main() {
   const r = await browserBench();
   const { a, stream: st } = r;
   add("Cold start to usable command line (web)", r.cold, 1500, "ms", "p95 of 5 fresh contexts");
-  add("Cold start, GUI mode (new-user default)", r.coldGui, null, "ms", "p95 of 5 fresh contexts; measured, not gated");
+  add("Cold start to GUI mode's frame (new-user default)", r.coldGui, 1500, "ms", "p95 of 5 fresh contexts");
+  add("Cold start to Terminal mode's frame", r.coldTerminal, null, "ms", "p95 of 5 fresh contexts; measured, not gated");
+  for (const [n, name, start] of [[1, "1 chart", 500], [4, "4 charts", 700]]) {
+    add(`GUI mode, ${name}: open to drawn`, r.gui[n].start, start, "ms", "p95 of 5 reloads; 5Y daily + SMA + RSI each");
+    add(`GUI mode, ${name}: frame p95, crosshair`, r.gui[n].cross, 20, "ms", n > 1 ? "it moves in all four" : "");
+    add(`GUI mode, ${name}: frame p95, drag`, r.gui[n].drag, 20, "ms", "");
+  }
   add("Keystroke to echo p95 (keydown to next frame)", a.keyEcho.p95, 16.7, "ms", `one 60Hz frame; n=${a.keyEcho.n}`);
   add("Command submit to first paint, cached, p95", a.cmdToPaint.p95, 100, "ms", `n=${a.cmdToPaint.n}`);
   add("Frame time p95, 8-panel workload", a.frameP95, 20, "ms", "60Hz vsync = 16.7; >25 = dropped frame");

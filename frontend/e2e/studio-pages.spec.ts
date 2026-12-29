@@ -1,0 +1,270 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mockOrders } from "./ordersMock";
+import { env, now, T } from "./p19util";
+import { drawer, main, setup } from "./studioUtil";
+
+/** The GUI shell's bottom panel (strategy tester, paper trading), order ticket, screener and symbol pages. Mocked routes only. */
+
+const dock = (page: Page) => page.getByTestId("studio-dock");
+const ticket = (page: Page) => page.getByTestId("studio-ticket");
+const cmd = async (page: Page, text: string) => {
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type(text);
+  await page.keyboard.press("Enter");
+};
+
+// --- Paper trading ---
+
+test("the bottom panel opens under the chart, is no tab, and its height is kept", async ({ page }) => {
+  const { errors } = await setup(page);
+  await mockOrders(page);
+  await page.getByTestId("dock-ORD").click();
+  await expect(dock(page).locator(".panel")).toHaveAttribute("data-fn", "ORD");
+  await expect(main(page)).toHaveAttribute("data-fn", "GP");
+  await expect(page.getByTestId("studio-tabs").getByRole("tab")).toHaveCount(1);
+  const height = async () => (await dock(page).boundingBox())!.height;
+  const before = await height();
+  await dock(page).getByRole("separator").focus();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(height).toBe(before + 20);
+  await page.reload();
+  await expect.poll(height).toBe(before + 20);
+  await page.getByTestId("dock-close").click();
+  await expect(dock(page)).toHaveCount(0);
+  await expect(main(page)).toHaveAttribute("data-fn", "GP");
+  expect(errors).toEqual([]);
+});
+
+test("a paper order takes two steps, and a double click on Review sends nothing", async ({ page }) => {
+  await setup(page);
+  const account = await mockOrders(page);
+  await expect(page.getByTestId("paper-boxes")).toContainText("paper");
+  await page.getByTestId("paper-boxes").getByRole("button", { name: /Sell/ }).click();
+  await expect(ticket(page).getByRole("button", { name: "Sell" })).toHaveAttribute("aria-pressed", "true");
+  await ticket(page).getByRole("button", { name: "Buy" }).click();
+  await ticket(page).getByLabel("Shares").fill("5");
+  await ticket(page).getByRole("button", { name: "Review order" }).dblclick();
+  await expect(page.getByTestId("ticket-review").or(ticket(page).getByRole("button", { name: "Review order" })).first()).toBeVisible();
+  expect(account.sent).toEqual([]);
+  if (await ticket(page).getByRole("button", { name: "Review order" }).isVisible()) await ticket(page).getByRole("button", { name: "Review order" }).click();
+  await expect(page.getByTestId("ticket-review")).toContainText("Buy 5 AAPL at the market price");
+  // Enter in the form never sends.
+  await ticket(page).getByLabel("Shares").press("Enter");
+  expect(account.sent).toEqual([]);
+  await ticket(page).getByRole("button", { name: /^Send paper buy order/ }).click();
+  await expect(page.getByTestId("ticket-msg")).toBeVisible();
+  expect(account.sent).toHaveLength(1);
+  expect(account.sent[0]).toMatchObject({ symbol: "AAPL", side: "buy", qty: 5, type: "market" });
+  await ticket(page).getByRole("button", { name: "See my orders" }).click();
+  await expect(dock(page).getByRole("tabpanel")).toContainText("AAPL");
+  await dock(page).getByRole("button", { name: "Cancel" }).click();
+  await expect.poll(() => account.cancelled).toEqual(["o0"]);
+});
+
+test("changing a reviewed order takes the send button away", async ({ page }) => {
+  await setup(page);
+  await mockOrders(page);
+  await page.getByTestId("studio-top").getByRole("button", { name: "Paper trade" }).click();
+  await ticket(page).getByLabel("Shares").fill("5");
+  await ticket(page).getByRole("button", { name: "Review order" }).click();
+  await expect(ticket(page).getByRole("button", { name: /^Send paper/ })).toBeVisible();
+  await ticket(page).getByLabel("Shares").fill("50");
+  await expect(ticket(page).getByRole("button", { name: /^Send paper/ })).toHaveCount(0);
+  await expect(ticket(page).getByRole("button", { name: "Review order" })).toBeVisible();
+});
+
+test("an order over the limits is refused with the reason, and the limits can be changed", async ({ page }) => {
+  await setup(page);
+  const account = await mockOrders(page, { symbols: [] });
+  await page.getByTestId("studio-top").getByRole("button", { name: "Paper trade" }).click();
+  await ticket(page).getByLabel("Shares").fill("5");
+  await ticket(page).getByRole("button", { name: "Review order" }).click();
+  await expect(page.getByTestId("ticket-review")).toContainText("AAPL is not on the allowlist");
+  await expect(ticket(page).getByRole("button", { name: /^Send paper/ })).toHaveCount(0);
+  await ticket(page).getByRole("button", { name: "See my limits" }).click();
+  await dock(page).getByLabel("Symbols I may trade").fill("aapl, msft");
+  await dock(page).getByRole("button", { name: "Save limits" }).click();
+  await expect.poll(() => account.mandate.symbols).toEqual(["AAPL", "MSFT"]);
+  // The old answer was given under the old limits: it is gone.
+  await ticket(page).getByRole("button", { name: "Review order" }).click();
+  await expect(ticket(page).getByRole("button", { name: /^Send paper/ })).toBeVisible();
+});
+
+test("positions: Close opens the opposite order; Stop all trading refuses new ones", async ({ page }) => {
+  await setup(page);
+  const account = await mockOrders(page, { symbols: ["MSFT"] });
+  await page.getByTestId("dock-ORD").click();
+  await dock(page).getByRole("button", { name: "Close…" }).click();
+  await expect(ticket(page).getByLabel("Symbol")).toHaveValue("MSFT");
+  await expect(ticket(page).getByLabel("Shares")).toHaveValue("10");
+  await expect(ticket(page).getByRole("button", { name: "Sell" })).toHaveAttribute("aria-pressed", "true");
+  await dock(page).getByRole("button", { name: "Stop all trading" }).click();
+  await expect(page.getByTestId("trade-stopped")).toBeVisible();
+  await ticket(page).getByRole("button", { name: "Review order" }).click();
+  await expect(ticket(page).getByRole("button", { name: /^Send paper/ })).toHaveCount(0);
+  expect(account.sent).toEqual([]);
+  await dock(page).getByRole("button", { name: "Allow trading again" }).click();
+  await expect(page.getByTestId("trade-stopped")).toHaveCount(0);
+});
+
+// --- Strategy tester ---
+
+const DAYS = T.slice(0, 60);
+const RUN = {
+  id: "r1", rule: "SMA20>SMA50", strategy: null, symbols: ["MSFT"], interval: "1D", range: "5Y", created_at: now(),
+  labels: { headline: "HISTORICAL SIMULATION, NOT A FORECAST", prices: "ADJ", engine: "us", fees_bps: 0, slip_bps: 5, warmup_bars: 0, sources: [{ name: "yahoo", as_of: now() - 60, age_s: 60 }], data_note: "" },
+  metrics: { final_value: 150_000, total_return: 0.5, annual_return: 0.1, max_drawdown: -0.21, sharpe: 0.81, win_rate: 0.41, profit_factor: 1.7, trade_count: 1 },
+  equity: DAYS.map((t, i) => [t, 100_000 + i * 800]), benchmark: DAYS.map((t, i) => [t, 100_000 + i * 500]),
+  trades: [{ symbol: "MSFT", direction: 1, entry_time: "2021-03-01", exit_time: "2021-05-03", entry_price: 120.1, exit_price: 131.4, size: 832.6, pnl: 9408.4, commission: 0, exit_reason: "signal" }],
+};
+
+async function mockBt(page: Page) {
+  const asked: { symbols: string[] }[] = [];
+  await page.route("**/api/bt/**", (r) => {
+    const path = new URL(r.request().url()).pathname;
+    if (path === "/api/bt/templates") return r.fulfill({ json: { templates: [{ id: "sma_cross", title: "SMA CROSS", summary: "Long above the average.", code: "class SignalEngine: pass" }] } });
+    if (path === "/api/bt/run") return asked.push(r.request().postDataJSON()), r.fulfill({ json: { id: "j1", kind: "bt.run", state: "queued", progress: 0, msg: "", cached: false } });
+    if (path === "/api/bt/runs") return r.fulfill({ json: { runs: [RUN] } });
+    if (path === "/api/bt/runs/r1") return r.fulfill({ json: RUN });
+    return r.fulfill({ status: 404, json: { error: "not mocked" } });
+  });
+  await page.route("**/api/jobs/j1", (r) => r.fulfill({ json: { id: "j1", kind: "bt.run", state: "done", progress: 1, msg: "", cached: false, result: { run_id: "r1" } } }));
+  return asked;
+}
+
+test("the tester starts with the chart's stock, keeps the simulation label, and its tabs change the view", async ({ page }) => {
+  await setup(page);
+  const asked = await mockBt(page);
+  await page.getByTestId("studio-watch").getByRole("button", { name: /MSFT/ }).click();
+  await page.getByTestId("dock-BT").click();
+  await dock(page).getByTestId("bt-template").click();
+  await dock(page).getByTestId("bt-starter").getByRole("button", { name: "Run backtest" }).click();
+  const head = page.getByTestId("tester-head");
+  await expect(head).toBeVisible();
+  expect(asked[0].symbols).toEqual(["MSFT"]);
+  await expect(dock(page)).toContainText("HISTORICAL SIMULATION, NOT A FORECAST");
+  await expect(head.locator('[data-metric="total_return"]')).toContainText("50.00%");
+  await expect(head.locator('[data-metric="max_drawdown"] b')).toHaveClass("down");
+  // The equity line keeps a readable height: a low panel scrolls instead of squashing it.
+  await expect.poll(async () => (await dock(page).locator(".chart").boundingBox())!.height).toBeGreaterThan(200);
+  await head.getByRole("tab", { name: "List of trades" }).click();
+  await expect(head.getByRole("tab", { name: "List of trades" })).toHaveAttribute("aria-selected", "true");
+  await expect(head.locator(".st-tiles")).toHaveCount(0);
+  // The paper account and back: the same test is still open.
+  await mockOrders(page);
+  await dock(page).getByRole("tab", { name: "Paper trading" }).click();
+  await expect(page.getByTestId("studio-trade")).toBeVisible();
+  await dock(page).getByRole("tab", { name: "Strategy tester" }).click();
+  await expect(head).toBeVisible();
+  await expect(main(page)).toHaveAttribute("data-fn", "GP");
+  await dock(page).getByRole("button", { name: "New test" }).click();
+  await expect(dock(page).getByTestId("bt-starter")).toBeVisible();
+  await expect(head).toHaveCount(0);
+});
+
+test("an earlier run opens with a double click", async ({ page }) => {
+  await setup(page);
+  await mockBt(page);
+  await page.getByTestId("dock-BT").click();
+  await page.getByRole("button", { name: "Earlier runs" }).click();
+  await expect(dock(page)).toContainText("1 saved tests");
+  await dock(page).locator("canvas").last().dblclick({ position: { x: 60, y: 36 } });
+  await expect(page.getByTestId("tester-head")).toBeVisible();
+});
+
+// --- Screener ---
+
+const ROWS = [
+  ["AAPL", "Apple Inc.", 340, 3, 0.9, 40e6, 5e12, 0, 1980, 0, 0],
+  ["XOM", "Exxon Mobil", 170, -2, -1.3, 11e6, 7e11, 0, null, 1, 1],
+  ["NVDA", "NVIDIA", 217, -4, -1.8, 127e6, 5.2e12, 0, 1999, 0, 0],
+];
+
+async function openScreener(page: Page) {
+  await setup(page);
+  await page.route("**/api/screener?**", (r) => r.fulfill({ json: env({ rows: ROWS, count: ROWS.length, sectors: ["Technology", "Energy"], industries: ["Semiconductors", "Oil & Gas Production"], countries: ["United States"], market: "US" }) }));
+  await page.route("**/api/screener", (r) => r.fulfill({ json: env({ rows: ROWS, count: ROWS.length, sectors: ["Technology", "Energy"], industries: ["Semiconductors", "Oil & Gas Production"], countries: ["United States"], market: "US" }) }));
+  await cmd(page, "EQS");
+  await expect(page.getByTestId("screener-bar")).toBeVisible();
+}
+const eqsArgs = (page: Page) => page.evaluate(() => {
+  const ps = Object.values(JSON.parse(localStorage.getItem("openterm.workspace")!).panels) as { views: { fn: string; args: string[] }[]; pos: number }[];
+  return ps.map((p) => p.views[p.pos]).find((v) => v.fn === "EQS")?.args.join(" ");
+});
+
+test("screener: a filter is added, changed and removed with buttons", async ({ page }) => {
+  await openScreener(page);
+  const bar = page.getByTestId("screener-bar");
+  await expect(bar).toContainText("3 of 3 stocks");
+  await page.getByTestId("screener-add").click();
+  const form = page.locator(".st-ff");
+  await expect(form.getByRole("button", { name: "Add" })).toBeDisabled();
+  await form.getByLabel("Value").fill("1T");
+  await form.getByRole("button", { name: "Add" }).click();
+  await expect(bar).toContainText("2 of 3 stocks");
+  await bar.getByRole("button", { name: "Change Market cap > 1T" }).click();
+  await form.getByLabel("What").selectOption({ label: "Sector" });
+  await form.getByLabel("Value").selectOption("Energy");
+  await form.getByRole("button", { name: "Change" }).click();
+  await expect(bar).toContainText("1 of 3 stocks");
+  await expect.poll(() => eqsArgs(page)).toBe("SECTOR=ENERGY");
+  await bar.getByRole("button", { name: "Remove Sector: Energy" }).click();
+  await expect(bar).toContainText("3 of 3 stocks");
+});
+
+test("screener: a click on a title sorts, a double click opens the stock's page", async ({ page }) => {
+  await openScreener(page);
+  await expect(page.getByTestId("screener-bar")).toContainText("3 of 3 stocks");
+  const grid = drawer(page).locator(".panel canvas").first();
+  await grid.click({ position: { x: 90, y: 8 } }); // the NAME column
+  await expect.poll(() => eqsArgs(page)).toBe("SORT=+NAME");
+  await grid.click({ position: { x: 90, y: 8 } });
+  await expect.poll(() => eqsArgs(page)).toBe("SORT=-NAME");
+  await grid.dblclick({ position: { x: 20, y: 36 } });
+  await expect(page.getByTestId("symbol-head")).toContainText("NVDA");
+});
+
+test("screener: ready-made screens and the market switch", async ({ page }) => {
+  await openScreener(page);
+  const bar = page.getByTestId("screener-bar");
+  await bar.getByRole("button", { name: "Ready-made screens" }).click();
+  await page.getByRole("menuitem", { name: "Large companies" }).or(page.getByRole("button", { name: "Large companies" })).first().click();
+  await expect.poll(() => eqsArgs(page)).toBe("MCAP>10B");
+  await bar.getByRole("button", { name: "India" }).click();
+  await expect.poll(() => eqsArgs(page)).toBe("MARKET=IN MCAP>10B");
+});
+
+// --- Symbol page ---
+
+test("a company opens in a tab of its own; its tabs move inside it, and the chart stays where it was", async ({ page }) => {
+  const { errors } = await setup(page);
+  await cmd(page, "AAPL DES");
+  const head = page.getByTestId("symbol-head");
+  await expect(head.locator("h1")).toBeVisible();
+  await expect(drawer(page)).toHaveCount(0);
+  const tabs = page.getByTestId("studio-tabs").getByRole("tab");
+  await expect(tabs).toHaveCount(2);
+  await expect(page.getByTestId("symbol-chart")).toBeVisible();
+  await page.getByTestId("symbol-chart").getByRole("button", { name: /5 years/ }).click();
+  await expect(page.getByTestId("symbol-chart").getByRole("button", { name: /5 years/ })).toHaveAttribute("aria-pressed", "true");
+  await head.getByRole("tab", { name: "Financials" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "FA");
+  await head.getByRole("button", { name: "Scores" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "SCORE");
+  // Company news belongs to the page here.
+  await head.getByRole("tab", { name: "News" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "CN");
+  await expect(head).toBeVisible();
+  // Back to a group: the screen one left.
+  await head.getByRole("tab", { name: "Financials" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "SCORE");
+  await expect(tabs).toHaveCount(2);
+  await head.getByRole("button", { name: "See the chart" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "GP");
+  await expect(tabs).toHaveCount(2);
+  // Another company reuses the page's tab.
+  await cmd(page, "MSFT DES");
+  await expect(tabs).toHaveCount(2);
+  await expect(head).toContainText("MSFT");
+  expect(errors).toEqual([]);
+});

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useGuiView } from "../chart/guiParts";
 import { LivePrice } from "../components/LivePrice";
 import { fmtAge, fmtBig, fmtNum, fmtPct, priceOf } from "../format";
 import { fallbackText } from "./fallbackText";
@@ -19,8 +20,7 @@ import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
 import type { Envelope, NewsItem, Quote } from "../net/types";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 import type { FunctionProps } from "./registry";
 
 interface Profile {
@@ -67,7 +67,7 @@ function Range52({ symbol, lo, hi, px }: { symbol: string; lo: number | null; hi
   );
 }
 
-/** Row label on the screen -> glossary term (see gui/glossary.ts) shown as a tooltip in GUI mode. */
+/** Row label on the screen -> glossary term (see gui/glossary.ts) shown as a tooltip in Terminal mode. */
 const TERM_OF: Record<string, string> = {
   "MKT CAP": "MARKET CAP",
   "ENTERPRISE VALUE": "ENTERPRISE VALUE",
@@ -84,7 +84,7 @@ const TERM_OF: Record<string, string> = {
   "DAY RANGE": "DAY RANGE",
 };
 
-/** GUI-only plain labels for the ratio rows (Terminal keeps the codes). */
+/** GUI-only plain labels for the ratio rows (Keyboard only keeps the codes). */
 const GUI_LABEL: Record<string, string> = {
   "MKT CAP": "Market cap",
   "ENTERPRISE VALUE": "Enterprise value",
@@ -103,8 +103,8 @@ const GUI_LABEL: Record<string, string> = {
 };
 
 /**
- * The company blurb. In GUI mode a long one is clamped to about four lines (CSS `.desc-clamp`) with a "Read more"
- * button (a real <button>, so Tab and Enter work). Terminal shows the whole text, as before.
+ * The company blurb. In Terminal mode a long one is clamped to about four lines (CSS `.desc-clamp`) with a "Read more"
+ * button (a real <button>, so Tab and Enter work). Keyboard only shows the whole text, as before.
  */
 function Description({ text, gui }: { text: string; gui: boolean }) {
   const [open, setOpen] = useState(false);
@@ -131,7 +131,8 @@ const NOT_A_COMPANY = new Set(["ETF", "MUTUALFUND", "INDEX", "CURRENCY", "CRYPTO
  */
 export default function DES({ panelId, security, args, source }: FunctionProps) {
   const symbol = security!.symbol;
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  const gui = useGuiShell();
+  const BigChart = useGuiView("symbolChart");
   const [prof, setProf] = useState<Result<Profile>>({});
   const [quote, setQuote] = useState<Result<Quote>>({});
   const [reload, setReload] = useState(0);
@@ -174,7 +175,7 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
     );
   });
 
-  // Unknown symbol (GUI mode): both requests said "no data". Offer the closest company names as one-click next steps.
+  // Unknown symbol (Terminal mode): both requests said "no data". Offer the closest company names as one-click next steps.
   const noData = (e?: string) => !!e && /NO DATA|NOT FOUND/i.test(e);
   const unknown = gui && noData(quote.error) && noData(prof.error);
   const [near, setNear] = useState<NoteAction[]>([]);
@@ -274,14 +275,18 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
   return (
     <div className="des" ref={root}>
       <h2>
-        {name} <span className="acc">{symbol}</span>{" "}
-        <span className="dim">
-          {[p?.exchange ?? q?.exchange, p?.quote_type, p?.currency ?? q?.currency].filter(Boolean).join(" · ")}
-        </span>{" "}
+        {/* The GUI shell shows the name above its tabs, so it hides this one there (studio.css). */}
+        <span className="des-who">
+          {name} <span className="acc">{symbol}</span>{" "}
+          <span className="dim">
+            {[p?.exchange ?? q?.exchange, p?.quote_type, p?.currency ?? q?.currency].filter(Boolean).join(" · ")}
+          </span>{" "}
+        </span>
         {!unknown && <button type="button" className="desc-more" onClick={save} title="Save this page as a PDF report (P)">{gui ? "Save as PDF" : "[P] PDF"}</button>}
         {pdf && <span className="dim" role="status"> {pdf}</span>}
       </h2>
       {isNse(symbol) && !unknown && <RiskLine symbol={symbol} reload={reload} />}
+      {BigChart && !unknown && <BigChart symbol={symbol} quote={quote.env} reload={reload} />}
       {/* Pairs, left to right: price | key figures, accounts | news, holders | company. In a narrow panel they stack in that order.
           Each tile links to the full screen behind it. The forward P/E and EPS come from analyst estimates, so key figures link to EE. */}
       <div className="des-grid">
@@ -305,7 +310,7 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
               <Range52 symbol={symbol} lo={p.low_52w ?? q?.low_52w ?? null} hi={p.high_52w ?? q?.high_52w ?? null} px={q?.price ?? null} />
             </div>
           )}
-          {!unknown && <YearChart symbol={symbol} gui={gui} reload={reload} />}
+          {!unknown && !BigChart && <YearChart symbol={symbol} gui={gui} reload={reload} />}
         </Tile>
 
         {p && (

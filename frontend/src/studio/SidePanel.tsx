@@ -1,0 +1,265 @@
+import { useEffect, useRef, useState } from "react";
+import { editWatchlist, editWatchlistMeta, refreshWatchlists, watchlistList, watchlistVersion } from "../command/watchlists";
+import { fmtAge, fmtBig, fmtChg, fmtPct, priceOf } from "../format";
+import { chg, high, low, pct, price, vol, type QRow } from "../functions/quoteRows";
+import { showsSecurity } from "../functions/registry";
+import { errMessage } from "../net/errText";
+import type { NewsItem, Watchlist } from "../net/types";
+import { marketApi } from "../net/marketApi";
+import { FLAG_COLORS, FLAG_HEX, type FlagColor } from "../functions/wlFlags";
+import { safeHttpUrl } from "../safeUrl";
+import { workspaceApi } from "../net/workspaceApi";
+import { loadJSON, saveJSON, useStore } from "../state/store";
+import { currentView, workspace } from "../state/workspace";
+import { openSearch, run, showSymbol } from "./actions";
+import { Icon } from "./icons";
+import { Menu, MenuButton, type MenuSection } from "./Menu";
+import { Alerts } from "./Alerts";
+import { Objects } from "./Objects";
+import { setSideWidth, SIDE_WIDTH, studio, useMainId, type Side } from "./state";
+import { sortSymbols, type WlSort } from "./labels";
+import { dir } from "./Tabs";
+import { Ticket } from "./Ticket";
+import { useLive } from "./useLive";
+
+const PICK = "openterm.studio.list";
+
+/** Where a quote comes from and how old it is, or why there is none. Always shown: a number without its source is not trusted here. */
+export function Source({ row }: { row: QRow }) {
+  if (row.error) return <span className="err">{row.error}</span>;
+  if (!row.q) return <>Loading…</>;
+  const age = row.ageAtFetch + (Date.now() - row.fetchedAt) / 1000;
+  return row.stale ? <span className="warn">Stale {fmtAge(age).toLowerCase()} · {row.q.source}</span> : <>{row.q.source} · {fmtAge(age).toLowerCase()} ago</>;
+}
+
+function rowMenu(list: Watchlist, symbol: string): MenuSection[] {
+  const flag = list.meta?.flags[symbol];
+  return [
+    { items: [{ label: `Show ${symbol} on the chart`, icon: "candles", run: () => showSymbol(symbol) }, { label: "Company page", icon: "portfolio", run: () => run(`${symbol} DES`) }, { label: "News", icon: "news", run: () => run(`${symbol} CN`) }] },
+    { title: "Flag", items: [...FLAG_COLORS.map((c) => ({ label: c[0] + c.slice(1).toLowerCase(), swatch: FLAG_HEX[c], on: flag === c, run: () => void editWatchlistMeta(list.name, { kind: "flag", symbol, color: c }) })), ...(flag ? [{ label: "No flag", run: () => void editWatchlistMeta(list.name, { kind: "flag", symbol }) }] : [])] },
+    { items: [{ label: "Add a section above…", icon: "plus", run: () => openSearch(`WL ${list.name} SECTION ${symbol} `) }, { label: `Remove ${symbol} from ${list.name}`, icon: "trash", run: () => void editWatchlist(list.name, [], [symbol]) }] },
+  ];
+}
+
+function WatchRows({ list, current }: { list: Watchlist; current?: string }) {
+  const quotes = useLive(list.symbols);
+  const [sort, setSort] = useState<WlSort | null>(null);
+  const [shut, setShut] = useState<ReadonlySet<string>>(new Set());
+  const [menu, setMenu] = useState<{ symbol: string; x: number; y: number } | null>(null);
+  const closeMenu = useRef(() => setMenu(null)).current;
+  // Sections belong to the list's own order. A sorted list has none: "Banks" above a random row would be wrong.
+  const titles = new Map(sort ? [] : (list.meta?.sections ?? []).map((s) => [s.before, s.title]));
+  const value = (s: string, by: WlSort["by"]) => {
+    const r = quotes.get(s);
+    return !r || r.error || !r.q ? null : by === "last" ? price(r) : by === "chg" ? chg(r) : pct(r);
+  };
+  const shown = sortSymbols(list.symbols, sort, value);
+  // Click a header: biggest first (names A to Z), then the other way, then the list's own order again.
+  const next = (by: WlSort["by"]) => setSort(sort?.by !== by ? { by, dir: by === "symbol" ? 1 : -1 } : sort.dir === (by === "symbol" ? 1 : -1) ? { by, dir: -sort.dir as 1 | -1 } : null);
+  const head = (by: WlSort["by"], text: string) => <button type="button" aria-label={`Sort by ${text}`} aria-pressed={sort?.by === by} onClick={() => next(by)}>{text}{sort?.by === by && (sort.dir > 0 ? " ↑" : " ↓")}</button>;
+  let section = "";
+  return (
+    <>
+      <div className="st-wl-h">{head("symbol", "Symbol")}{head("last", "Last")}{head("chg", "Chg")}{head("pct", "Chg%")}</div>
+      <div className="st-wl" role="list">
+        {shown.map((s) => {
+          const title = titles.get(s);
+          if (title !== undefined) section = title;
+          const r = quotes.get(s);
+          const ok = r && !r.error && r.q ? r : undefined;
+          const flag = list.meta?.flags[s] as FlagColor | undefined;
+          return (
+            <div key={s} role="listitem">
+              {title !== undefined && (
+                <button type="button" className="st-wl-s" aria-expanded={!shut.has(title)} onClick={() => setShut((x) => { const n = new Set(x); if (!n.delete(title)) n.add(title); return n; })}>
+                  <Icon name="caret" size={16} /> {title}
+                </button>
+              )}
+              {!(section && shut.has(section)) && (
+                <button
+                  type="button" className={"st-wl-r" + (s === current ? " on" : "")} title={ok?.q?.name ?? s} onClick={() => showSymbol(s)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setMenu({ symbol: s, x: e.clientX, y: e.clientY });
+                  }}
+                >
+                  <span className="st-wl-n">{flag && <i className="st-flag" style={{ background: FLAG_HEX[flag] }} title={`Flag: ${flag.toLowerCase()}`} />}{s}{r?.stale && <i className="warn" title="Old quote"> D</i>}</span>
+                  {ok ? (
+                    <>
+                      <span>{priceOf(s)(price(ok))}</span>
+                      <span className={dir(chg(ok))}>{fmtChg(chg(ok), price(ok), s)}</span>
+                      <span className={dir(pct(ok))}>{fmtPct(pct(ok))}</span>
+                    </>
+                  ) : (
+                    <span className={"st-wl-e" + (r?.error ? " err" : "")}>{r?.error ?? "…"}</span>
+                  )}
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {!shown.length && <div className="st-empty">This list is empty.</div>}
+      </div>
+      {menu && <Menu at={menu} sections={rowMenu(list, menu.symbol)} onClose={closeMenu} dense />}
+    </>
+  );
+}
+
+/** The newest headlines of one security. Asked for only once the symbol has stayed for a moment: walking down a list asks for none. */
+function Headlines({ symbol }: { symbol: string }) {
+  const [state, setState] = useState<{ items: NewsItem[] } | { error: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const t = setTimeout(() => {
+      marketApi.news({ symbol, limit: "3" }).then((e) => alive && setState({ items: e.data.items.slice(0, 3) }), (e) => alive && setState({ error: errMessage(e) }));
+    }, 500);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [symbol]);
+  return (
+    <div className="st-news" data-testid="studio-headlines">
+      <h3>News</h3>
+      {!state ? "Loading…" : "error" in state ? <span className="err">{state.error}</span> : !state.items.length ? "No recent headlines." : state.items.map((n) => {
+        const url = safeHttpUrl(n.url);
+        const meta = <span>{[n.publisher ?? n.source, n.published && `${fmtAge(Math.max(0, Date.now() / 1000 - n.published)).toLowerCase()} ago`].filter(Boolean).join(" · ")}</span>;
+        return url ? <a key={n.id} href={url} target="_blank" rel="noopener noreferrer">{n.title}{meta}</a> : <div key={n.id}>{n.title}{meta}</div>;
+      })}
+    </div>
+  );
+}
+
+function Watch({ current }: { current?: string }) {
+  const lists = useStore(watchlistList, (l) => l);
+  const version = useStore(watchlistVersion, (v) => v);
+  const [picked, setPicked] = useState<string | null>(() => loadJSON<string | null>(PICK, null));
+  const [list, setList] = useState<Watchlist | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
+  const name = lists?.some((l) => l.name === picked) ? picked! : lists?.[0]?.name;
+  useEffect(() => {
+    refreshWatchlists().then(() => setError(null), (e) => setError(errMessage(e)));
+  }, [version, again]);
+  useEffect(() => {
+    if (!name) return setList(null);
+    let alive = true;
+    workspaceApi.watchlist(name).then((l) => alive && setList(l), (e) => alive && setError(errMessage(e)));
+    return () => {
+      alive = false;
+    };
+  }, [name, version, again]);
+  const pick = (n: string) => {
+    saveJSON(PICK, n);
+    setPicked(n);
+  };
+  return (
+    <section className="st-watch" aria-label="Watchlist" data-testid="studio-watch">
+      <header className="st-ph">
+        <MenuButton label="Choose a watchlist" className="st-name" sections={() => [{ items: (lists ?? []).map((l) => ({ label: l.name, hint: String(l.count), on: l.name === name, run: () => pick(l.name) })) }, { items: [{ label: "New watchlist…", icon: "plus", run: () => openSearch("WL ") }] }]}>
+          <b>{name ?? "Watchlist"}</b> <Icon name="caret" size={18} />
+        </MenuButton>
+        <span className="st-fill" />
+        {name && <button type="button" className="st-i" aria-label="Add symbol" title="Add symbol" onClick={() => openSearch(`WL ${name} ADD `)}><Icon name="plus" size={24} /></button>}
+        {name && <button type="button" className="st-i" aria-label="Open the full watchlist" title="Open the full watchlist" onClick={() => run(`WL ${name}`)}><Icon name="tab" size={24} /></button>}
+        {name && (
+          <MenuButton label="Watchlist options" className="st-i" dense sections={() => [{ items: [{ label: "New watchlist…", icon: "plus", run: () => openSearch("WL ") }, { label: "All watchlists", icon: "watchlist", run: () => run("WL") }] }, { items: [{ label: `Delete ${name}…`, icon: "trash", hint: "press Enter to confirm", run: () => openSearch(`WL DEL ${name}`) }] }]}>
+            <Icon name="dots" size={24} />
+          </MenuButton>
+        )}
+      </header>
+      {error ? (
+        <div className="st-empty"><span className="err">{error}</span><button type="button" className="st-pill" onClick={() => setAgain((n) => n + 1)}>Try again</button></div>
+      ) : lists && !name ? (
+        <div className="st-empty">You have no watchlist yet.<button type="button" className="st-pill" onClick={() => openSearch("WL MAIN ADD ")}>Create one</button></div>
+      ) : (
+        <>
+          {list && <WatchRows key={list.name} list={list} current={current} />}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Details({ symbol }: { symbol: string }) {
+  const row = useLive([symbol]).get(symbol);
+  const q = row?.q;
+  const px = priceOf(symbol);
+  const stat = (label: string, v: string | null) => v && <div key={label}><span>{label}</span><b>{v}</b></div>;
+  const num = (v: number | null | undefined) => (v == null ? null : px(v));
+  return (
+    <section className="st-det" aria-label={`Details of ${symbol}`} data-testid="studio-details">
+      <div className="st-det-h"><i className="st-logo" aria-hidden="true">{symbol.replace(/[^A-Z0-9]/gi, "").slice(0, 2)}</i><div><b>{symbol}</b><span>{q?.name}</span></div></div>
+      {q?.exchange && <span className="st-chip">{q.exchange}</span>}
+      {row && !row.error && q && (
+        <div className="st-det-p">
+          <b>{px(price(row))}</b> <small>{q.currency}</small>
+          <div className={dir(chg(row))}>{fmtChg(chg(row), price(row), symbol)} {fmtPct(pct(row))}</div>
+        </div>
+      )}
+      <div className="st-src">{row ? <Source row={row} /> : "Loading…"}</div>
+      <div className="st-acts">
+        <button type="button" className="st-pill" onClick={() => run(`${symbol} DES`)}>Company</button>
+        <button type="button" className="st-pill" onClick={() => run(`${symbol} CN`)}>News</button>
+        <button type="button" className="st-pill" onClick={() => run(`${symbol} FA`)}>Financials</button>
+      </div>
+      <Headlines symbol={symbol} />
+      {row && !row.error && q && (
+        <>
+          <h3>Key stats</h3>
+          <div className="st-stats">
+            {stat("Volume", vol(row) == null ? null : fmtBig(vol(row)))}
+            {stat("Open", num(q.open))}
+            {stat("Day high", num(high(row)))}
+            {stat("Day low", num(low(row)))}
+            {stat("Previous close", num(q.prev_close))}
+            {stat("52-week high", num(q.high_52w))}
+            {stat("52-week low", num(q.low_52w))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Drag (or arrow keys) to change the panel's width. */
+function Resizer({ width }: { width: number }) {
+  return (
+    <div
+      className="st-rz" role="separator" aria-orientation="vertical" aria-label="Panel width" tabIndex={0}
+      aria-valuenow={width} aria-valuemin={SIDE_WIDTH.min} aria-valuemax={SIDE_WIDTH.max}
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.stopPropagation(); // the arrows would also move the chart
+        setSideWidth(width + (e.key === "ArrowLeft" ? 20 : -20));
+      }}
+      onPointerDown={(e) => {
+        const [x, el] = [e.clientX, e.currentTarget];
+        el.setPointerCapture(e.pointerId);
+        el.onpointermove = (m) => setSideWidth(width + x - m.clientX);
+        el.onpointerup = () => (el.onpointermove = null);
+      }}
+    />
+  );
+}
+
+/** The panel at the right: the watchlist with the main tab's security below it, the alerts, the chart's objects, or a new paper order. */
+export function SidePanel({ side }: { side: Side }) {
+  const width = useStore(studio, (s) => s.width);
+  const id = useMainId();
+  const symbol = useStore(workspace, (s) => {
+    const v = currentView(s.panels[id]);
+    return showsSecurity(v) ? v.security?.symbol : undefined;
+  });
+  return (
+    <aside className="st-side" data-testid="studio-side" data-side={side} style={{ width }}>
+      <Resizer width={width} />
+      {side === "alerts" ? <Alerts symbol={symbol} /> : side === "objects" ? <Objects panelId={id} /> : side === "order" ? <Ticket /> : (
+        <>
+          <Watch current={symbol} />
+          {symbol && <Details key={symbol} symbol={symbol} />}
+        </>
+      )}
+    </aside>
+  );
+}

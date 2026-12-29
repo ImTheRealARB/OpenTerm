@@ -12,9 +12,8 @@ import { fmtAge } from "../format";
 import { PanelNote } from "../components/PanelNote";
 import type { ApiError } from "../net/core";
 import type { Envelope } from "../net/types";
-import { settingsStore, updateSettings } from "../settings/runtime";
+import { updateSettings, useGuiShell } from "../settings/runtime";
 import { usePanelId } from "../state/panelContext";
-import { useStore } from "../state/store";
 import { isKeyRequired, KeyRequiredLine } from "./KeyRequiredLine";
 import { refreshPanel, useStaleFollowUp } from "./panelRefresh";
 
@@ -76,7 +75,7 @@ function NseOff({ onDone }: { onDone: () => void }) {
  * `usage` (optional) is the command's syntax, shown only for a bad-request error.
  */
 export function ErrorLine({ error, hasData, usage }: { error: ApiError | null; hasData: boolean; usage?: string }) {
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  const gui = useGuiShell();
   const panelId = usePanelId();
   if (!error) return null;
   if (isKeyRequired(error)) return <KeyRequiredLine error={error} />;

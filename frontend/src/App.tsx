@@ -3,6 +3,7 @@ import { saveLayout } from "./command/layouts";
 import { MARKET_SUFFIX } from "./command/markets";
 import { applySectorWord } from "./command/sectorKeys";
 import type { Sector } from "./command/sectors";
+import { execute } from "./command/execute";
 import { info, statusMsg } from "./command/status";
 import { isFunction, loadModule } from "./functions/registry";
 import { IDLE, isLive, keysToRow, numberSelectKey, type NumberSelectState } from "./keys/numberSelect";
@@ -12,15 +13,17 @@ import { TopBar } from "./components/TopBar";
 import { Workspace } from "./components/Workspace";
 import { openWindowMenu, windowMenuKey } from "./components/windowMenuRun";
 import { match } from "./keys/keys";
+import { stepChart } from "./chart/undo";
 import { dispatchPanelKey } from "./keys/panelKeys";
 import { refreshPanelOrSay } from "./functions/panelRefresh";
 import { exportPanelCsv } from "./functions/tableExport";
 import { LazyPiece } from "./components/LazyPiece";
 import { GuiHelpDrawer, GuiOverlays, GuiSidebar, GuiTop, toggleHelp } from "./gui";
 import { TabStrip } from "./gui/TabStrip";
+import { StudioHost } from "./studio/StudioHost";
 import { useTabsOn } from "./gui/tabsState";
 import { useStatusBarShown } from "./gui/statusBarState";
-import { getSettings, settingsStore, toggleMode } from "./settings/runtime";
+import { getSettings, settingsStore, toggleMode, useGuiShell } from "./settings/runtime";
 import { loadJSON, saveJSON, useStore } from "./state/store";
 import {
   closePanel, currentView, cyclePanel, focusPanel, historyStep, resizeFocused, splitOrSay, toggleMaximize, workspace,
@@ -45,12 +48,13 @@ const loadTape = () => import("./home/TapeBar").then((m) => m.TapeBar as Compone
 export function App() {
   const [cheatsheet, setCheatsheet] = useState(false);
   const [hud, setHud] = useState(() => loadJSON("openterm.hud", false));
-  // GUI mode: the same panels and command line, wrapped in a menu bar and sidebar. Terminal mode renders none of that.
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
-  // GUI mode hides the status bar until the user turns it on (menu bar button); Terminal mode always shows it.
+  // Terminal mode: the same panels and command line, wrapped in a menu bar and sidebar. Keyboard only mode renders none of that.
+  const gui = useGuiShell();
+  // Terminal mode hides the status bar until the user turns it on (menu bar button); Keyboard only mode always shows it.
   const statusShown = useStatusBarShown();
   const tabsPref = useTabsOn();
   const tapeOn = useStore(settingsStore, (s) => s.tape);
+  const studio = useStore(settingsStore, (s) => s.shell === "gui"); // the chart-first shell brings its own frame (studio/)
   const tabs = gui && tabsPref; // GUI tabs layout: the tab strip sits above the command line, like a browser
 
   useEffect(() => saveJSON("openterm.hud", hud), [hud]);
@@ -159,6 +163,9 @@ export function App() {
       // Plain keys belong to the command line while it has focus.
       if (inInput && !modified && !fnKey && m.action !== "escape" && m.action !== "nextPanel" && m.action !== "prevPanel") return;
 
+      // In a text field Ctrl+Z belongs to the text, not to the chart.
+      if ((m.action === "undo" || m.action === "redo") && (e.target as HTMLElement).closest?.("input, textarea, [contenteditable]")) return;
+
       e.preventDefault();
       if (m.action in SECTOR_ACTIONS) {
         sectorKey(SECTOR_ACTIONS[m.action]);
@@ -214,6 +221,10 @@ export function App() {
         case "historyForward":
           historyStep(1);
           break;
+        case "undo":
+        case "redo":
+          if (!stepChart(workspace.get().focus, m.action)) info("UNDO WORKS ON A CHART (GP)");
+          break;
         case "refresh":
           refreshPanelOrSay(workspace.get().focus); // calls what the panel registered, whatever key `refresh` is bound to
           break;
@@ -251,9 +262,10 @@ export function App() {
           toggleMode();
           break;
         case "helpDrawer":
-          // The drawer is part of the GUI shell; in terminal mode say so instead of doing nothing silently.
-          if (getSettings().mode === "gui") toggleHelp(workspace.get().focus);
-          else info("HELP DRAWER IS A GUI MODE FEATURE: ALT+G SWITCHES MODE, OR USE HELP <FUNCTION>");
+          // The drawer is part of the Terminal shell; in keyboard only mode say so instead of doing nothing silently.
+          if (getSettings().shell === "gui") execute(`HELP ${currentView(workspace.get().panels[workspace.get().focus]).fn ?? ""}`.trim());
+          else if (getSettings().shell !== "keyboard") toggleHelp(workspace.get().focus);
+          else info("HELP DRAWER IS A TERMINAL MODE FEATURE: ALT+G SWITCHES MODE, OR USE HELP <FUNCTION>");
           break;
       }
     };
@@ -263,6 +275,25 @@ export function App() {
   // re-registering the global key listener on every render would be pure churn.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- numberSelectStep touches only a ref and stores
   }, [cheatsheet]);
+
+  const overlay = cheatsheet && (
+    <div className="overlay">
+      <LazyPiece load={loadShortcuts} />
+      <div className="dim">ESC TO CLOSE</div>
+    </div>
+  );
+  const perfHud = hud && (
+    <div className="hud">
+      <LazyPiece load={loadHud} />
+    </div>
+  );
+  if (studio)
+    return (
+      <>
+        <StudioHost>{overlay}</StudioHost>
+        {perfHud}
+      </>
+    );
 
   return (
     <div className={"app" + (tabs ? " has-tabs" : "") + (tapeOn ? " has-tape" : "")}>
@@ -274,29 +305,16 @@ export function App() {
         </div>
       )}
       {gui && <GuiTop />}
-      {/* Same element tree in both modes so switching never remounts the panels. In terminal mode CSS makes .app-body
+      {/* Same element tree in both modes so switching never remounts the panels. In keyboard only mode CSS makes .app-body
           `display: contents`, i.e. the wrapper disappears from the layout and the grid looks exactly as before. */}
       <div className="app-body">
         {gui && <GuiSidebar />}
         {gui && <GuiHelpDrawer />}
-        <Workspace
-          overlay={
-            cheatsheet && (
-              <div className="overlay">
-                <LazyPiece load={loadShortcuts} />
-                <div className="dim">ESC TO CLOSE</div>
-              </div>
-            )
-          }
-        />
+        <Workspace overlay={overlay} />
       </div>
       {gui && <GuiOverlays />}
       {(!gui || statusShown) && <StatusBar />}
-      {hud && (
-        <div className="hud">
-          <LazyPiece load={loadHud} />
-        </div>
-      )}
+      {perfHud}
     </div>
   );
 }

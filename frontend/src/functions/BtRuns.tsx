@@ -7,11 +7,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtMetric, METRIC_ROWS, type MetricRow } from "../bt/metricsFormat";
 import { runSource } from "../bt/ruleParse";
+import { useGuiView } from "../chart/guiParts";
 import { ChartView, type BarData, type ChartHandle } from "../chart/ChartView";
 import { Grid, type CellColor, type Column, type GridHandle } from "../components/Grid";
 import { PanelNote } from "../components/PanelNote";
 import { fmtAge } from "../format";
-import { registerPanelKeys } from "../keys/panelKeys";
+import { dispatchPanelKey, registerPanelKeys } from "../keys/panelKeys";
 import { btApi } from "../net/btApi";
 import type { BtCompare, BtRunCard } from "../net/types";
 import { replaceView } from "../state/workspace";
@@ -164,6 +165,11 @@ export default function BtRuns({ panelId }: { panelId: number }) {
     [panelId, latest],
   );
 
+  // GUI shell: buttons for the panel's keys, and a double click opens a run.
+  const gui = useGuiView("tester") !== undefined;
+  const button = (name: string, key: string) => <button type="button" className="st-pill" onClick={() => dispatchPanelKey(panelId, new KeyboardEvent("keydown", { key }))}>{name}</button>;
+  const open = (i: number) => rows[i] && replaceView(panelId, (view) => ({ ...view, args: ["OPEN", rows[i].id] }));
+
   if (error)
     return (
       <div className="fn bt">
@@ -183,7 +189,8 @@ export default function BtRuns({ panelId }: { panelId: number }) {
       </div>
     );
     return (
-      <div className="fn">
+      <div className="fn bt-own">
+        {gui && <div className="st-sub">{button("Back to the list", "q")}{button(view === "METRICS" ? "Show the lines" : "Show the figures", "v")}{button("Save as CSV", "e")}</div>}
         <div className="line">
           <span className="acc">BT COMPARE</span> <span className="dim">B - A · {cmp.a.labels?.headline}</span>
         </div>
@@ -198,9 +205,9 @@ export default function BtRuns({ panelId }: { panelId: number }) {
             </span>
           ))}
         </div>
-        <div className="line dim">
+        {!gui && <div className="line dim">
           VIEW <span className="bt-view acc">{view}</span> · V SWITCH (METRICS / EQUITY LINES) · BACKSPACE BACK · E EXPORT
-        </div>
+        </div>}
         {view === "METRICS" ? (
           <Grid ref={grid} columns={DIFF_COLS} rows={diffRows} />
         ) : (
@@ -211,15 +218,15 @@ export default function BtRuns({ panelId }: { panelId: number }) {
     );
   }
   return (
-    <div className="fn">
-      <div className="line">
+    <div className="fn bt-own">
+      {gui ? <div className="st-sub">{button("Open", "Enter")}{button("Mark to compare", "c")}{button("Save as CSV", "e")}<span className="st-src">{runs.length} saved tests (the last 200). Double-click one to open it, or mark two to compare them.</span></div> : <div className="line">
         <span className="acc">BT RUNS</span> <span className="dim">{runs.length} STORED (LAST 200) · J/K MOVE · ENTER OPEN · C MARK TWO TO COMPARE · E EXPORT</span>
-      </div>
+      </div>}
       {msg && <div className="dim">{msg}</div>}
       {runs.length ? (
-        <Grid ref={grid} columns={COLS} rows={rows} />
+        <Grid ref={grid} columns={COLS} rows={rows} onOpen={gui ? open : undefined} />
       ) : (
-        <PanelNote kind="empty" hint="Start one: BT AAPL SMA20>SMA50 1D 5Y (BT <SYMBOLS> <RULE> stores it here). In GUI mode type it in the command line at the top.">
+        <PanelNote kind="empty" hint="Start one: BT AAPL SMA20>SMA50 1D 5Y (BT <SYMBOLS> <RULE> stores it here). In Terminal mode type it in the command line at the top.">
           NO RUNS YET
         </PanelNote>
       )}

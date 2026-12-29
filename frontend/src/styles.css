@@ -20,7 +20,7 @@
   --hdr: #d9d9d9;
   --menu: #7e001e;
   --menu-fg: #ffffff;
-  /* Pro-terminal tokens, used by GUI mode (gui.css). They follow the theme, so a theme switch never leaves them unreadable. */
+  /* Pro-terminal tokens, used by Terminal mode (gui.css). They follow the theme, so a theme switch never leaves them unreadable. */
   --field: var(--fg); --field-fg: var(--bg); /* input fields and dropdowns */
   --go: var(--up); --go-fg: var(--bg); /* the GO key */
   --font-base: "JetBrains Mono", "IBM Plex Mono", Consolas, "Cascadia Mono", Menlo, monospace;
@@ -62,7 +62,7 @@ input, button { font: inherit; color: inherit; background: none; border: 0; outl
 .app.has-tape { grid-template-rows: 22px var(--row) 1fr 16px 18px; }
 .tape-slot { overflow: hidden; min-width: 0; }
 
-/* The wrapper around [sidebar] + workspace exists in both modes (so switching never remounts panels). In terminal mode it
+/* The wrapper around [sidebar] + workspace exists in both modes (so switching never remounts panels). In keyboard only mode it
    vanishes from the layout; gui.css makes it a flex row. */
 .app-body { display: contents; }
 

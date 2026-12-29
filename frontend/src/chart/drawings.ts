@@ -17,6 +17,7 @@ export const DRAW_KINDS = [
   "FIBEXT", "FIBTIME", "FIBFAN", "PITCHFORK", "GANNFAN",
   "LONG", "SHORT",
   "XABCD", "ELLIOTT5", "ELLIOTTABC",
+  "BRUSH", "ICON",
 ] as const;
 export type DrawKind = (typeof DRAW_KINDS)[number];
 
@@ -28,16 +29,23 @@ export interface Drawing {
   id: string;
   kind: DrawKind;
   pts: DPoint[];
-  /** TEXT / NOTE: the text shown. LONG / SHORT: "ACCOUNT RISK%" (e.g. "100000 1"). Any other tool: its name in the object tree. */
+  /** TEXT / NOTE: the text shown. LONG / SHORT: "ACCOUNT RISK%" (e.g. "100000 1"). ICON: the symbol. Any other tool: its name in the object tree. */
   label?: string;
   /** Object tree: hidden drawings are not drawn and cannot be picked. */
   hidden?: boolean;
   /** Object tree: a locked drawing cannot be deleted or re-anchored until it is unlocked. */
   locked?: boolean;
+  /** Line colour (#rrggbb), width in px (1 to 4) and style. Absent = the shell's default look. */
+  color?: string;
+  width?: number;
+  dash?: "dashed" | "dotted";
 }
+/** Limits of the style fields. Mirrored in backend/openterm/drawings.py. */
+export const DRAW_WIDTHS = [1, 2, 3, 4] as const;
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
 
 /**
- * One row per tool: its on-screen name, how many anchors it takes (min..max; only PATH varies) and whether placing it asks
+ * One row per tool: its on-screen name, how many anchors it takes (min..max; only PATH and BRUSH vary) and whether placing it asks
  * for text afterwards (`ask`: TEXT = the words to show, RISK = account size and risk % for the position planner).
  */
 interface ToolSpec {
@@ -77,7 +85,14 @@ export const TOOLS: Record<DrawKind, ToolSpec> = {
   XABCD: { name: "XABCD PATTERN", min: 5, max: 5 },
   ELLIOTT5: { name: "ELLIOTT IMPULSE (1-5)", min: 6, max: 6 },
   ELLIOTTABC: { name: "ELLIOTT CORRECTION (A-C)", min: 4, max: 4 },
+  BRUSH: { name: "BRUSH", min: 2, max: 200 },
+  ICON: { name: "ICON", min: 1, max: 1, ask: "TEXT" },
 };
+/** Tools that end when the user says so (Shift+Enter), not at a fixed number of anchors. */
+export const isOpenEnded = (kind: DrawKind): boolean => TOOLS[kind].max > TOOLS[kind].min;
+/** Side of an icon in px, by the drawing's width (1 to 4). */
+export const ICON_PX = [18, 26, 40, 60] as const;
+export const ICON_DEFAULT = "★";
 
 /** Anchors a tool takes (the most it takes, for PATH). Kept under the Phase 19 names so older code reads the same. */
 export const NEEDED = Object.fromEntries(DRAW_KINDS.map((k) => [k, TOOLS[k].max])) as Record<DrawKind, number>;
@@ -140,8 +155,10 @@ export type Tone = "up" | "down";
 /** What the painter draws. Coordinates are CSS pixels inside the chart box. */
 export type Prim =
   | ({ k: "seg"; dash?: boolean } & Seg)
-  | { k: "poly"; xs: number[]; ys: number[]; closed: boolean; fill?: Tone; dash?: boolean }
+  | { k: "poly"; xs: number[]; ys: number[]; closed: boolean; fill?: Tone; dash?: boolean; /** Drawn as a curve through the points. */ smooth?: boolean }
   | { k: "ellipse"; cx: number; cy: number; rx: number; ry: number }
+  /** One symbol, centred on x, y; `size` = its side in px. */
+  | { k: "icon"; x: number; y: number; text: string; size: number }
   | { k: "text"; x: number; y: number; text: string; tone?: Tone; box?: boolean; align?: "left" | "center" };
 
 interface XY {
@@ -174,6 +191,44 @@ export function timeToLogical(t: number, times: ArrayLike<number>): number {
     else hi = mid;
   }
   return lo + (t - times[lo]) / (times[lo + 1] - times[lo]);
+}
+
+/** The other way round: the time at a fractional bar index (whole seconds, never below 0, which the store refuses). */
+export function logicalToTime(l: number, times: ArrayLike<number>): number {
+  const n = times.length;
+  if (n < 2) return n ? times[0] : NaN;
+  const i = Math.max(0, Math.min(n - 2, Math.floor(l)));
+  return Math.max(0, Math.round(times[i] + (l - i) * (times[i + 1] - times[i])));
+}
+
+/**
+ * Thins a hand-drawn line out to at most `max` points (the Ramer-Douglas-Peucker method, worst place first). It starts with the straight
+ * line between the two ends and keeps adding the point that is farthest off, until none is more than `tol` px off or `max` is reached.
+ * Each round looks at one stretch only, so a long scribble costs at most `max` passes over it.
+ */
+export function thin<T extends { x: number; y: number }>(ps: readonly T[], max: number, tol = 1): T[] {
+  if (ps.length < 3) return [...ps];
+  /** The point between a and b that is farthest from the straight line a-b. */
+  const stretch = (a: number, b: number) => {
+    const line = { x1: ps[a].x, y1: ps[a].y, x2: ps[b].x, y2: ps[b].y };
+    let [at, off] = [-1, tol];
+    for (let i = a + 1; i < b; i++) {
+      const d = distToSegment(ps[i].x, ps[i].y, line);
+      if (d > off) [at, off] = [i, d];
+    }
+    return { a, b, at, off };
+  };
+  const keep = [0, ps.length - 1];
+  const open = [stretch(0, ps.length - 1)];
+  while (keep.length < max) {
+    let worst = -1;
+    open.forEach((s, i) => { if (s.at >= 0 && (worst < 0 || s.off > open[worst].off)) worst = i; });
+    if (worst < 0) break;
+    const { a, b, at } = open[worst];
+    keep.push(at);
+    open.splice(worst, 1, stretch(a, at), stretch(at, b));
+  }
+  return keep.sort((a, b) => a - b).map((i) => ps[i]);
 }
 
 /**
@@ -391,6 +446,10 @@ export function prims(d: Drawing, g: Geo, bars?: BarsCtx): Prim[] {
       if (!q) return [];
       return [seg({ x: q.x, y: 0 }, { x: q.x, y: g.height ?? 4000 }), seg({ x: 0, y: q.y }, { x: g.width, y: q.y }, { price: d.pts[0].p }), text(q.x + 3, 12, fmtTime(d.pts[0].t))];
     }
+    case "ICON": {
+      const q = at(g, d.pts[0]);
+      return q ? [{ k: "icon", x: q.x, y: q.y, text: d.label?.trim() || ICON_DEFAULT, size: ICON_PX[(d.width ?? 2) - 1] }] : [];
+    }
     case "TEXT":
     case "NOTE":
     case "ARROWUP":
@@ -408,6 +467,8 @@ export function prims(d: Drawing, g: Geo, bars?: BarsCtx): Prim[] {
   if (!ps) return [];
   const [a, b, c] = ps;
   switch (d.kind) {
+    case "BRUSH":
+      return [{ k: "poly", xs: ps.map((q) => q.x), ys: ps.map((q) => q.y), closed: false, smooth: true }];
     case "RAY":
       return [seg(a, rayEnd(a, b, g))];
     case "XLINE":
@@ -565,7 +626,7 @@ export function prims(d: Drawing, g: Geo, bars?: BarsCtx): Prim[] {
  * before that the anchors so far joined by a line, so the user sees where the next one goes.
  */
 export function pendingPrims(kind: DrawKind, pts: DPoint[], g: Geo, bars?: BarsCtx): Prim[] {
-  if (pts.length >= TOOLS[kind].min && (pts.length >= TOOLS[kind].max || kind === "PATH")) return prims({ id: "pending", kind, pts }, g, bars);
+  if (pts.length >= TOOLS[kind].min && (pts.length >= TOOLS[kind].max || isOpenEnded(kind))) return prims({ id: "pending", kind, pts }, g, bars);
   const ps = allAt(g, pts);
   if (!ps || !ps.length) return [];
   return ps.length === 1 ? [{ k: "poly", xs: [ps[0].x - 3, ps[0].x + 3, ps[0].x + 3, ps[0].x - 3], ys: [ps[0].y - 3, ps[0].y - 3, ps[0].y + 3, ps[0].y + 3], closed: true }] : [{ k: "poly", xs: ps.map((q) => q.x), ys: ps.map((q) => q.y), closed: false }];
@@ -583,6 +644,7 @@ export function distToSegment(px: number, py: number, s: Seg): number {
 /** Pixel distance from a point to a primitive's outline (text: its approximate box). */
 export function distToPrim(px: number, py: number, p: Prim): number {
   if (p.k === "seg") return distToSegment(px, py, p);
+  if (p.k === "icon") return Math.max(0, Math.abs(px - p.x) - p.size / 2, Math.abs(py - p.y) - p.size / 2);
   if (p.k === "text") {
     const w = p.text.length * 7;
     const x0 = p.align === "center" ? p.x - w / 2 : p.x;
@@ -641,7 +703,7 @@ export function parseDrawings(raw: unknown): Drawing[] {
   for (const d of raw) {
     if (out.length >= MAX_DRAWINGS) break;
     if (!d || typeof d !== "object") continue;
-    const { id, kind, pts, label, hidden, locked } = d as Record<string, unknown>;
+    const { id, kind, pts, label, hidden, locked, color, width, dash } = d as Record<string, unknown>;
     if (typeof id !== "string" || !id || id.length > 24 || !isKind(kind)) continue;
     if (!Array.isArray(pts) || pts.length < TOOLS[kind].min || pts.length > TOOLS[kind].max) continue;
     if (!pts.every((p) => p && finite((p as DPoint).t) && finite((p as DPoint).p))) continue;
@@ -649,6 +711,9 @@ export function parseDrawings(raw: unknown): Drawing[] {
     if (typeof label === "string" && label) dr.label = label.slice(0, LABEL_MAX);
     if (hidden === true) dr.hidden = true;
     if (locked === true) dr.locked = true;
+    if (typeof color === "string" && COLOR_RE.test(color)) dr.color = color;
+    if ((DRAW_WIDTHS as readonly unknown[]).includes(width)) dr.width = width as number;
+    if (dash === "dashed" || dash === "dotted") dr.dash = dash;
     out.push(dr);
   }
   return out;

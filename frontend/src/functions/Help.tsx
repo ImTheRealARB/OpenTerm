@@ -5,7 +5,7 @@ import { useStore } from "../state/store";
 import { FUNCTIONS, FUNCTION_LIST, type FunctionProps } from "./registry";
 
 export default function Help({ args }: FunctionProps) {
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  const terminal = useStore(settingsStore, (s) => s.shell === "terminal"); // the tour and the welcome card explain that mode's frame
   const code = args[0]?.toUpperCase();
   if (code) {
     const def = FUNCTIONS.get(code);
@@ -22,9 +22,9 @@ export default function Help({ args }: FunctionProps) {
   return (
     <div>
       <h2>FUNCTIONS</h2>
-      {gui && (
+      {terminal && (
         <div data-testid="help-gui-line" onKeyDown={chromeKeyDown}>
-          GUI MODE: <button type="button" className="gw-link" onClick={startTour}>Take the tour</button> ·{" "}
+          TERMINAL MODE: <button type="button" className="gw-link" onClick={startTour}>Take the tour</button> ·{" "}
           <button type="button" className="gw-link" onClick={showWelcome}>Show welcome card</button> · ? ON A PANEL EXPLAINS IT (ALT+H)
         </div>
       )}

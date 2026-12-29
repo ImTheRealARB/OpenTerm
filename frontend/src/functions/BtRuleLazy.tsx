@@ -1,14 +1,14 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 
-type Builder = ComponentType<{ onRun: (rule: string, symbol: string) => void }>;
+type Builder = ComponentType<{ onRun: (rule: string, symbol: string) => void; start?: string }>;
 let cached: Builder | undefined;
 
-/** GUI mode only: loads the rule builder (its own chunk) after the empty BT panel shows. Terminal mode renders nothing. */
-export function BtRuleLazy({ onRun }: { onRun: (rule: string, symbol: string) => void }) {
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
-  const [Comp, setComp] = useState<Builder | undefined>(cached);
+/** Terminal mode only: loads the rule builder (its own chunk) after the empty BT panel shows. Keyboard only mode renders nothing. */
+export function BtRuleLazy({ onRun, start }: { onRun: (rule: string, symbol: string) => void; start?: string }) {
+  const gui = useGuiShell();
+  // A function handed to useState is CALLED for the first value, so a component must be wrapped: without this the second visit crashed.
+  const [Comp, setComp] = useState<Builder | undefined>(() => cached);
   useEffect(() => {
     if (!gui || Comp) return;
     let alive = true;
@@ -24,5 +24,5 @@ export function BtRuleLazy({ onRun }: { onRun: (rule: string, symbol: string) =>
       alive = false;
     };
   }, [gui, Comp]);
-  return gui && Comp ? <Comp onRun={onRun} /> : null;
+  return gui && Comp ? <Comp onRun={onRun} start={start} /> : null;
 }

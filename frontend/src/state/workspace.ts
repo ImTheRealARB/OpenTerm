@@ -1,6 +1,7 @@
 import type { SecurityRef } from "../command/markets";
 import { MAX_PANELS } from "./layoutState";
-import { propagate, type LinkGroup } from "./linkGroups";
+import { gridSync } from "./gridSync";
+import { propagate, spread, type LinkGroup } from "./linkGroups";
 import { memResetAll } from "./panelMemory";
 import { createStore, loadJSON, saveJSON } from "./store";
 
@@ -32,6 +33,8 @@ export interface WorkspaceState {
   maximized: number | null;
   /** Named layout this workspace was last saved as or loaded from (Ctrl+S re-saves it). */
   name?: string;
+  /** GUI mode's multi-chart layout: the charts shown together in one tab (two or more). The other modes show them as tiles anyway. */
+  grid?: number[];
 }
 
 const KEY = "openterm.workspace";
@@ -57,6 +60,12 @@ function leafIds(l: Layout, out: number[] = []): number[] {
   return out;
 }
 
+/** A grid without a panel that is gone; one chart alone is no grid. */
+const gridWithout = (s: WorkspaceState, id: number): number[] | undefined => {
+  const left = s.grid?.filter((x) => x !== id);
+  return left && left.length > 1 ? left : undefined;
+};
+
 export const panelOrder = (s: WorkspaceState) => leafIds(s.layout);
 
 function mapLeaf(l: Layout, id: number, f: (leaf: Layout) => Layout): Layout {
@@ -64,7 +73,7 @@ function mapLeaf(l: Layout, id: number, f: (leaf: Layout) => Layout): Layout {
   return { ...l, a: mapLeaf(l.a, id, f), b: mapLeaf(l.b, id, f) };
 }
 
-function removeLeaf(l: Layout, id: number): Layout | null {
+export function removeLeaf(l: Layout, id: number): Layout | null {
   if (l.t === "leaf") return l.id === id ? null : l;
   const a = removeLeaf(l.a, id);
   const b = removeLeaf(l.b, id);
@@ -109,7 +118,7 @@ export function closePanel(id = workspace.get().focus): void {
   workspace.set((s) => {
     const order = panelOrder(s);
     if (order.length === 1) {
-      return { ...s, panels: { [id]: { id, views: [{ args: [] }], pos: 0 } }, maximized: null };
+      return { ...s, panels: { [id]: { id, views: [{ args: [] }], pos: 0 } }, maximized: null, grid: undefined };
     }
     const layout = removeLeaf(s.layout, id)!;
     const panels = { ...s.panels };
@@ -117,7 +126,7 @@ export function closePanel(id = workspace.get().focus): void {
     const idx = order.indexOf(id);
     const remaining = panelOrder({ ...s, layout });
     const focus = s.focus === id ? remaining[Math.min(idx, remaining.length - 1)] : s.focus;
-    return { ...s, layout, panels, focus, maximized: s.maximized === id ? null : s.maximized };
+    return { ...s, layout, panels, focus, maximized: s.maximized === id ? null : s.maximized, grid: gridWithout(s, id) };
   });
 }
 
@@ -180,14 +189,32 @@ export function setUsesSecurity(fn: (v: View) => boolean): void {
   usesSecurity = fn;
 }
 
-export function navigate(id: number, view: View): void {
+/**
+ * Which panel a function opens in. The GUI shell installs one (studio/state.ts) so that a screen asked for from the chart opens in
+ * the drawer and the chart stays; without a router a function opens in the panel that asked. Returns null when no panel can be made
+ * (the router has said why). It lives here, not in the command line, because a click on a row navigates without a command.
+ */
+type Router = (from: number, fn: string | undefined) => number | null;
+let router: Router | null = null;
+export function setPanelRouter(r: Router | null): void {
+  router = r;
+}
+export const routePanel = (from: number, fn: string | undefined): number | null => (router ? router(from, fn) : from);
+
+/** `exact`: the caller already chose the panel (a "3:" target, a new panel), so the router is not asked. */
+export function navigate(from: number, view: View, exact = false): void {
+  const id = exact ? from : routePanel(from, view.fn);
+  if (id === null) return;
   workspace.set((s) => {
     const p = s.panels[id];
     const views = [...p.views.slice(0, p.pos + 1), view].slice(-50);
     const panels = { ...s.panels, [id]: { ...p, id, views, pos: views.length - 1 } };
     // A new security in a linked panel reaches the rest of its group (no-op for unlinked panels or the same security).
     const changed = view.security && view.security.symbol !== currentView(p).security?.symbol;
-    return { ...s, focus: id, panels: changed ? propagate(panels, id, view.security, usesSecurity) : panels };
+    if (!changed) return { ...s, focus: id, panels };
+    const linked = propagate(panels, id, view.security, usesSecurity);
+    const grid = gridSync.get().symbol && s.grid?.includes(id) ? s.grid : [];
+    return { ...s, focus: id, panels: grid.length ? spread(linked, id, view.security, usesSecurity, (x) => grid.includes(x.id)) : linked };
   });
 }
 

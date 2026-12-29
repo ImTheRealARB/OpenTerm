@@ -7,12 +7,12 @@
 @container (min-width: 820px) {
   .des-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
-:root[data-mode="gui"] .des-grid { gap: 6px; }
+:root:not([data-shell="keyboard"]) .des-grid { gap: 6px; }
 
 /* Headline rows bring their own side padding, so the row under the cursor is full width (as on HOME). */
-:root[data-mode="gui"] .des-rows .tile-b { padding: 2px 0; }
+:root:not([data-shell="keyboard"]) .des-rows .tile-b { padding: 2px 0; }
 .des-rows .des-note { padding: 0 6px; }
-:root[data-mode="gui"] .des-rows .des-note { padding: 0 8px; }
+:root:not([data-shell="keyboard"]) .des-rows .des-note { padding: 0 8px; }
 
 /* One year of closes. The box is stretched to the tile's width, so strokes must not be scaled with it. */
 .des-chart { display: flex; gap: 6px; margin: 4px 0 2px; }

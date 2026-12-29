@@ -15,7 +15,7 @@ export function snapshot(s: WorkspaceState): Omit<WorkspaceState, "name"> {
     const v = p.views[p.pos] ?? { args: [] };
     panels[Number(id)] = { id: p.id, views: [v], pos: 0, ...(p.link ? { link: p.link } : {}) }; // the link group is part of the layout
   }
-  return { layout: s.layout, panels, focus: s.focus, maximized: s.maximized };
+  return { layout: s.layout, panels, focus: s.focus, maximized: s.maximized, ...(s.grid ? { grid: s.grid } : {}) };
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -67,5 +67,6 @@ export function parseLayout(x: unknown, isFunction: (code: string) => boolean): 
   }
   const focus = typeof x.focus === "number" && ids.includes(x.focus) ? x.focus : ids[0];
   const maximized = typeof x.maximized === "number" && ids.includes(x.maximized) ? x.maximized : null;
-  return { layout, panels, focus, maximized };
+  const grid = Array.isArray(x.grid) ? [...new Set(x.grid)].filter((id): id is number => ids.includes(id as number)) : [];
+  return { layout, panels, focus, maximized, ...(grid.length > 1 ? { grid } : {}) };
 }

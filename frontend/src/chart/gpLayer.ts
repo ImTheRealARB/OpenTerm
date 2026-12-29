@@ -29,12 +29,13 @@ import type { IndicatorName } from "./indicators";
 import { coneVertices, type ConePoint } from "./cone";
 import { OVERLAY_STUDIES, paintOverlayStudies, type OverlayStudy } from "./profileOverlay";
 import { diffIndicators } from "./indicatorDiff";
-import { NEEDED, hitTest, pendingPrims, prims, timeToLogical, type DPoint, type DrawKind, type Drawing, type Geo, type Prim } from "./drawings";
+import { ICON_PX, NEEDED, hitTest, pendingPrims, prims, timeToLogical, type DPoint, type DrawKind, type Drawing, type Geo, type Prim } from "./drawings";
 import { PATTERN_INFO } from "./patterns";
 import { GEO_INFO, geoUnflat } from "./geoPatterns";
 import type { LibraryRes } from "./libraryWorker";
 import { toTime, type BarData, type ThemeColors } from "./chartBase";
 import type { ChartType } from "./chartTypes";
+import type { BarRead } from "./guiParts";
 import type { LiveBar, ScriptHost, ScriptLayerProps } from "./scriptTypes";
 import type { ScriptController } from "./scriptLayer";
 import type { ScriptRes, ScriptTickRes } from "../script/worker";
@@ -76,6 +77,10 @@ export interface GpLayerProps {
   /** Alt+click on the chart, or any click while `pickArmed`: the price under the pointer. */
   onPickPrice?: (price: number) => void;
   pickArmed?: boolean;
+  /** Set while a drawing is being placed with the mouse (GUI shell): the bar and the price under a click. */
+  onPlace?: (bar: number, price: number) => void;
+  /** GUI shell: a selected drawing keeps its colour and shows its anchors; drawings with no colour of their own are blue, 2 px. */
+  handles?: boolean;
   /** Library indicators and formulas (IND). Diffed by `key` like `indicators`: a change adds or removes only that entry's series. */
   custom?: CustomItem[];
   /** Worker errors per custom key ("FORMULA ERROR: ... AT 12"); called when the set of errors changes. */
@@ -126,6 +131,10 @@ export interface GpOps {
   afterPanes(chart: IChartApi, firstPane: number): void;
   /** How many series the layer has on the chart (for the `chart.extraSeries` gauge). */
   seriesCount(): number;
+  /** The drawing under a point of the chart box, or null. */
+  hit(x: number, y: number): string | null;
+  /** Every indicator's values at bar `i`, by its key (GUI shell's legend). */
+  values(i: number): BarRead["studies"];
   /** The "[E | D ...]" suffix of the readout for bar `i`. */
   eventText(i: number): string;
   /** Click handler for the chart box (pick a price for an alert, or pick a drawing). */
@@ -133,6 +142,10 @@ export interface GpOps {
   /** A live tick changed the newest bar (`isNew`: a new bar opened). Scripts re-run that bar only. */
   onLive(bar: LiveBar, isNew: boolean): void;
 }
+
+/** The colour of a drawing that has none of its own, in the GUI shell. */
+export const DRAW_BLUE = "#2f86eb";
+const DASHES = { dashed: [8, 6], dotted: [2, 4] };
 
 export function useGpLayer(
   core: ChartCore,
@@ -179,8 +192,8 @@ export function useGpLayer(
   drawRef.current = draw;
   const coneRef = useRef<ConePoint[] | undefined>(gp?.cone);
   coneRef.current = gp?.cone;
-  const pickRef = useRef({ armed: false, cb: gp?.onPickPrice });
-  pickRef.current = { armed: !!gp?.pickArmed, cb: gp?.onPickPrice };
+  const pickRef = useRef({ armed: false, cb: gp?.onPickPrice, place: gp?.onPlace });
+  pickRef.current = { armed: !!gp?.pickArmed, cb: gp?.onPickPrice, place: gp?.onPlace };
   const compareOn = useRef(false);
   compareOn.current = !!compare;
   const geoRef = useRef<Geo | null>(null);
@@ -292,21 +305,39 @@ export function useGpLayer(
       const hit = (events ?? []).filter((e) => e.t === t);
       return hit.length ? "  [" + hit.map((e) => e.detail).join(" | ") + "]" : "";
     },
+    hit(x, y) {
+      const g = geoRef.current;
+      const d = drawRef.current;
+      const b = dataRef.current;
+      return g && d && !compareOn.current ? hitTest(d.drawings, x, y, g, 6, { t: b.t, c: b.c }) : null;
+    },
+    values(i) {
+      const read = (list: ISeriesApi<SeriesType>[]) =>
+        list.slice(0, 5).map((s) => {
+          const d = s.dataByIndex(i) as { value?: number; color?: string } | null;
+          return { v: d?.value ?? null, color: d?.color ?? (s.options() as { color?: string }).color ?? "" };
+        });
+      return Object.fromEntries([...[...ind.current].map(([k, e]) => [k, read(e.series)]), ...[...lib.current].map(([k, l]) => [k, read(l)])]);
+    },
     onClick(e) {
       const pk = pickRef.current;
+      if (pk.place && main.current && !compareOn.current) {
+        const r = e.currentTarget.getBoundingClientRect();
+        const bar = chartRef.current?.timeScale().coordinateToLogical(e.clientX - r.left);
+        const px = main.current.coordinateToPrice(e.clientY - r.top);
+        if (bar != null && px !== null) pk.place(Math.round(bar), px as number);
+        return;
+      }
       if (pk.cb && (pk.armed || e.altKey) && main.current && !compareOn.current) {
         const r = e.currentTarget.getBoundingClientRect();
         const px = main.current.coordinateToPrice(e.clientY - r.top);
         pk.cb(px === null ? NaN : (px as number));
         return;
       }
-      const g = geoRef.current;
-      const d = drawRef.current;
       const onPick = gp?.onPick;
-      if (!g || !d || !onPick || compareOn.current) return;
+      if (!geoRef.current || !drawRef.current || !onPick || compareOn.current) return;
       const r = e.currentTarget.getBoundingClientRect();
-      const b = dataRef.current;
-      onPick(hitTest(d.drawings, e.clientX - r.left, e.clientY - r.top, g, 6, { t: b.t, c: b.c }));
+      onPick(ops.hit(e.clientX - r.left, e.clientY - r.top));
     },
     onLive(bar, isNew) {
       scriptCtl.current?.onLive(bar, isNew);
@@ -691,13 +722,21 @@ export function useGpLayer(
       const plotW = Math.max(0, w - chart.priceScale("right").width());
       const ts = chart.timeScale();
       const paneH = chart.panes()[0]?.getHeight() ?? h;
+      // The library answers 0 (the left edge) for a position between two bars, so ask for the whole bar and add the rest here.
+      // Such positions are common: a brush line, a daily drawing seen on weekly bars, a date on a holiday.
+      const step = ts.options().barSpacing;
+      const xOf = (l: number): number | null => {
+        const bar = Math.floor(l);
+        const x = Number.isFinite(l) ? ts.logicalToCoordinate(bar as Logical) : null;
+        return x === null ? null : x + (l - bar) * step;
+      };
       const geo: Geo = {
-        toX: (t) => ts.logicalToCoordinate(timeToLogical(t, bars.t) as Logical),
+        toX: (t) => xOf(timeToLogical(t, bars.t)),
         toY: (p) => s.priceToCoordinate(p),
         width: plotW,
         height: paneH,
         logicalOf: (t) => timeToLogical(t, bars.t),
-        xOfLogical: (l) => ts.logicalToCoordinate(l as Logical),
+        xOfLogical: xOf,
       };
       geoRef.current = geo;
       // Phase 23: volume profiles and the anchored VWAP (profileOverlay.ts) sit under the drawings.
@@ -753,6 +792,7 @@ export function useGpLayer(
       ctx.font = `${c.fs}px ${c.font}`;
       ctx.lineWidth = 1;
       let nSegs = 0;
+      let style: Drawing["dash"]; // the line style of the drawing being painted
       // Paints one drawing's primitives (drawings.ts `prims`) in one colour; `dashAll` marks a drawing still being placed.
       // Fills are flat and faint (profit / loss zones, measure boxes): colour carries meaning, nothing decorative.
       const paint = (list: Prim[], col: string, dashAll: boolean) => {
@@ -760,7 +800,7 @@ export function useGpLayer(
           nSegs++;
           ctx.strokeStyle = col;
           ctx.fillStyle = col;
-          ctx.setLineDash(dashAll || ("dash" in pr && pr.dash) ? [4, 3] : []);
+          ctx.setLineDash(dashAll || ("dash" in pr && pr.dash) ? [4, 3] : style ? DASHES[style] : []);
           if (pr.k === "seg") {
             ctx.beginPath();
             ctx.moveTo(pr.x1, pr.y1);
@@ -770,7 +810,13 @@ export function useGpLayer(
             if (text) ctx.fillText(text, Math.max(2, pr.x2 - ctx.measureText(text).width - 4), pr.y1 - 2);
           } else if (pr.k === "poly") {
             ctx.beginPath();
-            pr.xs.forEach((x, i) => (i ? ctx.lineTo(x, pr.ys[i]) : ctx.moveTo(x, pr.ys[i])));
+            if (pr.smooth) {
+              // Each point bends the line; the curve joins half way between two points, so it has no corners.
+              const n = pr.xs.length;
+              ctx.moveTo(pr.xs[0], pr.ys[0]);
+              for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(pr.xs[i], pr.ys[i], (pr.xs[i] + pr.xs[i + 1]) / 2, (pr.ys[i] + pr.ys[i + 1]) / 2);
+              ctx.lineTo(pr.xs[n - 1], pr.ys[n - 1]);
+            } else pr.xs.forEach((x, i) => (i ? ctx.lineTo(x, pr.ys[i]) : ctx.moveTo(x, pr.ys[i])));
             if (pr.closed) ctx.closePath();
             if (pr.fill) {
               ctx.fillStyle = pr.fill === "up" ? c.up : c.down;
@@ -784,6 +830,13 @@ export function useGpLayer(
             ctx.beginPath();
             ctx.ellipse(pr.cx, pr.cy, Math.max(0.5, pr.rx), Math.max(0.5, pr.ry), 0, 0, 2 * Math.PI);
             ctx.stroke();
+          } else if (pr.k === "icon") {
+            ctx.save();
+            ctx.font = `${pr.size}px "Segoe UI Emoji", "Segoe UI Symbol", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(pr.text, pr.x, pr.y);
+            ctx.restore();
           } else {
             const w = ctx.measureText(pr.text).width;
             const x0 = pr.align === "center" ? pr.x - w / 2 : pr.x;
@@ -799,7 +852,36 @@ export function useGpLayer(
         }
       };
       const ctxBars = { t: bars.t, c: bars.c };
-      for (const dr of d.drawings) if (!dr.hidden) paint(prims(dr, geo, ctxBars), dr.id === d.selected ? c.warn : c.fg, false);
+      const own = gp.handles;
+      for (const dr of d.drawings) {
+        if (dr.hidden) continue;
+        const on = dr.id === d.selected;
+        style = dr.dash;
+        ctx.lineWidth = dr.width ?? (own ? 2 : 1);
+        paint(prims(dr, geo, ctxBars), on && !own ? c.warn : (dr.color ?? (own ? DRAW_BLUE : c.fg)), false);
+        if (!on || !own) continue;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([]);
+        ctx.strokeStyle = DRAW_BLUE;
+        ctx.fillStyle = c.bg;
+        // A hand-drawn line has far too many points to show each one: its two ends say which one is selected.
+        for (const pt of dr.kind === "BRUSH" ? [dr.pts[0], dr.pts[dr.pts.length - 1]] : dr.pts) {
+          const [x, y] = [geo.toX(pt.t), geo.toY(pt.p)];
+          if (x === null || y === null) continue;
+          if (dr.kind === "ICON") {
+            // A frame around it: a dot in the middle would cover the icon.
+            const half = ICON_PX[(dr.width ?? 2) - 1] / 2 + 4;
+            ctx.strokeRect(x - half, y - half, half * 2, half * 2);
+            continue;
+          }
+          ctx.beginPath();
+          ctx.arc(x, y, 5, 0, 2 * Math.PI);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      style = undefined;
+      ctx.lineWidth = 1;
       if (d.pending) {
         // While placing, the crosshair bar (at the chosen OHLC anchor) stands in for the next anchor.
         const i = cross.current.on ? cross.current.idx : -1;

@@ -25,9 +25,9 @@ KEY = "settings"
 VERSION = 1
 MAX_BYTES = 16_000
 
-MODES = ("terminal", "gui")  # which shell the frontend shows; a saved object with no `mode` means "terminal"
+SHELLS = ("keyboard", "gui", "terminal")  # which shell the frontend shows; a saved object with no `shell` means "keyboard"
 STARTUPS = ("home", "layout")  # what a new session opens: the HOME page, or the saved workspace
-ROW_NUMBERS = ("auto", "on", "off")  # gutter of 1) 2) 3) on the quote grids; auto = on in Terminal, off in GUI
+ROW_NUMBERS = ("auto", "on", "off")  # gutter of 1) 2) 3) on the quote grids; auto = on in Keyboard only, off in the others
 TAPE_MAX = 30  # ticker tape symbols
 TAPE_SYMBOL_RE = re.compile(r"^[A-Z0-9^][A-Z0-9.\-=^&]{0,19}\Z")  # same rule as frontend settings/schema.ts
 THEMES = ("amber", "green", "white", "light")
@@ -244,7 +244,7 @@ def source_prefs(settings: dict | None) -> dict[str, str]:
 
 FIELDS = {
     "sources": _sources,
-    "mode": lambda v: _choice(v, MODES, "mode"),
+    "shell": lambda v: _choice(v, SHELLS, "shell"),
     "theme": lambda v: _choice(v, THEMES, "theme"),
     "font": _font,
     "vim": _vim,
@@ -282,8 +282,24 @@ def validate(raw, version=VERSION) -> dict:
 
 
 def migrate(doc: dict) -> dict:
-    """Upgrades a stored document to VERSION. Only version 1 exists so far."""
-    return doc
+    """Upgrades a stored document when it is read. Same rule as `upgradeStored` in frontend settings/schema.ts.
+
+    Until 2026-12-29 the shell was the field `mode` with the values "terminal" and "gui". The words overlap with today's
+    ("terminal" used to mean "keyboard"), so the new field NAME tells old documents from new ones. The change time moves too.
+    """
+    out = dict(doc)
+    settings = dict(doc.get("settings") or {})
+    if "mode" in settings:
+        old = settings.pop("mode")
+        settings.setdefault("shell", {"gui": "terminal", "terminal": "keyboard"}[old])
+        out["settings"] = settings
+    times = doc.get("field_times")
+    if times and "mode" in times:
+        times = dict(times)
+        at = times.pop("mode")
+        times.setdefault("shell", at)
+        out["field_times"] = times
+    return out
 
 
 def validate_times(raw, settings: dict, now: float) -> dict[str, float]:

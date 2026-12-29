@@ -178,7 +178,7 @@ def test_concurrent_puts_of_different_fields_both_land(tmp_path):
             # 12 devices, each editing a different field at the same moment. Without the per-connection lock the
             # read-merge-write of one would overwrite another's.
             bodies = [({f: v}, {f: T0 + i}) for i, (f, v) in enumerate(
-                [("theme", "green"), ("vim", True), ("font", "Consolas"), ("tape", True), ("mode", "gui"), ("startup", "layout"),
+                [("theme", "green"), ("vim", True), ("font", "Consolas"), ("tape", True), ("shell", "terminal"), ("startup", "layout"),
                  ("clocks", ["UTC"]), ("chart", {"range": "6M"}), ("poll", {"news": 120}), ("tapeSymbols", ["^GSPC"]),
                  ("numberFormat", {"thousands": "'"}), ("sources", {})], start=1)]
             await asyncio.gather(*(SettingsStore(db).put(s, 1, t) for s, t in bodies))
@@ -187,7 +187,7 @@ def test_concurrent_puts_of_different_fields_both_land(tmp_path):
             await db.close()
 
     got = asyncio.run(run())
-    assert set(got["settings"]) == {"theme", "vim", "font", "tape", "mode", "startup", "clocks", "chart", "poll", "tapeSymbols", "numberFormat", "sources"}
+    assert set(got["settings"]) == {"theme", "vim", "font", "tape", "shell", "startup", "clocks", "chart", "poll", "tapeSymbols", "numberFormat", "sources"}
 
 
 def test_legacy_doc_on_disk_is_upgraded_by_the_first_merge(tmp_path):
@@ -210,3 +210,24 @@ def test_legacy_doc_on_disk_is_upgraded_by_the_first_merge(tmp_path):
     # Times were materialised: the untouched legacy fields keep the old doc's time, so they stay protected from stale edits.
     assert after["field_times"]["vim"] == T0 + 200 and after["field_times"]["theme"] == T0 + 100 and after["field_times"]["poll"] == T0 + 100
     assert got["settings"] == after["settings"]
+
+
+@pytest.mark.parametrize(("old", "new"), [("gui", "terminal"), ("terminal", "keyboard")])
+def test_a_document_saved_before_the_shells_were_renamed_keeps_its_shell(tmp_path, old, new):
+    """The old field was `mode`; its "terminal" is today's "keyboard". Value and change time both move to `shell`."""
+    async def run():
+        db = await open_db(tmp_path / "s.db")
+        try:
+            doc = {"version": 1, "settings": {"mode": old, "theme": "green"}, "updated_at": T0, "field_times": {"mode": T0, "theme": T0}}
+            await db.execute("INSERT INTO kv (key, value) VALUES (?, ?)", (KEY, orjson.dumps(doc)))
+            await db.commit()
+            read = await SettingsStore(db).get()
+            after = await SettingsStore(db).put({"vim": True}, 1, {"vim": T0 + 5})  # another edit must not lose it
+            return read, after
+        finally:
+            await db.close()
+
+    read, after = asyncio.run(run())
+    assert read["settings"] == {"shell": new, "theme": "green"}
+    assert read["field_times"]["shell"] == T0
+    assert after["settings"] == {"shell": new, "theme": "green", "vim": True}

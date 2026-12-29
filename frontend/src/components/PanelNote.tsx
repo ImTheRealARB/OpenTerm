@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 
 /**
  * One consistent look for a panel that has no rows to show yet (both modes).
@@ -11,9 +10,9 @@ import { useStore } from "../state/store";
  *   stale    data shown is old                     "STALE: …"
  *
  * `hint` is the next step for the user, e.g. "Add one: WL ADD AAPL" or "Press F5 to retry". It is plain text
- * so it reads the same in Terminal and GUI mode. Rendering only: it fetches nothing and holds no state.
+ * so it reads the same in Keyboard only and Terminal mode. Rendering only: it fetches nothing and holds no state.
  *
- * GUI mode only (Terminal output is unchanged): an error / stale note also gets
+ * Terminal mode only (Keyboard only output is unchanged): an error / stale note also gets
  *   - one plain-English line under the exact message (`plain` overrides the automatic one), and
  *   - buttons: `actions` (e.g. "Try AAPL") and, when the panel passes `onRetry`, a "Retry" button.
  * The exact error text, source and age always stay as given.
@@ -72,9 +71,9 @@ export function PanelNote({
   actions?: NoteAction[];
   onRetry?: () => void;
 }) {
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  const gui = useGuiShell();
   const line = gui ? (plain ?? plainLine(kind, textOf(children))) : null;
-  // GUI: every panel has a Refresh button, so a hint that only says "press F5" is a key legend, not help. Terminal keeps it.
+  // GUI: every panel has a Refresh button, so a hint that only says "press F5" is a key legend, not help. Keyboard only keeps it.
   const shownHint = gui && typeof hint === "string" ? hint.split(/(?<=\.)\s+/).filter((sentence) => !/\bF5\b/i.test(sentence)).join(" ") : hint;
   const buttons: NoteAction[] = gui ? [...(actions ?? []), ...(onRetry && (kind === "error" || kind === "stale") ? [{ label: "Retry", onClick: onRetry }] : [])] : [];
   const headline = gui && kind === "empty" && shownHint ? emptyHeadline(textOf(children)) : null;

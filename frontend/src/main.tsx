@@ -11,18 +11,28 @@ import { connect, link } from "./net/socket";
 import { pollSources } from "./net/sources";
 import "./styles.css";
 import "./fonts.css"; // bundled font presets (loaded only when used)
-import "./gui/gui.css"; // GUI-mode-only rules, all scoped under :root[data-mode="gui"]
+import "./gui/gui.css"; // Terminal mode-only rules, all scoped under :root:not([data-shell="keyboard"])
 import "./polish/lists.css"; // panel polish: Q, WL, WEI, N
 import "./polish/analysis.css"; // panel polish: GP, FA, PORT, BT
 import { openHomeOnStart } from "./home/startup";
 import { getSettings, initSettings, pollMs } from "./settings/runtime";
-import { workspace } from "./state/workspace";
+import { currentView, workspace } from "./state/workspace";
+import { loadStudio } from "./studio/StudioHost";
 import { startSettingsSync } from "./settings/sync";
 
 installObservers();
 initSettings(); // Phase 10: theme, number format, keybinding overrides from the localStorage mirror (sync, no fetch)
 // Setting `startup` = "home": a new session opens the HOME page instead of the saved workspace (see home/startup.ts).
 openHomeOnStart(getSettings().startup, (w) => workspace.set(() => w));
+// GUI mode is a chunk of its own, and the screens in it are more chunks. Ask for all of them now, in one go: one after the other (shell, then
+// screen, after the first render) cost about 70 ms (one chart: drawn after 212 ms, now 142). A failure is ignored here because the shell and the panel load again and report it.
+if (getSettings().shell === "gui") {
+  void loadStudio().catch(() => {});
+  for (const p of Object.values(workspace.get().panels)) {
+    const { fn } = currentView(p);
+    if (fn) void loadModule(fn).catch(() => {});
+  }
+}
 createRoot(document.getElementById("root")!).render(<App />);
 
 afterPaint(() => {

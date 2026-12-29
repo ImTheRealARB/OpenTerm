@@ -1,8 +1,8 @@
 /**
- * The guided tour of GUI mode (pure data, so vitest can check it without a browser).
+ * The guided tour of Terminal mode (pure data, so vitest can check it without a browser).
  *
  * Each step points at one piece of the screen by CSS selector. `selectors` are tried in order and the first one
- * that exists is highlighted; if none exists (say the user switched to terminal mode mid-tour) the caption is
+ * that exists is highlighted; if none exists (say the user switched to keyboard only mode mid-tour) the caption is
  * still shown, just without an outline.
  */
 export interface TourStep {
@@ -29,7 +29,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     title: "Mode switch",
-    text: "TERMINAL | GUI. Terminal mode is the keyboard-first look with no menus: faster once you know the commands. You can switch back any time ({toggleMode}).",
+    text: "KEYBOARD ONLY | TERMINAL. Keyboard only mode is the keyboard-first look with no menus: faster once you know the commands. You can switch back any time ({toggleMode}).",
     selectors: [".mode-toggle"],
   },
   {

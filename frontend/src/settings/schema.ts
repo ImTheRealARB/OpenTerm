@@ -26,14 +26,20 @@ export const AI_WEB_PROVIDERS = ["brave", "tavily", "searxng"] as const;
 export const AI_MODEL_CHOICES = ["deepseek/deepseek-v4-pro", "deepseek/deepseek-v4.1-flash", "anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5", "google/gemma-4-31b-it:free"] as const;
 export const AI_VISION_CHOICES = ["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5.5", "anthropic/claude-sonnet-5.5", "google/gemma-4-31b-it:free"] as const;
 export const AI_MODEL_RE = /^[A-Za-z0-9._:/-]{1,80}$/;
-/** GUI mode: which shell wraps the workspace. "terminal" is the keyboard-first look, "gui" adds a menu bar and sidebar. */
-export const MODES = ["terminal", "gui"] as const;
-export type Mode = (typeof MODES)[number];
+/**
+ * Which shell wraps the workspace. "keyboard" = command line and panels only; "terminal" adds a menu bar, a sidebar and buttons;
+ * "gui" is the chart-first shell (studio/: toolbars around one big chart, every other screen in a drawer). Alt+G steps through this order.
+ * Until 2026-12-29 this setting was called `mode` and its values were "terminal" and "gui": see `upgradeStored`.
+ */
+export const SHELLS = ["keyboard", "gui", "terminal"] as const;
+export type Shell = (typeof SHELLS)[number];
+/** What people read for each shell (status bar, menus, messages). */
+export const SHELL_LABELS: Record<Shell, string> = { keyboard: "KEYBOARD ONLY", gui: "GUI", terminal: "TERMINAL" };
 
 /** What a fresh session opens: the HOME page, or the layout that was open last time (see home/startup.ts). */
 export const STARTUPS = ["home", "layout"] as const;
 export type Startup = (typeof STARTUPS)[number];
-/** Row-number gutter on the quote grids (1) 2) 3) ...). "auto" = on in Terminal, off in GUI; one field cannot have a mode-dependent default, so the default is the word "auto". */
+/** Row-number gutter on the quote grids (1) 2) 3) ...). "auto" = on in Keyboard only, off in the others; one field cannot have a mode-dependent default, so the default is the word "auto". */
 export const ROW_NUMBERS = ["auto", "on", "off"] as const;
 export type RowNumbers = (typeof ROW_NUMBERS)[number];
 /** The ticker tape (HOME and the optional global bar). At most this many symbols; each must look like a Yahoo-style symbol. */
@@ -47,11 +53,11 @@ export const TAPE_DEFAULT: readonly string[] = [
 
 export interface Settings {
   /**
-   * Which shell is shown. Defaults to "gui" for a brand-new user (nothing saved anywhere), but a SAVED settings
-   * object with no `mode` field means "terminal": everyone who saved settings before GUI mode existed keeps the
+   * Which shell is shown. Defaults to "gui" for a brand-new user (nothing saved anywhere; "terminal" until 2026-12-29), but a SAVED settings
+   * object with no `shell` field means "keyboard": everyone who saved settings before there was a second shell keeps the
    * terminal they chose. See `normalize` and `diffFromDefaults`.
    */
-  mode: Mode;
+  shell: Shell;
   theme: ThemeName;
   /** Name of an installed font for the whole app ("" = the built-in font). See settings/font.ts. */
   font: string;
@@ -69,7 +75,7 @@ export interface Settings {
   ai: { model: string; visionModel: string; provider: (typeof AI_PROVIDERS)[number]; /** Keep the redacted question and answer of each AI run next to the audit ledger (local only; off by default). */ storeText: boolean; web: boolean; webProvider: (typeof AI_WEB_PROVIDERS)[number] };
   /** "home" = a new session opens the HOME page; "layout" = it restores the saved workspace as before. */
   startup: Startup;
-  /** Row-number gutter on Q, WL, WEI, FX and CMDTY (type a number, Enter): auto = Terminal on, GUI off. */
+  /** Row-number gutter on Q, WL, WEI, FX and CMDTY (type a number, Enter): auto = Keyboard only on, GUI off. */
   rowNumbers: RowNumbers;
   /** Also show the ticker tape in the global top bar on every screen (HOME always has its own). */
   tape: boolean;
@@ -84,7 +90,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = Object.freeze({
-  mode: "gui",
+  shell: "gui",
   theme: "amber",
   font: "",
   vim: false,
@@ -125,6 +131,23 @@ export function isZone(z: unknown): z is string {
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/**
+ * Converts settings saved before 2026-12-29, when the shell was the field `mode`. The old and new words overlap ("terminal" used to
+ * mean what "keyboard" means now), so the NEW FIELD NAME is what tells the two apart: never read `mode` as if it were `shell`.
+ * Old "gui" becomes "terminal"; old "terminal" becomes "keyboard". A document that already has `shell` keeps it. The field's change
+ * time moves along, or the next sync would think the shell was never set. The backend does the same (`settings_store.migrate`).
+ */
+export function upgradeStored(settings: Record<string, unknown>, times?: FieldTimes): { settings: Record<string, unknown>; times?: FieldTimes } {
+  const move = <T>(o: Record<string, T>, convert: (v: T) => T): Record<string, T> => {
+    if (!("mode" in o)) return o;
+    const { mode, ...rest } = o;
+    return "shell" in rest ? rest : { ...rest, shell: convert(mode) };
+  };
+  // An unknown old value is passed through, so `normalize` reports it instead of it vanishing here.
+  const shell = (v: unknown): unknown => (v === "gui" ? "terminal" : v === "terminal" ? "keyboard" : v);
+  return { settings: move(settings, shell), times: times && (move(times as Record<string, number>, (v) => v) as FieldTimes) };
+}
+
 const oneOf = <T extends readonly unknown[]>(list: T, v: unknown): v is T[number] => list.includes(v);
 
 /** Fills defaults and drops invalid fields. Never throws. */
@@ -133,12 +156,12 @@ export function normalize(raw: unknown): { settings: Settings; errors: string[] 
   const d = DEFAULTS;
   const r = isObj(raw) ? raw : {};
   if (raw != null && !isObj(raw)) errors.push("settings is not an object");
-  // The mode rule (three cases):
-  //   nothing saved at all (raw is null/undefined)  -> the default, "gui" (a brand-new user)
-  //   a saved object WITHOUT a `mode` field          -> "terminal" (saved before GUI mode existed)
-  //   a saved object with a bad `mode` value         -> "terminal" plus an error note (never block start-up)
-  const mode: Mode = raw == null || !isObj(raw) ? d.mode : oneOf(MODES, r.mode) ? r.mode : "terminal";
-  if (isObj(raw) && r.mode !== undefined && !oneOf(MODES, r.mode)) errors.push("mode");
+  // The shell rule (three cases):
+  //   nothing saved at all (raw is null/undefined)  -> the default, "gui" (a brand-new user; runtime.ts tells an older user apart)
+  //   a saved object WITHOUT a `shell` field         -> "keyboard" (saved before there was a second shell)
+  //   a saved object with a bad `shell` value        -> "keyboard" plus an error note (never block start-up)
+  const shell: Shell = raw == null || !isObj(raw) ? d.shell : oneOf(SHELLS, r.shell) ? r.shell : "keyboard";
+  if (isObj(raw) && r.shell !== undefined && !oneOf(SHELLS, r.shell)) errors.push("shell");
   const pick = <T>(key: string, ok: boolean, value: T, fallback: T): T => {
     if (r[key] === undefined) return fallback;
     if (ok) return value;
@@ -244,7 +267,7 @@ export function normalize(raw: unknown): { settings: Settings; errors: string[] 
 
   return {
     settings: {
-      mode,
+      shell,
       theme: pick("theme", isTheme(r.theme), r.theme as ThemeName, d.theme),
       font: pick("font", isFontName(r.font), r.font as string, d.font),
       vim: pick("vim", typeof r.vim === "boolean", r.vim as boolean, d.vim),
@@ -271,15 +294,14 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
  * What the backend stores: only the fields that differ from the defaults.
- * `mode` is the exception: its stored form is compared with the LEGACY default ("terminal", what a saved object
- * without `mode` means), so "gui" is always written out and "terminal" is left out. That keeps every saved
- * terminal-mode document byte-identical to what it was before GUI mode existed.
+ * `shell` is the exception: its stored form is compared with the LEGACY default ("keyboard", what a saved object
+ * without `shell` means), so any other shell is always written out and "keyboard" is left out.
  */
 export function diffFromDefaults(s: Settings): Partial<Settings> {
   const out: Partial<Settings> = {};
   for (const k of Object.keys(DEFAULTS) as (keyof Settings)[]) {
-    if (k === "mode") {
-      if (s.mode === "gui") out.mode = "gui";
+    if (k === "shell") {
+      if (s.shell !== "keyboard") out.shell = s.shell;
     } else if (k === "keys") {
       if (Object.keys(s.keys).length) out.keys = s.keys;
     } else if (k === "sources") {

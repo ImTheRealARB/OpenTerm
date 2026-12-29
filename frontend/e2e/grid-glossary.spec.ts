@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { openApp } from "./app";
 import { env, quote } from "./p19util";
 
-/** Glossary tips on canvas grid column headers (GUI mode only). Mocked routes, no network. */
+/** Glossary tips on canvas grid column headers (Terminal mode only). Mocked routes, no network. */
 
-async function setup(page: Page, mode: "terminal" | "gui") {
+async function setup(page: Page, mode: "keyboard" | "terminal") {
   await page.routeWebSocket(/\/ws$/, (route) => {
     route.onMessage((m) => {
       const msg = JSON.parse(String(m));
@@ -15,7 +15,7 @@ async function setup(page: Page, mode: "terminal" | "gui") {
     const syms = new URL(r.request().url()).searchParams.get("symbols")!.split(",");
     return r.fulfill({ json: { results: Object.fromEntries(syms.map((s, i) => [s, env(quote(s, 100 + i))])) } });
   });
-  await openApp(page, { mode, welcome: mode === "gui" ? false : undefined });
+  await openApp(page, { mode, welcome: mode === "terminal" ? false : undefined });
   await page.locator("#cmdline").fill("Q AAPL MSFT");
   await page.keyboard.press("Enter");
   await expect(page.locator(".grid .sr")).toContainText("AAPL");
@@ -36,7 +36,7 @@ async function sweep(page: Page): Promise<Set<string>> {
 }
 
 test("GUI: hovering a grid header shows the plain-English line", async ({ page }) => {
-  await setup(page, "gui");
+  await setup(page, "terminal");
   await expect.poll(async () => [...(await sweep(page))].join("|")).toContain("VOLUME: How many shares were traded today");
   const seen = [...(await sweep(page))];
   expect(seen.some((t) => /^CHANGE: /.test(t))).toBe(true);
@@ -48,7 +48,7 @@ test("GUI: hovering a grid header shows the plain-English line", async ({ page }
 });
 
 test("GUI: Shift+T steps through the glossary columns, Esc hides the tip", async ({ page }) => {
-  await setup(page, "gui");
+  await setup(page, "terminal");
   await page.keyboard.press("Escape");
   await expect(async () => {
     await page.keyboard.press("Shift+T");
@@ -62,7 +62,7 @@ test("GUI: Shift+T steps through the glossary columns, Esc hides the tip", async
 });
 
 test("Terminal: no header tooltip", async ({ page }) => {
-  await setup(page, "terminal");
+  await setup(page, "keyboard");
   expect((await sweep(page)).size).toBe(0);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Shift+T");

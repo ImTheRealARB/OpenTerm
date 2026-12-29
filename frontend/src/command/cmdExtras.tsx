@@ -16,6 +16,8 @@ export interface Suggestion {
   value: string;
   label: string;
   kind: "FUNC" | "RECENT" | "SEC" | "LAYOUT" | "LIST" | "ARG" | "NL" | "MEAN";
+  /** SEC: the search result itself, for the GUI shell's richer rows. */
+  hit?: import("../net/types").SearchHit;
 }
 
 export interface Ui {
@@ -62,7 +64,7 @@ export function previewNl(v: string, ui: Ui): void {
 
 /**
  * Runs the command a plain-English phrase stands for and tells the user the code, so they learn it.
- * `keepFn` is true in GUI mode: "apple" resolves to the bare ticker AAPL, which then keeps the panel's chart (see `execute`).
+ * `keepFn` is true in Terminal mode: "apple" resolves to the bare ticker AAPL, which then keeps the panel's chart (see `execute`).
  */
 export function runNl(command: string, typed: string, newPanel: boolean, keepFn: boolean, finish: () => void, why?: string): void {
   if (!execute(command, { newPanel, keepFn })) return;

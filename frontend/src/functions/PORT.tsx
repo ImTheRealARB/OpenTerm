@@ -12,7 +12,7 @@ import { downloadText } from "../csv";
 import { Grid, type CellColor, type Column, type GridHandle } from "../components/Grid";
 import { PanelNote } from "../components/PanelNote";
 import { requestAsk } from "../gui/askBus";
-import { settingsStore } from "../settings/runtime";
+import { useGuiShell } from "../settings/runtime";
 import { fmtChg, fmtPct, fmtPrice } from "../format";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
@@ -66,7 +66,7 @@ type ImportState = { stage: "paste" } | { stage: "preview"; source: string; resu
 
 function PortfolioView({ panelId, name }: { panelId: number; name: string }) {
   const version = useStore(portfolioVersion, (v) => v);
-  const gui = useStore(settingsStore, (s) => s.mode === "gui"); // GUI mode says "MKT VALUE" in the summary; Terminal keeps "MKT VAL"
+  const gui = useGuiShell(); // Terminal mode says "MKT VALUE" in the summary; Keyboard only keeps "MKT VAL"
   const request = useStore(portfolioRequest, (r) => r);
   const [pf, setPf] = useState<{ base: string; positions: Position[] } | null>(null);
   const [missing, setMissing] = useState(false);
@@ -362,12 +362,12 @@ function PortfolioView({ panelId, name }: { panelId: number; name: string }) {
       {/* The three "nothing to show" states use the shared PanelNote; every empty one says what to do next. */}
       {!pf && !missing && !err && <PanelNote kind="loading">LOADING PORTFOLIO {name}…</PanelNote>}
       {missing && (
-        <PanelNote kind="empty" actions={[{ label: "Add a stock", onClick: () => requestAsk(panelId, "Add") }]} hint={`Create it: PORT ${name} ADD AAPL 10 150, or press I / V to import a CSV. In GUI mode use the Add button.`}>
+        <PanelNote kind="empty" actions={[{ label: "Add a stock", onClick: () => requestAsk(panelId, "Add") }]} hint={`Create it: PORT ${name} ADD AAPL 10 150, or press I / V to import a CSV. In Terminal mode use the Add button.`}>
           NO PORTFOLIO {name}
         </PanelNote>
       )}
       {!missing && pf && positions.length === 0 && (
-        <PanelNote kind="empty" actions={[{ label: "Add a stock", onClick: () => requestAsk(panelId, "Add") }]} hint={`Add one: PORT ${name} ADD AAPL 10 150 (SYM QTY [COST]), or press A. In GUI mode use the Add button.`}>
+        <PanelNote kind="empty" actions={[{ label: "Add a stock", onClick: () => requestAsk(panelId, "Add") }]} hint={`Add one: PORT ${name} ADD AAPL 10 150 (SYM QTY [COST]), or press A. In Terminal mode use the Add button.`}>
           NO POSITIONS IN {name}
         </PanelNote>
       )}

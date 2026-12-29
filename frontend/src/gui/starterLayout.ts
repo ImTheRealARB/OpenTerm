@@ -8,7 +8,7 @@
  * invented here, and it is a plain saved layout: the user can close or change any panel like any other.
  *
  * It only applies when nothing was ever saved (no `openterm.workspace` in localStorage) and the workspace is still
- * the untouched one-panel start screen. Terminal mode never calls it, and a user with a saved layout is left alone.
+ * the untouched one-panel start screen. Keyboard only mode never calls it, and a user with a saved layout is left alone.
  */
 import { workspace, type WorkspaceState } from "../state/workspace";
 

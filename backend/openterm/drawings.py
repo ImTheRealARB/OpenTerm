@@ -6,6 +6,7 @@ validation: unknown fields are refused so a typo is never stored silently.
 """
 
 import math
+import re
 import time
 
 import aiosqlite
@@ -16,7 +17,7 @@ from .symbols import resolve
 from .userdata import UserDataError
 
 MAX_DRAWINGS = 200
-# Anchors each tool takes, as (fewest, most): only PATH varies. Mirrors `TOOLS` in frontend/src/chart/drawings.ts
+# Anchors each tool takes, as (fewest, most): only PATH and BRUSH (a hand-drawn line) vary. Mirrors `TOOLS` in frontend/src/chart/drawings.ts
 # (test_ts_mirrors-style check in test_phase21_drawings.py keeps the two lists equal).
 POINTS: dict[str, tuple[int, int]] = {
     "TREND": (2, 2), "HLINE": (1, 1), "FIB": (2, 2),
@@ -27,14 +28,18 @@ POINTS: dict[str, tuple[int, int]] = {
     "FIBEXT": (3, 3), "FIBTIME": (2, 2), "FIBFAN": (2, 2), "PITCHFORK": (3, 3), "GANNFAN": (2, 2),
     "LONG": (3, 3), "SHORT": (3, 3),
     "XABCD": (5, 5), "ELLIOTT5": (6, 6), "ELLIOTTABC": (4, 4),
+    "BRUSH": (2, 200), "ICON": (1, 1),
 }
 ID_MAX = 24
 LABEL_MAX = 200
 # Phase 21: the stored document says which drawing schema wrote it (1 = Phase 19 id/kind/pts only, 2 = adds the optional
-# label / hidden / locked fields). Old documents have no "v" and read as 1; they need no change.
-SCHEMA_VERSION = 2
+# label / hidden / locked fields, 3 = adds the optional color / width / dash, 4 = adds the kinds BRUSH and ICON). Old documents need no change.
+SCHEMA_VERSION = 4
 _REQUIRED = {"id", "kind", "pts"}
-_OPTIONAL = {"label", "hidden", "locked"}
+_OPTIONAL = {"label", "hidden", "locked", "color", "width", "dash"}
+COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}\Z")
+WIDTHS = (1, 2, 3, 4)
+DASHES = ("dashed", "dotted")
 
 
 def _bad(msg: str) -> UserDataError:
@@ -55,7 +60,7 @@ def validate(raw) -> list[dict]:
     for d in raw:
         # Unknown fields are refused (a typo is never stored silently); label / hidden / locked are optional.
         if not isinstance(d, dict) or not _REQUIRED <= set(d) or set(d) - _REQUIRED - _OPTIONAL:
-            raise _bad("EACH DRAWING NEEDS id, kind AND pts (label, hidden, locked OPTIONAL)")
+            raise _bad("EACH DRAWING NEEDS id, kind AND pts (label, hidden, locked, color, width, dash OPTIONAL)")
         did, kind, pts = d["id"], d["kind"], d["pts"]
         if not isinstance(did, str) or not 1 <= len(did) <= ID_MAX:
             raise _bad(f"id MUST BE 1-{ID_MAX} CHARACTERS")
@@ -82,6 +87,18 @@ def validate(raw) -> list[dict]:
                 if not isinstance(d[flag], bool):
                     raise _bad(f"{flag} MUST BE true OR false")
                 item[flag] = d[flag]
+        if "color" in d:
+            if not isinstance(d["color"], str) or not COLOR_RE.match(d["color"]):
+                raise _bad("color MUST LOOK LIKE #2962ff")
+            item["color"] = d["color"]
+        if "width" in d:
+            if isinstance(d["width"], bool) or d["width"] not in WIDTHS:
+                raise _bad("width MUST BE 1, 2, 3 OR 4")
+            item["width"] = d["width"]
+        if "dash" in d:
+            if d["dash"] not in DASHES:
+                raise _bad("dash MUST BE dashed OR dotted")
+            item["dash"] = d["dash"]
         out.append(item)
     return out
 

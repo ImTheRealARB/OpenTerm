@@ -1,0 +1,60 @@
+import { useEffect, useRef } from "react";
+import { DISCLAIMER } from "../config";
+import { AlertFlash } from "../components/AlertFlash";
+import { link } from "../net/socket";
+import { sources } from "../net/sources";
+import { useStore } from "../state/store";
+import { currentView, workspace } from "../state/workspace";
+import { chartArgs, editChart, run } from "./actions";
+import { sentence, utcOffset } from "./labels";
+import { DOCK_TABS, openDock } from "./Dock";
+import { closeDock, useDockId, useMainId } from "./state";
+
+const RANGES: [string, string][] = [["1D", "1D"], ["5D", "5D"], ["1M", "1M"], ["3M", "3M"], ["6M", "6M"], ["YTD", "YTD"], ["1Y", "1Y"], ["5Y", "5Y"], ["MAX", "All"]];
+
+/** Writes its own text once a second, so the clock never re-renders React. */
+function Clock() {
+  const el = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      if (el.current) el.current.textContent = `${d.toLocaleTimeString("en-GB")} ${utcOffset(d.getTimezoneOffset())}`;
+    };
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span ref={el} className="st-clock" />;
+}
+
+/** One chip for the health of the data: test data, backend offline, or which sources are down. Opens SOURCES. */
+function Health() {
+  const status = useStore(link, (l) => l.status);
+  const s = useStore(sources, (v) => v);
+  const down = s?.providers.filter((p) => p.status === "DOWN").length ?? 0;
+  const [cls, text] = s?.fixtures ? ["warn", "Test data"] : status !== "OK" ? ["err", "Backend offline"] : down ? ["warn", `${down} source${down > 1 ? "s" : ""} down`] : ["up", "Data OK"];
+  return <button type="button" className={"st-rng " + cls} data-testid="studio-health" title="Data sources" onClick={() => run("SOURCES")}>{text}</button>;
+}
+
+export function BottomBar() {
+  const id = useMainId();
+  const v = useStore(workspace, (s) => currentView(s.panels[id]));
+  const dock = useDockId();
+  const docked = useStore(workspace, (s) => (dock === null ? undefined : currentView(s.panels[dock]).fn));
+  const chart = v.fn === "GP" ? chartArgs(v.args) : null;
+  return (
+    <div className="st-bottom" data-testid="studio-bottom">
+      {chart && RANGES.map(([r, label]) => (
+        <button key={r} type="button" className={"st-rng" + (chart.range === r ? " on" : "")} aria-pressed={chart.range === r} onClick={() => editChart((p) => ({ ...p, range: r }))}>{label}</button>
+      ))}
+      {chart && <span className="st-sep" />}
+      {DOCK_TABS.map(([fn, name]) => <button key={fn} type="button" className={"st-rng" + (docked === fn ? " on" : "")} aria-pressed={docked === fn} data-testid={`dock-${fn}`} onClick={() => (docked === fn ? closeDock() : openDock(fn))}>{name}</button>)}
+      <span className="st-fill" />
+      <AlertFlash />
+      <span className="st-note">{sentence(DISCLAIMER)}</span>
+      <Health />
+      <Clock />
+      {chart && <button type="button" className={"st-rng" + (chart.log ? " on" : "")} aria-pressed={chart.log} title="Logarithmic price scale" onClick={() => editChart((p) => ({ ...p, log: !p.log }))}>Log</button>}
+    </div>
+  );
+}

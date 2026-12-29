@@ -6,9 +6,8 @@ import { useEffect } from "react";
 import { PanelNote } from "../components/PanelNote";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { type ApiError, keyRequiredOf } from "../net/core";
-import { settingsStore } from "../settings/runtime";
+import { useGuiShell } from "../settings/runtime";
 import { usePanelId } from "../state/panelContext";
-import { useStore } from "../state/store";
 import { currentView, navigate, workspace } from "../state/workspace";
 
 export function KeyRequiredLine({ error }: { error: ApiError }) {
@@ -29,13 +28,13 @@ export function KeyRequiredLine({ error }: { error: ApiError }) {
 }
 
 /**
- * The visible part of a KEY REQUIRED message. Terminal mode: the amber line (Enter opens APIKEYS, see above).
- * GUI mode: a PanelNote with the same exact text, one plain sentence and an "Open API keys" button.
- * `optional`: the panel already shows data and the key only adds more, so GUI mode uses one line instead of the large note.
+ * The visible part of a KEY REQUIRED message. Keyboard only mode: the amber line (Enter opens APIKEYS, see above).
+ * Terminal mode: a PanelNote with the same exact text, one plain sentence and an "Open API keys" button.
+ * `optional`: the panel already shows data and the key only adds more, so Terminal mode uses one line instead of the large note.
  * Panels that print their own "KEY REQUIRED: set X in APIKEYS" text use this too, so every one looks the same.
  */
 export function KeyNeeded({ text, keyName, enterOpens = false, optional = false }: { text: string; keyName: string; enterOpens?: boolean; optional?: boolean }) {
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  const gui = useGuiShell();
   const panelId = usePanelId();
   if (!gui)
     return (

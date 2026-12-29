@@ -61,7 +61,7 @@ const type = async (page: Page, text: string, key: string | null = "Enter") => {
 };
 const title = (page: Page) => page.locator('[data-panel="1"] .ph');
 
-for (const mode of ["terminal", "gui"] as const) {
+for (const mode of ["keyboard", "terminal"] as const) {
   test.describe(`plain English (${mode})`, () => {
     let seen: Awaited<ReturnType<typeof mocks>>;
     test.beforeEach(async ({ page }) => {

@@ -1,7 +1,7 @@
 import { TWINS } from "./aliases";
 
 /**
- * Menu categories for GUI mode (pure: no React, no registry import, so vitest can load it anywhere).
+ * Menu categories for Terminal mode (pure: no React, no registry import, so vitest can load it anywhere).
  *
  * The GUI menu bar and sidebar group the ~120 functions in `registry.ts` in two levels:
  *   category (the seven menu-bar headings)  >  subgroup (a plain-word group, e.g. "Crypto")  >  function.

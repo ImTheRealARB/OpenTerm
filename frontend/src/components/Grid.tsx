@@ -57,9 +57,15 @@ interface Props<R> {
   onSelect?: (index: number) => void;
   /** Rows drawn as a full-width section band (e.g. board section headers). */
   band?: (row: R) => boolean;
+  /** A click on a column title (the GUI shell's screener sorts with it). Left out: titles do nothing. */
+  onHeader?: (title: string) => void;
+  /** The column the rows are sorted by: its title gets an arrow. */
+  sorted?: { title: string; dir: 1 | -1 };
+  /** A double click on a row, the mouse's way to press Enter on it. */
+  onOpen?: (index: number) => void;
 }
 
-/** Terminal row height; GUI mode raises it through the CSS variable `--row` (read into the theme, see `rowH`). */
+/** Keyboard only row height; the other modes raise it through the CSS variable `--row` (read into the theme, see `rowH`). */
 const DEFAULT_ROW_H = 16;
 const PAD = 6;
 /** Shared empty numbering (gutter off): no allocation per grid. */
@@ -77,7 +83,7 @@ interface Theme {
   rowRule: string;
   colRule: string;
   font: string;
-  /** Row height in CSS px, from `--row` (Terminal 16, GUI 20). */
+  /** Row height in CSS px, from `--row` (Keyboard only 16, GUI 20). */
   rowH: number;
   colors: Record<CellColor, string>;
 }
@@ -105,7 +111,7 @@ function clip(s: string, n: number): string {
   return s.length <= n ? s : s.slice(0, Math.max(0, n - 1)) + "…";
 }
 
-function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Props<R>, ref: React.Ref<GridHandle>) {
+function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHeader, sorted, onOpen }: Props<R>, ref: React.Ref<GridHandle>) {
   const panelId = usePanelId();
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -118,6 +124,8 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
   // The mount-once effect below keeps the first render's moveTo alive, so a changed onSelect prop must be read through a ref.
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const extra = useRef({ onHeader, sorted, onOpen });
+  extra.current = { onHeader, sorted, onOpen };
 
   // Rows currently painted with the one-frame highlight, as a bitset (`bits`); `end` = 1 + highest row that may be set.
   const flash = useRef({ bits: new Uint32Array(0) as Uint32Array, end: 0, scheduled: false });
@@ -139,11 +147,11 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
   const layout = () => {
     const s = st.current;
     // Row-number gutter: only for functions that declare `rowNumbers` in the registry (not GP, not MOV: their digits are keys), and only
-    // when the setting says so (auto = Terminal on, GUI off). Numbers are rebuilt here (rows changed), never per paint.
+    // when the setting says so (auto = Keyboard only on, GUI off). Numbers are rebuilt here (rows changed), never per paint.
     const view = workspace.get().panels[panelId];
     const fn = view ? currentView(view).fn : undefined;
     const set = settingsStore.get();
-    s.rn = !!fn && !!FUNCTIONS.get(fn)?.rowNumbers && rowNumbersEffective(set.rowNumbers, set.mode);
+    s.rn = !!fn && !!FUNCTIONS.get(fn)?.rowNumbers && rowNumbersEffective(set.rowNumbers, set.shell);
     const { rows: rs, band: isBand } = data.current;
     s.nums = s.rn ? buildNumbering(rs.length, (i) => !!isBand && rs[i] !== undefined && isBand(rs[i])) : NO_NUMBERS;
     const gc = s.rn ? gutterChars(s.nums) : 0;
@@ -296,7 +304,8 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
         ctx.fillRect(0, 0, s.xs[0] + col.width * s.cw + PAD * 2, ROW_H_NOW() - 1);
         ctx.fillStyle = th.hdr;
       }
-      const t = clip(col.title, col.width);
+      const by = extra.current.sorted;
+      const t = by?.title === col.title ? clip(col.title, col.width - 1) + (by.dir > 0 ? "↑" : "↓") : clip(col.title, col.width);
       const tx = col.align === "right" ? s.xs[c] + PAD + (col.width - t.length) * s.cw : s.xs[c] + PAD;
       ctx.fillText(t, tx, ROW_H_NOW() / 2 + 1);
     }
@@ -422,19 +431,31 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
     const onDown = (e: MouseEvent) => {
       const r = cv.getBoundingClientRect();
       const i = s.top + Math.floor((e.clientY - r.top - ROW_H_NOW()) / ROW_H_NOW());
-      if (e.clientY - r.top > ROW_H_NOW()) moveTo(i);
+      if (e.clientY - r.top > ROW_H_NOW()) return moveTo(i);
+      if (!extra.current.onHeader) return;
+      const x = e.clientX - r.left;
+      const s0 = st.current;
+      const under = (c: number) => x >= s0.xs[c] && x < s0.xs[c] + s0.cols[c].width * s0.cw + PAD * 2;
+      const c = s0.cols.findIndex((_, k) => under(k)); // the fixed first column is asked first: it lies on top
+      if (c >= 0) extra.current.onHeader(s0.cols[c].title);
     };
-    // GUI mode only: header hover shows the glossary tip (lazy chunk, which owns the logic). Terminal mode returns on the first line.
+    const onDouble = (e: MouseEvent) => {
+      const r = cv.getBoundingClientRect();
+      const i = st.current.top + Math.floor((e.clientY - r.top - ROW_H_NOW()) / ROW_H_NOW());
+      if (e.clientY - r.top > ROW_H_NOW() && i < data.current.rows.length) extra.current.onOpen?.(i);
+    };
+    // Terminal mode only: header hover shows the glossary tip (lazy chunk, which owns the logic). Keyboard only mode returns on the first line.
     const tip = { at: -1, i: -1, hasTips: null as boolean | null };
     const tipCtx = (): TipCtx => ({ tip, cv, xs: s.xs, cw: s.cw, pad: PAD, rowH: ROW_H_NOW(), cols: s.cols, panel: box.current?.closest(".panel") ?? null });
     const onMove = (e: MouseEvent) => {
-      if (document.documentElement.dataset.mode === "gui") void import("../gui/gridTips").then((m) => m.headerMove(e, tipCtx()));
+      if (document.documentElement.dataset.shell !== "keyboard") void import("../gui/gridTips").then((m) => m.headerMove(e, tipCtx()));
     };
     const onLeave = () => {
       if (tip.at >= 0) void import("../gui/gridTips").then((m) => m.headerLeave(tipCtx()));
     };
     cv.addEventListener("wheel", onWheel, { passive: false });
     cv.addEventListener("mousedown", onDown);
+    cv.addEventListener("dblclick", onDouble);
     cv.addEventListener("mousemove", onMove);
     cv.addEventListener("mouseleave", onLeave);
     return () => {
@@ -443,6 +464,7 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
       ro.disconnect();
       cv.removeEventListener("wheel", onWheel);
       cv.removeEventListener("mousedown", onDown);
+      cv.removeEventListener("dblclick", onDouble);
     };
   // Mount-once setup (canvas, observers, listeners). The helpers it calls read only refs, so the first render's copies stay correct;
   // the one prop they use (onSelect) is read through onSelectRef (see top).
@@ -460,13 +482,13 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band }: Pr
     [panelId],
   );
 
-  // GUI mode: Shift+T steps through the columns that have a glossary line and shows each one's tip (Esc hides it).
+  // Terminal mode: Shift+T steps through the columns that have a glossary line and shows each one's tip (Esc hides it).
   // `hasTips` is unknown until the lazy chunk has run once; after that a grid with no glossary column lets T fall through.
   const tipKeys = useRef({ at: -1, i: -1, hasTips: null as boolean | null });
   useEffect(() => {
     const tip = tipKeys.current;
     return registerPanelKeys(panelId, (e) => {
-      if (e.key !== "T" || e.ctrlKey || e.altKey || e.metaKey || document.documentElement.dataset.mode !== "gui" || tip.hasTips === false) return false;
+      if (e.key !== "T" || e.ctrlKey || e.altKey || e.metaKey || document.documentElement.dataset.shell === "keyboard" || tip.hasTips === false) return false;
       const s = st.current;
       void import("../gui/gridTips").then((m) =>
         m.nextTip({ tip, cv: canvas.current!, xs: s.xs, cw: s.cw, pad: PAD, rowH: ROW_H_NOW(), cols: s.cols, panel: box.current?.closest(".panel") ?? null }),

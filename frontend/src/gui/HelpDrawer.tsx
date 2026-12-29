@@ -37,7 +37,7 @@ export function HelpDrawer() {
     if (state) root.current?.focus();
   }, [state]);
 
-  // Switching to terminal mode unmounts this component: forget the open drawer so it is not back when GUI returns.
+  // Switching to keyboard only mode unmounts this component: forget the open drawer so it is not back when GUI returns.
   useEffect(() => () => helpDrawer.set(() => null), []);
 
   if (!state || !panel) return null;

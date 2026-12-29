@@ -25,7 +25,7 @@ const fns = (page: import("@playwright/test").Page) => page.locator("[data-panel
 
 test("GUI: one click on Settings > Template: Day trader replaces the starter layout (no question asked)", async ({ page }) => {
   await mock(page);
-  await openApp(page, { mode: "gui", welcome: true }); // a first run gets the starter layout
+  await openApp(page, { mode: "terminal", welcome: true }); // a first run gets the starter layout
   await expect(page.getByTestId("welcome-card")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("welcome-card")).toHaveCount(0);

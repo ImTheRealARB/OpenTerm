@@ -13,7 +13,7 @@ function tabLabel(p: PanelState): TabParts {
 }
 
 /**
- * Browser-style tab strip for GUI mode. Each open panel is a tab; clicking one shows it full size. "+" opens a new empty tab
+ * Browser-style tab strip for Terminal mode. Each open panel is a tab; clicking one shows it full size. "+" opens a new empty tab
  * (the panel cap is 9, so the button turns off there), and the cross closes a tab. The Tabs/Tiles button (ShellToggles) switches to the side-by-side layout.
  * Tabs are the same panels the tiled layout has: nothing is lost when you switch between the two.
  */

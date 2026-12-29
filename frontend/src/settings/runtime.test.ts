@@ -25,9 +25,9 @@ describe("settings runtime: per-field times", () => {
     const rt = await load();
     rt.updateSettings((s) => ({ ...s, theme: "green" }));
     const { settings, fieldTimes } = rt.pushPayload();
-    expect(settings).toMatchObject({ theme: "green", mode: "gui" }); // a brand-new user's gui mode is part of the first save
+    expect(settings).toMatchObject({ theme: "green", shell: "gui" }); // a brand-new user's gui mode is part of the first save
     expect(fieldTimes.theme).toBeGreaterThan(0);
-    expect(fieldTimes.mode).toBeGreaterThan(0); // stamped too: it was not in the (absent) mirror
+    expect(fieldTimes.shell).toBeGreaterThan(0); // stamped too: it was not in the (absent) mirror
     expect(fieldTimes.vim).toBe(0); // never set
     expect(saved().fieldTimes.theme).toBe(fieldTimes.theme);
   });
@@ -39,9 +39,9 @@ describe("settings runtime: per-field times", () => {
     const aAt = Date.now() / 1000 - 100;
     const ours = rt.pushPayload().fieldTimes; // the server accepted B's fields (mode and vim) and already held A's theme
     const answer = {
-      settings: { mode: "gui", theme: "green", vim: true },
+      settings: { shell: "terminal", theme: "green", vim: true },
       updated_at: Date.now() / 1000,
-      field_times: { theme: aAt, mode: ours.mode, vim: ours.vim },
+      field_times: { theme: aAt, shell: ours.shell, vim: ours.vim },
     };
     expect(rt.mergeRemote(answer)).toBe(false); // nothing of ours is newer than the answer
     expect(rt.getSettings()).toMatchObject({ theme: "green", vim: true }); // A's theme is applied here
@@ -67,6 +67,16 @@ describe("settings runtime: per-field times", () => {
     expect(store.has(MIRROR)).toBe(false);
   });
 
+  it("starts someone new in gui mode, and someone who used the app while terminal was the default in terminal mode", async () => {
+    expect((await load()).getSettings().shell).toBe("gui");
+    vi.resetModules();
+    store.set("openterm.welcomed", "1"); // left by Terminal mode's first start; they never changed a setting, so there is no mirror
+    const rt = await load();
+    expect(rt.getSettings().shell).toBe("terminal");
+    rt.updateSettings((s) => ({ ...s, theme: "green" }));
+    expect(saved().settings).toEqual({ shell: "terminal", theme: "green" }); // from the first edit on it is saved like any other choice
+  });
+
   it("an old mirror (no fieldTimes) loads, is pushed with all fields at its time, and gains times on the next edit", async () => {
     store.set(MIRROR, JSON.stringify({ settings: { theme: "white" }, updatedAt: 50, dirty: true }));
     const rt = await load();
@@ -88,5 +98,13 @@ describe("settings runtime: per-field times", () => {
     const { settings, fieldTimes } = rt.pushPayload();
     expect(settings.theme).toBeUndefined(); // absent = default ...
     expect(fieldTimes.theme).toBeGreaterThan(before); // ... but timed, so the server applies the reset
+  });
+
+  it("a mirror saved before the shells were renamed opens in the same shell as before", async () => {
+    store.set(MIRROR, JSON.stringify({ settings: { mode: "gui" }, updatedAt: 50, dirty: false, fieldTimes: { mode: 40 } }));
+    const rt = await load();
+    expect(rt.getSettings().shell).toBe("terminal");
+    expect(rt.pushPayload().settings).toEqual({ shell: "terminal" }); // the old field never reaches the server, which would refuse it
+    expect(rt.pushPayload().fieldTimes.shell).toBe(40);
   });
 });

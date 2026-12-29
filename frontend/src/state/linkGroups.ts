@@ -27,10 +27,21 @@ export function propagate(
   usesSecurity: (v: View) => boolean,
 ): Record<number, PanelState> {
   const group = panels[fromId]?.link;
-  if (!group || !security) return panels;
+  return group ? spread(panels, fromId, security, usesSecurity, (p) => p.link === group) : panels;
+}
+
+/** The same for any set of panels (`follows`): a link group, or the charts of a multi-chart layout. */
+export function spread(
+  panels: Record<number, PanelState>,
+  fromId: number,
+  security: View["security"],
+  usesSecurity: (v: View) => boolean,
+  follows: (p: PanelState) => boolean,
+): Record<number, PanelState> {
+  if (!security) return panels;
   let out = panels;
   for (const p of Object.values(panels)) {
-    if (p.id === fromId || p.link !== group) continue;
+    if (p.id === fromId || !follows(p)) continue;
     const v = p.views[p.pos];
     if (!v || !usesSecurity(v) || v.security?.symbol === security.symbol) continue;
     const views = p.views.slice();

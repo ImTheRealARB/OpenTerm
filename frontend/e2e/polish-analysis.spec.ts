@@ -8,8 +8,8 @@ import { env, quote } from "./p19util";
  * Each test runs in both shells (terminal and GUI): the notes look the same in both.
  */
 
-type Mode = "terminal" | "gui";
-const MODES: Mode[] = ["terminal", "gui"];
+type Mode = "keyboard" | "terminal";
+const MODES: Mode[] = ["keyboard", "terminal"];
 
 /** Mocks the WebSocket (ping/pong only) and the quote feed, then opens the app in the given shell. */
 async function setup(page: Page, mode: Mode) {
@@ -31,9 +31,9 @@ async function setup(page: Page, mode: Mode) {
 
 const panel = (page: Page, id = 1) => page.locator(`[data-panel="${id}"]`);
 
-/** Runs a command the way the user would in each shell: the command line in GUI mode, Ctrl+K in the terminal shell. */
+/** Runs a command the way the user would in each shell: the command line in Terminal mode, Ctrl+K in the keyboard only shell. */
 async function run(page: Page, mode: Mode, text: string) {
-  if (mode === "gui") {
+  if (mode === "terminal") {
     await page.locator("#cmdline").fill(text);
     await page.locator("#cmdline").press("Enter");
     return;
@@ -87,7 +87,7 @@ for (const mode of MODES) {
     await expect(note).toContainText("PROVIDER DOWN");
     await expect(note).toContainText("sec: unavailable (timeout)");
     // Terminal shows the key; GUI drops "F5" key legends because every panel's toolbar has a Refresh button.
-    if (mode === "gui") {
+    if (mode === "terminal") {
       await expect(note).not.toContainText("F5");
       await expect(panel(page).locator(".pt .pt-b", { hasText: "Refresh" })).toBeVisible();
     }

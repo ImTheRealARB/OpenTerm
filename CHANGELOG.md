@@ -2,6 +2,23 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## A chart-first GUI mode, and new names for the modes (2026-12-29)
+- New GUI mode: one large chart with toolbars, drawing tools you place with clicks, a watchlist with details, tabs, a start page, and a drawer for every other screen. Typing opens a search box. It has a dark and a light theme.
+- The chart in GUI mode has a legend with live values, a right-click menu, a settings window (colours, grid, scales, margins, alerts, events) and a toolbar for the selected drawing. Drawings now store a colour, a width and a line style, and the other modes show them too.
+- The side panel of GUI mode shows the watchlist (sections, flags, sorting, a menu on each row) with the newest headlines, or your alerts and their log, or the chart's object tree and data window. Its width can be changed. News, calendar and AI screens have tabs.
+- GUI mode has a search box with kinds and recent securities, a window with all indicators, your scripts and your own formulas, and a window for price, daily change and news alerts.
+- GUI mode has a bottom panel with the strategy tester and the paper account, an order form (review first, then send, simulated money only), Sell and Buy boxes on the chart, a screener you work with buttons, and company pages with a large chart and tabs.
+- GUI mode has an apps window with every screen of OpenTerm in 29 apps, a search and a full list. About 75 screens have a small form in place of a typed command, with ready answers. CSV and refresh are buttons in the header.
+- GUI mode shows up to eight charts in one tab, in 14 arrangements. They can share the security, the candle length, the crosshair and the dates. A saved layout keeps them.
+- GUI mode looks like the rest of OpenTerm: the same colours and themes, square corners, fixed-width numbers, and the code of each screen in orange.
+- New users start in GUI mode. If you have used OpenTerm before, it opens in the mode you had.
+- `Ctrl+Z` and `Ctrl+Y` undo and redo changes of a chart in every mode: drawings, indicators, range and chart type.
+- Two new drawing tools: a brush and icons. GUI mode can zoom in to a box you draw.
+- Fixed: two charts of the same security overwrote each other's drawings. Fixed: a drawing point between two bars (a daily drawing on weekly bars, or a holiday) was drawn at the left edge of the chart.
+- The mode that was called GUI is now Terminal mode. The old Terminal mode is now Keyboard only mode. `Alt+G` steps through all three.
+- `SETTINGS MODE KEYBOARD` and `SETTINGS MODE TERMINAL` replace `SETTINGS MODE TERMINAL` and `SETTINGS MODE GUI`. Your saved choice is converted, so OpenTerm opens in the same screen as before.
+- The tour card no longer runs off the bottom of the screen.
+
 ## India screens, research tools and your own files (2026-12-25)
 - India: `MOV IN` (movers, with delivery %), `DLV`, `DEALS` (bulk and block deals), `FLOWS` (foreign and Indian funds), `ERN IN` (results dates), and `FIL`, `HDS`, `OWN` and `OMON` for NSE companies. `DES` warns about an F&O ban, pledged shares and NSE watch lists. The calculators work for Indian companies.
 - The NSE website data is off by default. Turn it on with `SETTINGS NSE ON`, and read the terms note in `docs/DATA_LIMITS.md` first.

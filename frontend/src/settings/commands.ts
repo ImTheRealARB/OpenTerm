@@ -1,11 +1,12 @@
 /**
  * Command-line settings (pure; unit-tested):
  *   THEME [AMBER|GREEN|WHITE|LIGHT]
- *   SETTINGS STARTUP HOME|LAYOUT | ROWNUMBERS AUTO|ON|OFF | TAPE ON|OFF | RECORDER CAP <MB>|DAYS <n> | MODE GUI|TERMINAL | THEME name | FONT name|DEFAULT | VIM ON|OFF | NSE ON|OFF | CLOCKS zone... | CHART [range] [type] | THOUSANDS COMMA|DOT|SPACE|APOS|NONE
+ *   SETTINGS STARTUP HOME|LAYOUT | ROWNUMBERS AUTO|ON|OFF | TAPE ON|OFF | RECORDER CAP <MB>|DAYS <n> | MODE KEYBOARD|TERMINAL|GUI | THEME name | FONT name|DEFAULT | VIM ON|OFF | NSE ON|OFF | CLOCKS zone... | CHART [range] [type] | THOUSANDS COMMA|DOT|SPACE|APOS|NONE
  *            | SOURCE <capability> <source>|DEFAULT | SOURCE RESET | DECIMAL DOT|COMMA | POLL NEWS|MOVERS|CRYPTO|SOURCES seconds | AI MODEL|VISION|PROVIDER|STORETEXT ... | KEYS RESET | RESET
  */
 import {
   AI_MODEL_RE, AI_PROVIDERS, AI_WEB_PROVIDERS, CHART_RANGES, CHART_TYPES, DEFAULTS, MAX_CLOCKS, POLL_BOUNDS, REC_BOUNDS, SOURCE_NAME_RE, isZone, type PollKey, type Settings,
+  SHELL_LABELS,
 } from "./schema";
 import { FONT_NAME_RE } from "./font";
 import { FONT_PRESETS, cyclePreset, findPreset, type FontPreset } from "./fontPresets";
@@ -34,8 +35,8 @@ export function settingsArgs(args: string[], cur: Settings): SettingsCommand | n
     case "THEME":
       return themeArgs(rest, cur) ?? fail(`SETTINGS THEME ${THEMES.join("|").toUpperCase()}`);
     case "MODE":
-      if (word !== "GUI" && word !== "TERMINAL") return fail("SETTINGS MODE GUI|TERMINAL");
-      return { ok: true, next: { ...cur, mode: word.toLowerCase() as Settings["mode"] }, message: `MODE ${word}` };
+      if (word !== "KEYBOARD" && word !== "TERMINAL" && word !== "GUI") return fail("SETTINGS MODE KEYBOARD|TERMINAL|GUI");
+      return { ok: true, next: { ...cur, shell: word.toLowerCase() as Settings["shell"] }, message: `MODE ${SHELL_LABELS[word.toLowerCase() as Settings["shell"]]}` };
     case "STARTUP":
       if (word !== "HOME" && word !== "LAYOUT") return fail("SETTINGS STARTUP HOME|LAYOUT (HOME = NEW SESSIONS OPEN THE HOME PAGE, LAYOUT = THEY RESTORE YOUR PANELS)");
       return { ok: true, next: { ...cur, startup: word.toLowerCase() as Settings["startup"] }, message: `STARTUP ${word}` };
@@ -179,8 +180,8 @@ export function settingsArgs(args: string[], cur: Settings): SettingsCommand | n
       if (word !== "RESET") return fail("SETTINGS KEYS RESET (EDIT SHORTCUTS IN THE SETTINGS PANEL)");
       return { ok: true, next: { ...cur, keys: {} }, message: "SHORTCUTS RESET TO DEFAULTS" };
     case "RESET":
-      // The shell (mode) is kept: RESET restores preferences, it must not switch between TERMINAL and GUI.
-      return { ok: true, next: { ...DEFAULTS, mode: cur.mode, keys: {} }, message: "SETTINGS RESET TO DEFAULTS" };
+      // The shell is kept: RESET restores preferences, it must not switch the interface mode.
+      return { ok: true, next: { ...DEFAULTS, shell: cur.shell, keys: {} }, message: "SETTINGS RESET TO DEFAULTS" };
     default:
       return fail("SETTINGS STARTUP|TAPE|MODE|THEME|FONT|VIM|NSE|CLOCKS|CHART|THOUSANDS|DECIMAL|POLL|SOURCE|AI|KEYS|RESET ...");
   }

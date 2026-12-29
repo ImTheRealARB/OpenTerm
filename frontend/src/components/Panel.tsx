@@ -6,7 +6,7 @@ import { openHelp } from "../gui/helpState";
 import { LazyPanelToolbar } from "../gui/LazyPanelToolbar";
 import { LazyQuoteStrip } from "../gui/LazyQuoteStrip";
 import { shortTitle } from "../gui/titleText";
-import { settingsStore } from "../settings/runtime";
+import { useGuiShell } from "../settings/runtime";
 import { PanelIdContext } from "../state/panelContext";
 import { useStore } from "../state/store";
 import { currentView, focusPanel, setLink, workspace } from "../state/workspace";
@@ -90,8 +90,8 @@ export function Panel({ id }: { id: number }) {
   const panel = useStore(workspace, (s) => s.panels[id]);
   const menu = useStore(windowMenu, (s) => (s?.panel === id ? s : null));
   const focused = useStore(workspace, (s) => s.focus === id);
-  // GUI mode adds a button row under the title bar. Terminal mode renders nothing extra.
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  // Terminal mode adds a button row under the title bar. Keyboard only mode renders nothing extra.
+  const gui = useGuiShell();
   const view = currentView(panel);
   // The sticky security stays on the panel, but the tab only names it when this function uses it (see `showsSecurity`).
   const tickerPart = showsSecurity(view) ? view.security?.symbol : undefined;
@@ -105,7 +105,7 @@ export function Panel({ id }: { id: number }) {
   const resetKey = `${mountKey}:${view.args.join(" ")}:${view.source ?? ""}`;
 
   return (
-    <section className={"panel" + (focused ? " focus" : "")} data-panel={id} onMouseDown={() => focusPanel(id)}>
+    <section className={"panel" + (focused ? " focus" : "")} data-panel={id} data-fn={view.fn} onMouseDown={() => focusPanel(id)}>
       <header className="ph">
         <span className="id">{id}</span>
         {/* Phase 22 link group chip: the group's letter in its colour; a click moves the panel to the next group (LINK A|B|C|D|OFF by keyboard). */}
@@ -132,7 +132,7 @@ export function Panel({ id }: { id: number }) {
         {plainTitle && <span className="ph-plain">{"· " + plainTitle}</span>}
         {panel.views.length > 1 && <span className="dim ph-pos">{panel.pos + 1}/{panel.views.length}</span>}
         <span className="wm-sp" />
-        {/* GUI only: the RELATED menu as a plain-words button a beginner can find (it replaces the "RELATED ▾" title Terminal shows).
+        {/* GUI only: the RELATED menu as a plain-words button a beginner can find (it replaces the "RELATED ▾" title Keyboard only shows).
             It opens/closes menu 1 through the shared window-menu state, so there is one menu and one set of keys (1-9, arrows, Enter, Esc). */}
         {gui && (
           <button
@@ -163,7 +163,7 @@ export function Panel({ id }: { id: number }) {
             {m} ▾
           </span>
         )))}
-        {/* Help for this panel's function. GUI: the help drawer scoped to this panel. Terminal: the HELP <FN> command, which
+        {/* Help for this panel's function. GUI: the help drawer scoped to this panel. Keyboard only: the HELP <FN> command, which
             shows the same help as a panel. Keyboard route is that command (the "?" key is already the shortcut sheet). */}
         <button
           type="button"

@@ -58,7 +58,7 @@ test("Terminal: the gutter is on by default and SETTINGS ROWNUMBERS OFF removes 
 });
 
 test("GUI: no gutter by default, SETTINGS ROWNUMBERS ON adds it", async ({ page }) => {
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await cmd(page, "Q AAPL MSFT NVDA");
   await expect(grid(page).locator(".sr")).toContainText("AAPL");
   await expect(grid(page)).toHaveAttribute("data-gutter", "0");

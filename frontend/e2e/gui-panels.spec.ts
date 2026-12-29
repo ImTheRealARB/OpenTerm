@@ -3,11 +3,11 @@ import { openApp } from "./app";
 import { bars, env, quote } from "./p19util";
 
 /**
- * GUI mode, step B: panel toolbars, the "?" help drawer, the banner, the welcome card and the tour.
+ * Terminal mode, step B: panel toolbars, the "?" help drawer, the banner, the welcome card and the tour.
  * Mocked routes only (no network). `openApp` treats the welcome card as already seen unless a test passes `welcome: true`.
  */
 
-async function setup(page: Page, opts: { mode?: "terminal" | "gui"; welcome?: boolean } = {}) {
+async function setup(page: Page, opts: { mode?: "keyboard" | "terminal"; welcome?: boolean } = {}) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.routeWebSocket(/\/ws$/, (route) => {
@@ -24,7 +24,7 @@ async function setup(page: Page, opts: { mode?: "terminal" | "gui"; welcome?: bo
     const u = new URL(r.request().url());
     return r.fulfill({ json: env(bars(u.searchParams.get("symbol")!, u.searchParams.get("range") ?? "", u.searchParams.get("interval") ?? "")) });
   });
-  await openApp(page, { mode: opts.mode ?? "gui", welcome: opts.welcome });
+  await openApp(page, { mode: opts.mode ?? "terminal", welcome: opts.welcome });
   return { errors };
 }
 
@@ -131,7 +131,7 @@ test("? opens the help drawer for the panel's function; Esc closes it and return
   await expect(help).toBeFocused();
 });
 
-test("Alt+H opens and closes the drawer from the keyboard; terminal mode says it is a GUI feature", async ({ page }) => {
+test("Alt+H opens and closes the drawer from the keyboard; keyboard only mode says it is a GUI feature", async ({ page }) => {
   await setup(page);
   await run(page, "AAPL GP");
   await page.keyboard.press("Alt+h");
@@ -139,14 +139,14 @@ test("Alt+H opens and closes the drawer from the keyboard; terminal mode says it
   await page.keyboard.press("Alt+h");
   await expect(page.getByTestId("help-drawer")).toHaveCount(0);
   await page.keyboard.press("Alt+g"); // to terminal
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "terminal");
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "keyboard");
   await page.keyboard.press("Alt+h");
-  await expect(page.locator(".msg")).toContainText("HELP DRAWER IS A GUI MODE FEATURE");
+  await expect(page.locator(".msg")).toContainText("HELP DRAWER IS A TERMINAL MODE FEATURE");
   await expect(page.getByTestId("help-drawer")).toHaveCount(0);
 });
 
-test("terminal mode shows no toolbar, banner, drawer or welcome card", async ({ page }) => {
-  await setup(page, { mode: "terminal", welcome: true });
+test("keyboard only mode shows no toolbar, banner, drawer or welcome card", async ({ page }) => {
+  await setup(page, { mode: "keyboard", welcome: true });
   await expect(page.locator(".pt")).toHaveCount(0);
   await expect(page.getByTestId("gui-banner")).toHaveCount(0);
   await expect(page.getByTestId("help-drawer")).toHaveCount(0);
@@ -161,8 +161,8 @@ test("there is no 'switch to terminal' banner any more; the mode switch lives in
   // Two-level menus: the mode switch is in Settings > "Look and layout" (a side flyout).
   await page.locator('.gm-cat[data-cat="Settings"]').click();
   await page.locator('.gm-sub[data-group="Look and layout"]').hover();
-  await page.getByTestId("gm-flyout").getByRole("menuitem", { name: /Switch to Terminal mode/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "terminal");
+  await page.getByTestId("gm-flyout").getByRole("menuitem", { name: /Switch to Keyboard only mode/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "keyboard");
 });
 
 test("welcome card: Esc closes it even after a click moved the focus out of the card", async ({ page }) => {
@@ -262,7 +262,7 @@ test("tour: Esc ends it; it can be replayed from Settings > Take the tour", asyn
   await expect(page.getByTestId("welcome-card")).toBeVisible();
 });
 
-test("HELP panel has the tour and welcome links in GUI mode only", async ({ page }) => {
+test("HELP panel has the tour and welcome links in Terminal mode only", async ({ page }) => {
   await setup(page);
   await run(page, "HELP");
   await expect(panel(page).getByTestId("help-gui-line")).toContainText("Take the tour");
@@ -289,8 +289,8 @@ test("SETTINGS panel: the INTERFACE MODE row switches the mode", async ({ page }
     await page.keyboard.press("j");
   }
   await expect(row).toHaveAttribute("data-row", "mode");
-  await expect(panel(page).locator("tr[data-row='mode']")).toContainText("GUI");
-  await page.keyboard.press("l");
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "terminal");
   await expect(panel(page).locator("tr[data-row='mode']")).toContainText("TERMINAL");
+  await page.keyboard.press("l");
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "keyboard");
+  await expect(panel(page).locator("tr[data-row='mode']")).toContainText("KEYBOARD ONLY");
 });

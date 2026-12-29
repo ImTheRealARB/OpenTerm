@@ -9,7 +9,7 @@ import type { ApiError } from "../net/core";
 import { kiteApi } from "../net/kiteApi";
 import type { KiteStatus } from "../net/types";
 import { kite, refreshKite } from "../net/kite";
-import { settingsStore } from "../settings/runtime";
+import { useGuiShell } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { replaceView } from "../state/workspace";
 import { kiteArgs } from "./quantArgs";
@@ -29,7 +29,7 @@ export function openKiteLogin(): boolean {
 
 export default function KITE({ panelId, args }: FunctionProps) {
   const st = useStore(kite, (s) => s);
-  const gui = useStore(settingsStore, (x) => x.mode === "gui");
+  const gui = useGuiShell();
   const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<{ text: string; cls: string } | null>(null);
   const { params, bad } = kiteArgs(args);

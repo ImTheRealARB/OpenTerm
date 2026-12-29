@@ -6,14 +6,14 @@ import {
 } from "./ruleSentence";
 
 /**
- * GUI mode: "Buy when [20-day average] [crosses above] [50-day average]; sell when it crosses back below."
+ * Terminal mode: "Buy when [20-day average] [crosses above] [50-day average]; sell when it crosses back below."
  * A sentence-shaped form that writes the existing BT rule grammar (ruleSentence.ts) and shows the generated rule text,
  * so a beginner learns the grammar by using it. Native selects and number inputs: Tab, arrows and typing all work.
  * Loaded on demand (BtRuleLazy) so it adds nothing to the startup bundle.
  */
-export default function BtRuleBuilder({ onRun }: { onRun: (rule: string, symbol: string) => void }) {
+export default function BtRuleBuilder({ onRun, start = "AAPL" }: { onRun: (rule: string, symbol: string) => void; start?: string }) {
   const [form, setForm] = useState<Form>({ buy: [[emptyClause()]] });
-  const [symbol, setSymbol] = useState("AAPL");
+  const [symbol, setSymbol] = useState(start);
 
   const rule = formToRule(form);
   const error = formError(form);

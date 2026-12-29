@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULTS, POLL_BOUNDS, SETTING_FIELDS, cycle, diffFromDefaults, effectiveTimes, isZone, normalize, reconcile, stampChanges, stepPoll, CHART_RANGES } from "./schema";
+import { DEFAULTS, POLL_BOUNDS, SETTING_FIELDS, cycle, diffFromDefaults, effectiveTimes, isZone, normalize, reconcile, stampChanges, stepPoll, upgradeStored, CHART_RANGES } from "./schema";
 import { settingsArgs, themeArgs } from "./commands";
 
 describe("normalize", () => {
@@ -42,54 +42,71 @@ describe("normalize", () => {
   });
 });
 
-describe("mode (GUI / terminal)", () => {
-  it("defaults to gui when nothing was ever saved", () => {
-    expect(DEFAULTS.mode).toBe("gui");
-    expect(normalize(undefined).settings.mode).toBe("gui");
-    expect(normalize(null).settings.mode).toBe("gui");
+describe("shell (keyboard only / terminal)", () => {
+  it("defaults to the chart-first gui when nothing was ever saved", () => {
+    expect(DEFAULTS.shell).toBe("gui");
+    expect(normalize(undefined).settings.shell).toBe("gui");
+    expect(normalize(null).settings.shell).toBe("gui");
   });
 
-  it("reads a saved object without a mode as terminal (existing users keep their terminal)", () => {
-    expect(normalize({}).settings.mode).toBe("terminal");
-    expect(normalize({ theme: "green" }).settings.mode).toBe("terminal");
+  it("reads a saved object without a shell as keyboard only (the oldest users keep what they had)", () => {
+    expect(normalize({}).settings.shell).toBe("keyboard");
+    expect(normalize({ theme: "green" }).settings.shell).toBe("keyboard");
     expect(normalize({}).errors).toEqual([]);
   });
 
-  it("keeps a valid saved mode", () => {
-    expect(normalize({ mode: "gui" }).settings.mode).toBe("gui");
-    expect(normalize({ mode: "terminal" }).settings.mode).toBe("terminal");
+  it("keeps a valid saved shell", () => {
+    expect(normalize({ shell: "terminal" }).settings.shell).toBe("terminal");
+    expect(normalize({ shell: "keyboard" }).settings.shell).toBe("keyboard");
   });
 
-  it("reports an invalid mode and falls back to terminal", () => {
+  it("reports an invalid shell and falls back to keyboard", () => {
     for (const bad of ["tui", 1, true, "GUI"]) {
-      const r = normalize({ mode: bad });
-      expect(r.settings.mode).toBe("terminal");
-      expect(r.errors).toContain("mode");
+      const r = normalize({ shell: bad });
+      expect(r.settings.shell).toBe("keyboard");
+      expect(r.errors).toContain("shell");
     }
   });
 
-  it("round-trips through diffFromDefaults: gui is stored, terminal is the absent-field default", () => {
-    const gui = { ...DEFAULTS, mode: "gui" as const };
-    const term = { ...DEFAULTS, mode: "terminal" as const };
-    expect(diffFromDefaults(gui)).toEqual({ mode: "gui" });
-    expect(diffFromDefaults(term)).toEqual({}); // same stored document as before GUI mode existed
-    expect(normalize(diffFromDefaults(gui)).settings.mode).toBe("gui");
-    expect(normalize(diffFromDefaults(term)).settings.mode).toBe("terminal");
+  it("round-trips through diffFromDefaults: terminal is stored, keyboard is the absent-field default", () => {
+    const gui = { ...DEFAULTS, shell: "terminal" as const };
+    const term = { ...DEFAULTS, shell: "keyboard" as const };
+    expect(diffFromDefaults(gui)).toEqual({ shell: "terminal" });
+    expect(diffFromDefaults(term)).toEqual({}); // same stored document as before Terminal mode existed
+    expect(normalize(diffFromDefaults(gui)).settings.shell).toBe("terminal");
+    expect(normalize(diffFromDefaults(term)).settings.shell).toBe("keyboard");
   });
 
   it("SETTINGS MODE switches the shell and rejects other words", () => {
-    const r = settingsArgs(["MODE", "TERMINAL"], DEFAULTS);
-    expect(r && r.ok && r.next.mode).toBe("terminal");
-    const g = settingsArgs(["MODE", "gui"], { ...DEFAULTS, mode: "terminal" });
-    expect(g && g.ok && g.next.mode).toBe("gui");
+    const r = settingsArgs(["MODE", "KEYBOARD"], DEFAULTS);
+    expect(r && r.ok && r.next.shell).toBe("keyboard");
+    const g = settingsArgs(["MODE", "terminal"], { ...DEFAULTS, shell: "keyboard" });
+    expect(g && g.ok && g.next.shell).toBe("terminal");
     expect(settingsArgs(["MODE", "FANCY"], DEFAULTS)).toMatchObject({ ok: false });
     expect(settingsArgs(["MODE"], DEFAULTS)).toMatchObject({ ok: false });
   });
 
   it("SETTINGS RESET keeps the current mode", () => {
-    const r = settingsArgs(["RESET"], { ...DEFAULTS, mode: "terminal", theme: "green" });
-    expect(r && r.ok && r.next.mode).toBe("terminal");
+    const r = settingsArgs(["RESET"], { ...DEFAULTS, shell: "keyboard", theme: "green" });
+    expect(r && r.ok && r.next.shell).toBe("keyboard");
     expect(r && r.ok && r.next.theme).toBe("amber");
+  });
+});
+
+describe("upgradeStored (settings saved before the shells were renamed)", () => {
+  it("turns old gui into terminal and old terminal into keyboard, and moves the change time", () => {
+    expect(upgradeStored({ mode: "gui", vim: true }, { mode: 7, vim: 3 })).toEqual({ settings: { shell: "terminal", vim: true }, times: { shell: 7, vim: 3 } });
+    expect(upgradeStored({ mode: "terminal" }, undefined)).toEqual({ settings: { shell: "keyboard" }, times: undefined });
+  });
+
+  it("leaves new documents alone: running it twice changes nothing", () => {
+    const once = upgradeStored({ mode: "gui" }, { mode: 7 });
+    expect(upgradeStored(once.settings, once.times)).toEqual(once);
+    expect(upgradeStored({ shell: "keyboard", mode: "gui" }).settings).toEqual({ shell: "keyboard" });
+  });
+
+  it("does not hide a broken old value: normalize reports it", () => {
+    expect(normalize(upgradeStored({ mode: "tui" }).settings).errors).toContain("shell");
   });
 });
 
@@ -106,10 +123,10 @@ describe("zones", () => {
 
 describe("diffFromDefaults", () => {
   it("is empty for the defaults and holds only changed fields otherwise", () => {
-    // DEFAULTS is gui mode, and "gui" is always written out (see the mode tests above).
-    expect(diffFromDefaults(DEFAULTS)).toEqual({ mode: "gui" });
-    expect(diffFromDefaults({ ...DEFAULTS, mode: "terminal" })).toEqual({});
-    const s = { ...DEFAULTS, mode: "terminal" as const, theme: "light" as const, keys: { help: ["Ctrl+H"] } };
+    // DEFAULTS is gui mode, and every shell but "keyboard" is always written out (see the shell tests above).
+    expect(diffFromDefaults(DEFAULTS)).toEqual({ shell: "gui" });
+    expect(diffFromDefaults({ ...DEFAULTS, shell: "keyboard" })).toEqual({});
+    const s = { ...DEFAULTS, shell: "keyboard" as const, theme: "light" as const, keys: { help: ["Ctrl+H"] } };
     expect(diffFromDefaults(s)).toEqual({ theme: "light", keys: { help: ["Ctrl+H"] } });
   });
 });
@@ -353,8 +370,8 @@ describe("rowNumbers (row-number gutter on the quote grids)", () => {
     expect(diffFromDefaults({ ...DEFAULTS, rowNumbers: "on" }).rowNumbers).toBe("on");
   });
   it("accepts auto, on, off and falls back to auto with an error for anything else", () => {
-    for (const v of ["auto", "on", "off"]) expect(normalize({ mode: "terminal", rowNumbers: v }).settings.rowNumbers).toBe(v);
-    const bad = normalize({ mode: "terminal", rowNumbers: "yes" });
+    for (const v of ["auto", "on", "off"]) expect(normalize({ shell: "keyboard", rowNumbers: v }).settings.rowNumbers).toBe(v);
+    const bad = normalize({ shell: "keyboard", rowNumbers: "yes" });
     expect(bad.settings.rowNumbers).toBe("auto");
     expect(bad.errors).toContain("rowNumbers");
   });

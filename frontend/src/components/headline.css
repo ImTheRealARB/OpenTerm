@@ -6,4 +6,4 @@
 .hn .hn-s { flex: none; width: 12ch; overflow: hidden; text-overflow: ellipsis; color: var(--fg-dim); }
 .hn .hn-a { flex: none; width: 4ch; text-align: right; color: var(--fg-dim); }
 .hn .hn-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--val); }
-:root[data-mode="gui"] .hr { padding: 0 8px; }
+:root:not([data-shell="keyboard"]) .hr { padding: 0 8px; }

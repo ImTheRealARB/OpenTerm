@@ -51,11 +51,12 @@ export function Tour() {
   if (step === null) return null;
   const s = TOUR_STEPS[step];
   const last = step === TOUR_STEPS.length - 1;
-  // The caption goes below the target, or near the top-left corner when there is no target. Clamped so it stays on screen.
+  // The caption goes below a target in the top half of the screen and above one in the bottom half (its bottom edge is pinned there),
+  // so its Next button stays on screen however long the text is. With no target it sits near the top-left corner.
   const W = 320;
-  const cap = box
-    ? { left: Math.max(8, Math.min(window.innerWidth - W - 8, box.left)), top: Math.min(window.innerHeight - 150, box.top + box.height + 10) }
-    : { left: 24, top: 80 };
+  const left = box ? Math.max(8, Math.min(window.innerWidth - W - 8, box.left)) : 24;
+  const below = !box || box.top + box.height / 2 < window.innerHeight / 2;
+  const place = below ? { top: box ? box.top + box.height + 10 : 80 } : { bottom: window.innerHeight - box.top + 10 };
   return (
     <>
       {box && <div className="gt-ring" data-testid="tour-ring" style={{ left: box.left - 2, top: box.top - 2, width: box.width + 4, height: box.height + 4 }} />}
@@ -64,7 +65,7 @@ export function Tour() {
         data-testid="tour-caption"
         role="dialog"
         aria-label={`Tour step ${step + 1} of ${TOUR_STEPS.length}`}
-        style={{ left: cap.left, top: cap.top, width: W }}
+        style={{ left, ...place, width: W }}
         onKeyDown={(e) => {
           if (e.ctrlKey || e.altKey || e.metaKey) return;
           if (e.key === "Escape") {

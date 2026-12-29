@@ -16,7 +16,7 @@ import { marketApi, prefetch } from "../net/marketApi";
 import type { SearchHit } from "../net/types";
 import { keyDown, keyEchoed } from "../perf/metrics";
 import type { VimMode, VimState } from "../command/vim";
-import { settingsStore } from "../settings/runtime";
+import { settingsStore, useGuiShell } from "../settings/runtime";
 import { useStore } from "../state/store";
 
 
@@ -86,7 +86,7 @@ function functionSuggestions(token: string): Suggestion[] {
 }
 
 /** Merges the three sources. Short tokens that prefix a function code list functions first. */
-function merge(token: string, securitySlot: boolean, hits: SearchHit[] = []): Suggestion[] {
+function merge(token: string, securitySlot: boolean, hits: SearchHit[] = [], most = 6): Suggestion[] {
   if (!token) return [];
   const fns = functionSuggestions(token);
   if (!securitySlot) return fns;
@@ -98,11 +98,12 @@ function merge(token: string, securitySlot: boolean, hits: SearchHit[] = []): Su
   const seen = new Set(recent.map((r) => r.value));
   const secs = hits
     .filter((h) => !seen.has(h.symbol))
-    .slice(0, 6)
+    .slice(0, most)
     .map<Suggestion>((h) => ({
       value: h.symbol,
       label: `${h.name ?? ""}  ${h.exchange ?? ""} ${h.type ?? ""}`.trim(),
       kind: "SEC",
+      hit: h,
     }));
   const fnFirst = token.length <= 4 && fns.some((f) => f.value.startsWith(token.toUpperCase()));
   // Up to 8 functions + 4 recent + 6 securities (18). The list on screen shows 4 per group (`GROUP_CAP` in
@@ -110,7 +111,15 @@ function merge(token: string, securitySlot: boolean, hits: SearchHit[] = []): Su
   return fnFirst ? [...fns, ...recent, ...secs] : [...recent, ...secs, ...fns];
 }
 
-export function CommandLine() {
+/** How the GUI shell's search box shows the suggestions. The other shells pass none and look as they always did. */
+export interface SearchLook {
+  /** The kind chosen above the list: only these suggestions are listed. */
+  only: (s: Suggestion) => boolean;
+  row: (s: Suggestion, bold: (t: string) => ReactNode) => ReactNode;
+  limits: Limits;
+}
+
+export function CommandLine({ look }: { look?: SearchLook }) {
   const input = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Suggestion[]>([]);
   // `sel` is a position among the rows you can land on, in ON-SCREEN order (headers skipped; see `selectable` below),
@@ -133,8 +142,8 @@ export function CommandLine() {
   };
   // Phase 10: opt-in vim editing (SETTINGS). Off by default; the default path is one boolean check.
   const vimOn = useStore(settingsStore, (st) => st.vim);
-  // GUI mode asks in plain words (companies, codes and questions); Terminal keeps its short command hint.
-  const gui = useStore(settingsStore, (st) => st.mode === "gui");
+  // Terminal mode asks in plain words (companies, codes and questions); Keyboard only keeps its short command hint.
+  const gui = useGuiShell();
   const vim = useRef(VIM_INSERT);
   const [vimMode, setVimMode] = useState<VimMode>("insert");
   const setVim = (mode: VimMode) => {
@@ -147,7 +156,7 @@ export function CommandLine() {
   }, [vimOn]);
 
   // The rows to draw (headers, items, "More ..." rows) and the subset the keyboard can land on. One linear pass over <= ~12 items.
-  const { rows, selectable } = useMemo(() => groupSuggestions(items, limits), [items, limits]);
+  const { rows, selectable } = useMemo(() => (look ? groupSuggestions(items.filter(look.only), look.limits) : groupSuggestions(items, limits)), [items, limits, look]);
   /** The suggestion highlighted on screen, or undefined for none / a "More ..." row. */
   const picked = (() => {
     const r = selectable[sel];
@@ -174,7 +183,7 @@ export function CommandLine() {
         .then((env) => {
           // Drop replies for text the user has already changed.
           if (seq !== searchSeq.current || input.current?.value !== text) return;
-          startTransition(() => setItems([...nlItems.current, ...merge(token, true, env.data)]));
+          startTransition(() => setItems([...nlItems.current, ...merge(token, true, env.data, look ? 30 : 6)]));
         })
         // Ignored on purpose: only as-you-type suggestions; running the command reports any failure.
         .catch(() => {});
@@ -207,6 +216,7 @@ export function CommandLine() {
     setHint(null);
     nlItems.current = [];
     if (vimOn) setVim("insert");
+    if (settingsStore.get().shell === "gui") input.current?.blur(); // the search box closes once the command ran
   };
 
   // The plain-English and syntax-hint logic is a lazy chunk (command/cmdExtras.ts); `ui` hands it this component's state.
@@ -218,8 +228,8 @@ export function CommandLine() {
     nl: nlItems,
   };
   const extras = (f: (m: Extras) => void) => (extrasMod ? f(extrasMod) : void import("../command/cmdExtras").then((m) => f((extrasMod = m))));
-  // `gui` is passed as `keepFn` on every path that runs typed text: in GUI mode a bare ticker ("MSFT", or "apple" once
-  // plain English turns it into AAPL) keeps the panel's chart instead of opening DES. Terminal mode passes false = as before.
+  // `gui` is passed as `keepFn` on every path that runs typed text: in Terminal mode a bare ticker ("MSFT", or "apple" once
+  // plain English turns it into AAPL) keeps the panel's chart instead of opening DES. Keyboard only mode passes false = as before.
   const runNl = (command: string, typed: string, newPanel: boolean) => extras((m) => m.runNl(command, typed, newPanel, gui, finish));
   const viaNatural = (text: string, newPanel: boolean) => extras((m) => void m.viaNatural(text, newPanel, gui, ui, finish));
 
@@ -229,6 +239,10 @@ export function CommandLine() {
     const row = selectable[sel];
     if (row?.type === "more") showMore(row.group); // Enter on a "More ..." row opens it; it never runs the typed text
     else if (picked && (picked.kind === "NL" || picked.kind === "MEAN")) runNl(picked.value, text, newPanel);
+    // GUI shell: Enter on a highlighted row opens that row, like a click on it does.
+    else if (look && picked && (picked.kind === "SEC" || picked.kind === "RECENT" || picked.kind === "FUNC")) {
+      if (execute(text.replace(/\S*$/, picked.value), { newPanel, keepFn: true })) finish();
+    }
     else if (needsNatural(text)) viaNatural(text, newPanel);
     else if (execute(text, { newPanel, keepFn: gui })) finish();
   };
@@ -274,7 +288,7 @@ export function CommandLine() {
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const dir = e.key === "ArrowDown" ? 1 : -1;
-      if (selectable.length && (sel >= 0 || dir === 1) && el.value) {
+      if (selectable.length && (sel >= 0 || dir === 1) && (el.value || look)) {
         // The user is picking from the list they see: a typing preview that answers after this would replace the list and
         // reset the highlight, so Enter would run nothing picked (CI run 42317373717, natural.spec "ambiguous name").
         // No extras chunk yet means no preview can be pending, so there is nothing to cancel and nothing to load.
@@ -388,6 +402,8 @@ export function CommandLine() {
         onFocus={() => {
           setFocused(true);
           if (vimOn) setVim("insert");
+          // GUI shell: an empty search box starts with the securities used last.
+          if (look && !input.current?.value) setItems(history.recentSecurities().slice(0, 8).map((s) => ({ value: s, label: "", kind: "RECENT" })));
         }}
         onBlur={() => {
           setFocused(false);
@@ -454,16 +470,18 @@ export function CommandLine() {
                 onMouseDown={(e) => {
                   e.preventDefault(); // keep the focus in the command line
                   if (s.kind === "NL" || s.kind === "MEAN") runNl(s.value, input.current?.value ?? "", false);
-                  else if (gui && isSec) {
+                  else if (gui && (isSec || (look && s.kind === "FUNC"))) {
                     // GUI: clicking a company runs it (the typed text with its last word swapped for the symbol), like
-                    // Enter would. Terminal mode only fills the line so the user can add a function code before Enter.
+                    // Enter would. Keyboard only mode only fills the line so the user can add a function code before Enter.
                     if (execute((input.current?.value ?? "").replace(/\S*$/, s.value), { keepFn: true })) finish();
                   } else accept(s);
                 }}
               >
+                {look ? look.row(s, bold) : <>
                 <span>{bold(s.value)}</span>
                 <span className={s.kind === "FUNC" || isSec ? undefined : "dim"}>{bold(s.label)}</span>
                 {isSec ? <span className="k">{sectorWord(s.value)}</span> : s.kind === "FUNC" ? null : <span className="k">{s.kind}</span>}
+                </>}
               </div>
             );
           })}

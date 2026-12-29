@@ -1,6 +1,6 @@
 /**
- * Glossary tips for canvas grid column headers (GUI mode). Lazy chunk: Grid imports it on the first header hover or `T` key,
- * so it costs nothing at startup and nothing in Terminal mode. A pure title -> term lookup plus a thin call into glossaryTip.
+ * Glossary tips for canvas grid column headers (Terminal mode). Lazy chunk: Grid imports it on the first header hover or `T` key,
+ * so it costs nothing at startup and nothing in Keyboard only mode. A pure title -> term lookup plus a thin call into glossaryTip.
  */
 import { explain } from "./glossary";
 import { headerHit } from "../components/gridHeaderHit";

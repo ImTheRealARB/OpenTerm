@@ -14,6 +14,8 @@
   "maximize": ["Ctrl+Shift+F"],
   "historyBack": ["Ctrl+[", "Alt+Backspace"],
   "historyForward": ["Ctrl+]"],
+  "undo": ["Ctrl+Z"],
+  "redo": ["Ctrl+Y", "Ctrl+Shift+Z"],
   "refresh": ["F5"],
   "saveWorkspace": ["Ctrl+S"],
   "openWorkspace": ["Ctrl+O"],

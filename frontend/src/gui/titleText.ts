@@ -1,5 +1,5 @@
 /**
- * Plain-words label for a panel's title bar in GUI mode (pure, so vitest can run it).
+ * Plain-words label for a panel's title bar in Terminal mode (pure, so vitest can run it).
  *
  * Registry titles are written for the function list and often carry a long explanation after the first clause:
  * "Quote monitor (live)", "Intraday tick chart (candles built from ...)", "Security finder: fuzzy name ...".

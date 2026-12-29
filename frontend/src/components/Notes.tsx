@@ -1,15 +1,14 @@
 /**
- * The small-print lines under a table (method, units, what is missing). Repeated lines print once. GUI mode shows the first two and folds
- * the rest behind a button, because some panels have more than ten and they used to cover half the table; Terminal mode prints them all.
+ * The small-print lines under a table (method, units, what is missing). Repeated lines print once. Terminal mode shows the first two and folds
+ * the rest behind a button, because some panels have more than ten and they used to cover half the table; Keyboard only mode prints them all.
  */
 import { useState } from "react";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 
 const SHOWN = 2;
 
 export function Notes({ lines }: { lines: readonly (string | null | undefined)[] }) {
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  const gui = useGuiShell();
   const [open, setOpen] = useState(false);
   const all = [...new Set(lines.filter((l): l is string => !!l))];
   if (!all.length) return null;
