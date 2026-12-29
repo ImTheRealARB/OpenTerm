@@ -1,10 +1,9 @@
 import { PanelNote } from "../components/PanelNote";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 import type { QRow } from "./quoteRows";
 
 /**
- * GUI mode only (Terminal returns null, so it is unchanged): ONE plain line above a quote grid when some rows failed.
+ * Terminal mode only (Keyboard only returns null, so it is unchanged): ONE plain line above a quote grid when some rows failed.
  * The per-row text (e.g. "PROVIDER DOWN") stays in the grid; this says how many, what it means and offers Retry.
  * Pure wording lives in `quoteErrorSummary` so it is unit-tested.
  */
@@ -22,7 +21,7 @@ export function quoteErrorSummary(rows: Pick<QRow, "symbol" | "error">[]): { tex
 }
 
 export function QuoteErrors({ rows, onRetry }: { rows: Pick<QRow, "symbol" | "error">[]; onRetry: () => void }) {
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  const gui = useGuiShell();
   const sum = gui ? quoteErrorSummary(rows) : null;
   if (!sum) return null;
   return (

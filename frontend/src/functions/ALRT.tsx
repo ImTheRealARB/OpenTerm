@@ -20,7 +20,7 @@ import { plainAlert } from "./alertPlain";
 import { engineView } from "./alertEngineText";
 import { requestAsk } from "../gui/askBus";
 import { PanelNote } from "../components/PanelNote";
-import { settingsStore } from "../settings/runtime";
+import { useGuiShell } from "../settings/runtime";
 import { dirColor, lastColor, lastFlash, pct, price, useLiveRows, useQuotes, type QRow } from "./quoteRows";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
@@ -119,7 +119,7 @@ export default function ALRT({ panelId }: FunctionProps) {
   const err = [priceErr, newsErr].filter(Boolean).join(" · ") || null;
   const notify = useStore(notifyState, (n) => n);
   const engine = useStore(engineState, (s) => s);
-  const gui = useStore(settingsStore, (st) => st.mode === "gui");
+  const gui = useGuiShell();
   const COLS = gui ? COLUMNS_GUI : COLUMNS;
   const [confirm, setConfirm] = useState<string | null>(null);
   const grid = useRef<GridHandle>(null);

@@ -12,19 +12,19 @@ import { btStructure, lastOsa, NO_OSA } from "../bt/optionsStructure";
 import { fmtMetric,METRIC_ROWS, type MetricRow } from "../bt/metricsFormat";
 import { BT_USAGE, isBtRun, parseBtArgs, parseRule, runSource, type BtRun } from "../bt/ruleParse";
 import { fmtP, histogram, MC_NOTE } from "../bt/validationFormat";
+import { useGuiView } from "../chart/guiParts";
 import { ChartView, type BarData, type ChartHandle } from "../chart/ChartView";
 import { Grid, type CellColor, type Column, type GridHandle } from "../components/Grid";
 import { PanelNote } from "../components/PanelNote";
 import { termProps } from "../gui/term";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 import { BtStarter } from "./BtStarter";
 import { BtRuleLazy } from "./BtRuleLazy";
 import { ruleToSentence } from "./ruleSentence";
 import { downloadBlob, downloadText } from "../csv";
 import { BT_EXPORTS, EXPORT_WORDS, exportFileName, rulesOnlyRefusal } from "../bt/exportFormats";
 import { fmtAge, fmtNum, fmtPct, fmtPrice } from "../format";
-import { registerPanelKeys } from "../keys/panelKeys";
+import { dispatchPanelKey, registerPanelKeys } from "../keys/panelKeys";
 import { btApi } from "../net/btApi";
 import { ApiError } from "../net/core";
 import type { BtMcResult, BtRunFull, BtRunRequest, BtTrade, BtWfResult, BtWfWindow } from "../net/types";
@@ -33,6 +33,7 @@ import { adoptJob, cancelJob, fetchJob, useJob } from "../net/jobs";
 import { afterPaint, commandStartedAt, gauges, series } from "../perf/metrics";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
+import { replaceView } from "../state/workspace";
 import BtEditor from "./BtEditor";
 import BtLive from "./BtLive";
 import BtOpt from "./BtOpt";
@@ -149,7 +150,23 @@ function chartData(run: BtRunFull) {
   return { data, compare, drawdown: { title: "DRAWDOWN", v: dd } };
 }
 
-export default function BT({ panelId, args }: FunctionProps) {
+/** The whole command, for those who type it. */
+const USAGE_LINES = (
+  <>
+    <div className="dim">{BT_USAGE}</div>
+    <div className="dim">RULE TERMS: CLOSE OPEN HIGH LOW VOLUME SMAn EMAn RSIn HIGHn LOWn RETn NUMBER · OPS: &gt; &lt; &gt;= &lt;= CROSS&gt; CROSS&lt; · AND OR</div>
+    <div className="dim">EXAMPLE: BT AAPL SMA20&gt;SMA50 1D 5Y · BT SPY,QQQ RSI14&lt;30 1D 10Y SHORT FEES=5 SLIP=5</div>
+    <div className="dim">BT EDIT [NAME] = PYTHON STRATEGY EDITOR · BT SAVE &lt;NAME&gt; &lt;RULE&gt; · BT DEL &lt;NAME&gt; · BT &lt;SYMBOLS&gt; @&lt;NAME&gt; RUNS A SAVED ONE</div>
+    <div className="dim">BT RUNS LISTS STORED RUNS (C COMPARES TWO) · BT OPEN &lt;RUNID&gt; · BT EXPORT &lt;RUNID&gt; [PINE|MQL5|PDF|XLSX|TRADES|EQUITY|METRICS]</div>
+    <div className="dim">BT MC|WF &lt;SYMBOLS&gt; &lt;RULE&gt; … RUNS IT, THEN SHUFFLES ITS TRADES (MC) OR SPLITS IT INTO WINDOWS (WF) · M / W ON AN OPEN RUN DO THE SAME</div>
+    <div className="dim">BT OPT AAPL SMA{"{10..50:5}"}&gt;SMA{"{50..200:25}"} 1D 10Y [METHOD=GA] [WF=5] OPTIMISES THE SETTINGS · BT LIVE AAPL @&lt;NAME&gt; = PAPER FORWARD TEST · STOP=5 TARGET=10 [FILL=INTRABAR] = EXITS</div>
+  </>
+);
+
+export default function BT({ panelId, args, security }: FunctionProps) {
+  // GUI shell: buttons for the views and tiles for the numbers, and the starters begin with the chart's stock.
+  const Tester = useGuiView("tester");
+  const start = Tester ? security?.symbol : undefined;
   const parsed = useMemo(() => parseBtArgs(args), [args]);
   const [state, setState] = useState<State>({ k: "usage" });
   const [view, setView] = useState<View>("CHART");
@@ -254,6 +271,7 @@ export default function BT({ panelId, args }: FunctionProps) {
     if (!isBtRun(parsed)) {
       const id = parsed.args[0];
       if (parsed.sub === "RUNS" || parsed.sub === "OPT" || parsed.sub === "LIVE") return setState({ k: "usage" }); // drawn by BtRuns / BtOpt / BtLive
+      if (parsed.sub === "OPEN" && state.k === "done" && state.run.id === id) return; // already on screen (see below)
       if (parsed.sub === "OPEN") return id ? load(id) : setState({ k: "bad", error: "USAGE: BT OPEN <RUNID> (BT RUNS LISTS THE IDS)" });
       if (parsed.sub === "EXPORT") return exportRun(id, parsed.args[1]);
       if (parsed.sub === "SAVE") return saveRule(id, parsed.args.slice(1).join(" "));
@@ -263,6 +281,15 @@ export default function BT({ panelId, args }: FunctionProps) {
     submit(parsed);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- args identity changes only when the command changes
   }, [parsed]);
+
+  // A test started from the forms has no command of its own. In the GUI shell the finished run becomes the panel's view, so it is still
+  // there after a look at the paper account or a reload, and "New test" (a plain BT) goes back to the forms.
+  const finished = state.k === "done" ? state.run.id : null;
+  const formRun = Tester !== undefined && !args.length;
+  useEffect(() => {
+    if (formRun && finished) replaceView(panelId, (v) => ({ ...v, args: ["OPEN", finished] }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a run that has just finished; "New test" empties args while it is still shown
+  }, [finished, panelId]);
 
   // Progress normally arrives as WebSocket `J` frames; a frame lost while the socket reconnects would leave the panel on
   // RUNNING forever, so the job is also re-read every 3 s while it runs (Phase 26, same as BT OPT).
@@ -464,28 +491,23 @@ export default function BT({ panelId, args }: FunctionProps) {
     [panelId, latest],
   );
 
+  const press = (key: string) => dispatchPanelKey(panelId, new KeyboardEvent("keydown", { key }));
   if (parsed.ok && parsed.sub === "RUNS") return <BtRuns panelId={panelId} />;
   if (parsed.ok && parsed.sub === "OPT") return <BtOpt panelId={panelId} args={parsed.args} />;
   if (parsed.ok && parsed.sub === "LIVE") return <BtLive panelId={panelId} args={parsed.args} />;
   if (parsed.ok && (parsed.sub === "EDIT" || parsed.sub === "LOAD")) return <BtEditor panelId={panelId} name={parsed.args[0]} />;
   return (
-    <div className="fn bt">
-      <Head parsed={isBtRun(parsed) ? parsed : null} run={run} />
+    <div className="fn bt bt-own">
+      {!(Tester && state.k === "usage") && <Head parsed={isBtRun(parsed) ? parsed : null} run={run} />}
       {state.k === "usage" && (
         <>
           {/* Nothing open yet: say how to start one (the full usage stays below for reference). */}
-          <PanelNote kind="empty" hint="Run one: BT AAPL SMA20>SMA50 1D 5Y. BT RUNS lists stored runs. In GUI mode the command line at the top takes the same command.">
+          {!Tester && <PanelNote kind="empty" hint="Run one: BT AAPL SMA20>SMA50 1D 5Y. BT RUNS lists stored runs. In Terminal mode the command line at the top takes the same command.">
             NO BACKTEST OPEN
-          </PanelNote>
-          <BtStarter onRun={runStarter} />
-          <BtRuleLazy onRun={runRuleForm} />
-          <div className="dim">{BT_USAGE}</div>
-          <div className="dim">RULE TERMS: CLOSE OPEN HIGH LOW VOLUME SMAn EMAn RSIn HIGHn LOWn RETn NUMBER · OPS: &gt; &lt; &gt;= &lt;= CROSS&gt; CROSS&lt; · AND OR</div>
-          <div className="dim">EXAMPLE: BT AAPL SMA20&gt;SMA50 1D 5Y · BT SPY,QQQ RSI14&lt;30 1D 10Y SHORT FEES=5 SLIP=5</div>
-          <div className="dim">BT EDIT [NAME] = PYTHON STRATEGY EDITOR · BT SAVE &lt;NAME&gt; &lt;RULE&gt; · BT DEL &lt;NAME&gt; · BT &lt;SYMBOLS&gt; @&lt;NAME&gt; RUNS A SAVED ONE</div>
-          <div className="dim">BT RUNS LISTS STORED RUNS (C COMPARES TWO) · BT OPEN &lt;RUNID&gt; · BT EXPORT &lt;RUNID&gt; [PINE|MQL5|PDF|XLSX|TRADES|EQUITY|METRICS]</div>
-          <div className="dim">BT MC|WF &lt;SYMBOLS&gt; &lt;RULE&gt; … RUNS IT, THEN SHUFFLES ITS TRADES (MC) OR SPLITS IT INTO WINDOWS (WF) · M / W ON AN OPEN RUN DO THE SAME</div>
-          <div className="dim">BT OPT AAPL SMA{"{10..50:5}"}&gt;SMA{"{50..200:25}"} 1D 10Y [METHOD=GA] [WF=5] OPTIMISES THE SETTINGS · BT LIVE AAPL @&lt;NAME&gt; = PAPER FORWARD TEST · STOP=5 TARGET=10 [FILL=INTRABAR] = EXITS</div>
+          </PanelNote>}
+          <BtStarter key={start} start={start} onRun={runStarter} />
+          <BtRuleLazy key={`rule ${start}`} start={start} onRun={runRuleForm} />
+          {Tester ? <details className="bt-details"><summary>Typed commands and rule words</summary>{USAGE_LINES}</details> : USAGE_LINES}
         </>
       )}
       {state.k === "bad" && <BadRule {...state} />}
@@ -495,13 +517,13 @@ export default function BT({ panelId, args }: FunctionProps) {
       {state.k === "running" && (
         <div className="line">
           <span className="acc">RUNNING </span>
-          {progressText(job?.progress ?? 0)} <span className="dim">{job?.msg ?? job?.state.toUpperCase() ?? "QUEUED"} · X CANCEL</span>
+          {progressText(job?.progress ?? 0)} <span className="dim">{job?.msg ?? job?.state.toUpperCase() ?? "QUEUED"} · {Tester ? <button type="button" className="st-link" onClick={() => press("x")}>Stop</button> : "X CANCEL"}</span>
         </div>
       )}
       {valRun && (
         <div className="line">
           <span className="acc">{VAL_NAME[valRun.kind]} </span>
-          {progressText(valJob?.progress ?? 0)} <span className="dim">{valJob?.msg ?? valJob?.state.toUpperCase() ?? "QUEUED"} · X CANCEL</span>
+          {progressText(valJob?.progress ?? 0)} <span className="dim">{valJob?.msg ?? valJob?.state.toUpperCase() ?? "QUEUED"} · {Tester ? <button type="button" className="st-link" onClick={() => press("x")}>Stop</button> : "X CANCEL"}</span>
         </div>
       )}
       {state.k === "loading" && <PanelNote kind="loading">LOADING RUN {state.runId}…</PanelNote>}
@@ -514,11 +536,15 @@ export default function BT({ panelId, args }: FunctionProps) {
       {run && (
         <>
           <Labels run={run} />
-          <Headline run={run} />
-          <div className="line">
-            VIEW <span className="bt-view acc">{shown}</span>
-            <span className="dim legend"> · V NEXT VIEW (1-{views.length}: {views.join(" ")}) · M MONTE CARLO · W WALK-FORWARD · R RE-RUN · E EXPORT CSV · P PINE · Q MQL5 · D PDF · B XLSX{shown === "CHART" ? " · H/L PAN · +/- ZOOM" : shown === "MC" || shown === "CODE" ? "" : " · J/K MOVE"}</span>
-          </div>
+          {Tester ? <Tester panelId={panelId} run={run} views={views} view={shown} onView={(v) => setView(v as View)} /> : (
+            <>
+              <Headline run={run} />
+              <div className="line">
+                VIEW <span className="bt-view acc">{shown}</span>
+                <span className="dim legend"> · V NEXT VIEW (1-{views.length}: {views.join(" ")}) · M MONTE CARLO · W WALK-FORWARD · R RE-RUN · E EXPORT CSV · P PINE · Q MQL5 · D PDF · B XLSX{shown === "CHART" ? " · H/L PAN · +/- ZOOM" : shown === "MC" || shown === "CODE" ? "" : " · J/K MOVE"}</span>
+              </div>
+            </>
+          )}
           {shown === "CHART" && chartBits && chartFor !== run.id && <div className="dim">DRAWING CHART…</div>}
           {shown === "CHART" && chartBits && chartFor === run.id && (
             <ChartView key={run.id} ref={chart} data={chartBits.data} compare={chartBits.compare} type="LINE" log={false} readoutLabel="EQUITY" lowerPane={chartBits.drawdown} />
@@ -595,7 +621,7 @@ function WfSummary({ wf }: { wf: BtWfResult }) {
 }
 
 function Head({ parsed, run }: { parsed: BtRun | null; run: BtRunFull | null }) {
-  const gui = useStore(settingsStore, (st) => st.mode === "gui");
+  const gui = useGuiShell();
   const syms = run?.symbols ?? parsed?.symbols;
   if (!syms) return <div className="line"><span className="acc">BT</span> <span className="dim">BACKTEST</span></div>;
   const rule = run ? runSource(run) : parsed?.rule;
@@ -634,7 +660,7 @@ function BadRule({ error, rule, col }: { error: string; rule?: string; col?: num
 }
 
 function Labels({ run }: { run: BtRunFull }) {
-  const gui = useStore(settingsStore, (st) => st.mode === "gui");
+  const gui = useGuiShell();
   const l = run.labels;
   const sources = l.sources ?? [];
   return (
@@ -683,9 +709,9 @@ function Labels({ run }: { run: BtRunFull }) {
 }
 
 function Headline({ run }: { run: BtRunFull }) {
-  const gui = useStore(settingsStore, (st) => st.mode === "gui");
+  const gui = useGuiShell();
   const m = run.metrics;
-  // GUI wording: plain labels, each with a glossary entry (hover or keyboard focus). Terminal keeps its short codes.
+  // GUI wording: plain labels, each with a glossary entry (hover or keyboard focus). Keyboard only keeps its short codes.
   const L = (term: string, gui_: string, term_: string) => <span className="ps-l" {...termProps(term, gui)}>{(gui ? gui_ : term_) + " "}</span>;
   const item = (term: string, guiLabel: string, termLabel: string, key: string, signed = true) => (
     <>

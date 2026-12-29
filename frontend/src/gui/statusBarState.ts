@@ -1,7 +1,7 @@
 /**
- * Whether the bottom status bar (backend, data source, alert flashes) is shown in GUI mode.
+ * Whether the bottom status bar (backend, data source, alert flashes) is shown in Terminal mode.
  * Per-viewer convenience like the sidebar toggle, so it lives in localStorage, not in the synced settings.
- * Default: HIDDEN in GUI mode (it reads as noise to a beginner). Terminal mode always shows it.
+ * Default: HIDDEN in Terminal mode (it reads as noise to a beginner). Keyboard only mode always shows it.
  */
 import { persistedFlag } from "../state/persistedFlag";
 

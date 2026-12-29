@@ -15,8 +15,7 @@ import type { KeyRow, KeysPayload } from "../net/types";
 import { apiKeysSignup } from "./apikeysSignup";
 import { maskKey } from "./apikeysMask";
 import { groupRows, isHeaderRow, type HeaderRow } from "./apikeysSections";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
 import { parseCap, spendLine } from "./spendCap";
@@ -83,7 +82,7 @@ export default function APIKEYS({ panelId, args }: FunctionProps) {
   const capInput = useRef<HTMLInputElement | null>(null);
   const grid = useRef<GridHandle>(null);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  const gui = useGuiShell();
   const keyRows = data?.keys ?? [];
   // Display rows: section headers between the providers. Everything below that indexes the grid uses these.
   const rows = useMemo(() => groupRows(keyRows), [data]); // eslint-disable-line react-hooks/exhaustive-deps -- keyRows is derived from data

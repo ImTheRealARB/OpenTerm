@@ -1,5 +1,5 @@
 /**
- * Per-function toolbar buttons for GUI mode (pure data: no React, no registry import, so vitest loads it anywhere).
+ * Per-function toolbar buttons for Terminal mode (pure data: no React, no registry import, so vitest loads it anywhere).
  *
  * A button does NOT have its own logic. It "presses" a key the panel already understands: the toolbar builds a
  * `KeyboardEvent` for `key` and hands it to the panel's own key handler (`dispatchPanelKey`, `keys/panelKeys.ts`).

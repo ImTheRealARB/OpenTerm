@@ -3,8 +3,8 @@ import { openApp } from "./app";
 import { bars, env, quote } from "./p19util";
 
 /**
- * GUI mode, step A: menu bar, sidebar, command line, status-bar mode switch. Mocked routes only (no network).
- * Every other spec runs in terminal mode (openApp's default); these tests ask for the GUI shell with { mode: "gui" }.
+ * Terminal mode, step A: menu bar, sidebar, command line, status-bar mode switch. Mocked routes only (no network).
+ * Every other spec runs in keyboard only mode (openApp's default); these tests ask for the Terminal shell with { mode: "terminal" }.
  */
 
 async function setupGui(page: Page, opts: { statusBar?: boolean } = {}) {
@@ -24,13 +24,13 @@ async function setupGui(page: Page, opts: { statusBar?: boolean } = {}) {
     const u = new URL(r.request().url());
     return r.fulfill({ json: env(bars(u.searchParams.get("symbol")!, u.searchParams.get("range") ?? "", u.searchParams.get("interval") ?? "")) });
   });
-  await openApp(page, { mode: "gui", statusBar: opts.statusBar });
+  await openApp(page, { mode: "terminal", statusBar: opts.statusBar });
   return { errors };
 }
 
-test("the bottom status bar is hidden by default in GUI mode; Settings > Status toggles it, Settings > Font switches the font", async ({ page }) => {
+test("the bottom status bar is hidden by default in Terminal mode; Settings > Status toggles it, Settings > Font switches the font", async ({ page }) => {
   await setupGui(page, { statusBar: false });
-  await expect(page.getByTestId("mode-gui")).toHaveCount(0); // the mode switch lives in the status bar
+  await expect(page.getByTestId("mode-terminal")).toHaveCount(0); // the mode switch lives in the status bar
   await page.getByTestId("sidebar-toggle").click(); // the horizontal menus replace the sidebar
   // The status bar and font rows live in Settings > Look and layout (the group's flyout opens on hover).
   const settingsMenu = async () => {
@@ -39,10 +39,10 @@ test("the bottom status bar is hidden by default in GUI mode; Settings > Status 
   };
   await settingsMenu();
   await page.getByTestId("statusbar-toggle").click();
-  await expect(page.getByTestId("mode-gui")).toBeVisible();
+  await expect(page.getByTestId("mode-terminal")).toBeVisible();
   await settingsMenu();
   await page.getByTestId("statusbar-toggle").click();
-  await expect(page.getByTestId("mode-gui")).toHaveCount(0);
+  await expect(page.getByTestId("mode-terminal")).toHaveCount(0);
   // Font: the dropdown sits inside the Settings menu; a bundled preset sets the CSS variable at once.
   await settingsMenu();
   await page.getByTestId("font-select").selectOption("Geist Mono");
@@ -56,7 +56,7 @@ const header = (page: Page) => page.locator('[data-panel="1"] .ph');
 
 test("a fresh GUI shows the sidebar (not the category menus), and no page errors", async ({ page }) => {
   const { errors } = await setupGui(page);
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "gui");
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "terminal");
   // The sidebar already lists every category, so there is no menu bar; the Sidebar and Tiles buttons sit on top of the sidebar.
   await expect(page.getByTestId("gui-menubar")).toHaveCount(0);
   await expect(page.getByTestId("gui-sidebar").getByTestId("sidebar-toggle")).toBeVisible();
@@ -65,7 +65,7 @@ test("a fresh GUI shows the sidebar (not the category menus), and no page errors
   // The command line, workspace and status bar are still there.
   await expect(page.locator(".cmd input")).toBeVisible();
   await expect(page.locator('[data-panel="1"]')).toBeVisible();
-  await expect(page.getByTestId("mode-gui")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("mode-terminal")).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });
 
@@ -165,7 +165,7 @@ test("menu bar: a long category opens plain-word groups, a group opens a flyout,
   const drop = bar.locator(".gm-drop");
   await expect(drop).toBeVisible();
   await drop.locator('.gm-sub[data-group="Look and layout"]').hover();
-  await expect(fly.locator(".gm-item", { hasText: "Switch to Terminal mode" })).toBeVisible();
+  await expect(fly.locator(".gm-item", { hasText: "Switch to Keyboard only mode" })).toBeVisible();
   await drop.locator('.gm-sub[data-group="Help"]').hover(); // hovering another group switches the flyout
   await fly.locator('.gm-item:has-text("Keyboard shortcuts")').click();
   await expect(drop).toHaveCount(0);
@@ -204,35 +204,35 @@ test("a flyout near the right edge opens to the left so it stays on screen", asy
   expect(box!.x + box!.width).toBeLessThanOrEqual(1000);
 });
 
-test("the status-bar switch goes to terminal (the GUI shell disappears) and the mode survives a reload", async ({ page }) => {
+test("the status-bar switch goes to terminal (the Terminal shell disappears) and the mode survives a reload", async ({ page }) => {
   await setupGui(page);
-  await page.getByTestId("mode-terminal").click();
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "terminal");
+  await page.getByTestId("mode-keyboard").click();
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "keyboard");
   await expect(page.getByTestId("gui-menubar")).toHaveCount(0);
   await expect(page.getByTestId("gui-sidebar")).toHaveCount(0);
-  await expect(page.getByTestId("mode-terminal")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("mode-keyboard")).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await page.waitForFunction(() => window.__openterm_perf?.ready);
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "terminal");
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "keyboard");
   await expect(page.getByTestId("gui-menubar")).toHaveCount(0);
   // And back: GUI is stored explicitly, so it survives a reload too.
-  await page.getByTestId("mode-gui").click();
+  await page.getByTestId("mode-terminal").click();
   await expect(page.getByTestId("gui-sidebar")).toBeVisible();
   await page.reload();
   await page.waitForFunction(() => window.__openterm_perf?.ready);
   await expect(page.getByTestId("gui-sidebar")).toBeVisible();
 });
 
-test("Alt+G toggles the mode, and SETTINGS MODE sets it from the command line", async ({ page }) => {
+test("Alt+G steps through the three modes, and SETTINGS MODE sets it from the command line", async ({ page }) => {
   await setupGui(page);
-  await page.keyboard.press("Alt+g");
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "terminal");
-  await page.keyboard.press("Alt+g");
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "gui");
+  for (const next of ["keyboard", "gui", "terminal"]) {
+    await page.keyboard.press("Alt+g");
+    await expect(page.locator("html")).toHaveAttribute("data-shell", next);
+  }
   await page.keyboard.press("Control+k");
-  await page.keyboard.type("SETTINGS MODE TERMINAL");
+  await page.keyboard.type("SETTINGS MODE KEYBOARD");
   await page.keyboard.press("Enter");
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "terminal");
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "keyboard");
 });
 
 test("a panel keeps its content when the mode is switched (no remount)", async ({ page }) => {
@@ -240,15 +240,15 @@ test("a panel keeps its content when the mode is switched (no remount)", async (
   await page.locator("#cmdline").fill("AAPL GP");
   await page.locator("#cmdline").press("Enter");
   await expect(header(page)).toContainText("GP");
-  await page.getByTestId("mode-terminal").click();
+  await page.getByTestId("mode-keyboard").click();
   await expect(page.getByTestId("gui-menubar")).toHaveCount(0);
   await expect(header(page)).toContainText("GP");
 });
 
-test("default openApp is the terminal shell", async ({ page }) => {
+test("default openApp is the keyboard only shell", async ({ page }) => {
   await page.routeWebSocket(/\/ws$/, () => {});
   await openApp(page);
-  await expect(page.locator("html")).toHaveAttribute("data-mode", "terminal");
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "keyboard");
   await expect(page.getByTestId("gui-menubar")).toHaveCount(0);
   await expect(page.locator(".app-body")).toHaveCSS("display", "contents");
 });

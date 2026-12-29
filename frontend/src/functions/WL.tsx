@@ -14,7 +14,7 @@ import type { ApiError } from "../net/core";
 import { workspaceApi } from "../net/workspaceApi";
 import { LAYOUT_NAME_RE } from "../state/layoutState";
 import { useStore } from "../state/store";
-import { settingsStore } from "../settings/runtime";
+import { useGuiShell } from "../settings/runtime";
 import { navigate } from "../state/workspace";
 import { requestAsk } from "../gui/askBus";
 import { liveSymbol, QUOTE_COLUMNS, QUOTE_COLUMNS_GUI, SORT_PLAIN, SORTS, sortRows, useLiveRows, useQuotes, type Sort } from "./quoteRows";
@@ -53,7 +53,7 @@ function WatchlistView({ panelId, name, cols }: { panelId: number; name: string;
   const [symbols, setSymbols] = useState<string[] | null>(null);
   const [missing, setMissing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const guiMode = useStore(settingsStore, (st) => st.mode === "gui");
+  const guiMode = useGuiShell();
   const COLUMNS = guiMode ? QUOTE_COLUMNS_GUI : QUOTE_COLUMNS;
   const [reload, setReload] = useState(0);
   const [sort, setSort] = useState<Sort>("INPUT");
@@ -182,12 +182,12 @@ function WatchlistView({ panelId, name, cols }: { panelId: number; name: string;
         </PanelNote>
       )}
       {missing && (
-        <PanelNote kind="empty" actions={[{ label: "Add a stock", onClick: () => requestAsk(panelId, "Add") }]} hint={`Create it: WL ${name} ADD AAPL MSFT, or press A and type the symbols (GUI mode: the Add button).`}>
+        <PanelNote kind="empty" actions={[{ label: "Add a stock", onClick: () => requestAsk(panelId, "Add") }]} hint={`Create it: WL ${name} ADD AAPL MSFT, or press A and type the symbols (Terminal mode: the Add button).`}>
           NO WATCHLIST {name}. WL {name} ADD AAPL MSFT CREATES IT.
         </PanelNote>
       )}
       {!missing && symbols?.length === 0 && (
-        <PanelNote kind="empty" actions={[{ label: "Add a stock", onClick: () => requestAsk(panelId, "Add") }]} hint={`Add one: WL ${name} ADD AAPL, or press A and type the symbols (GUI mode: the Add button).`}>
+        <PanelNote kind="empty" actions={[{ label: "Add a stock", onClick: () => requestAsk(panelId, "Add") }]} hint={`Add one: WL ${name} ADD AAPL, or press A and type the symbols (Terminal mode: the Add button).`}>
           EMPTY. A ADDS SYMBOLS (WL {name} ADD SYM...).
         </PanelNote>
       )}

@@ -1,22 +1,21 @@
 import { useEffect, useState } from "react";
 import { btApi } from "../net/btApi";
 import type { BtTemplate } from "../net/types";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 
 /**
- * GUI mode only: the empty BT panel lists the starter strategies (GET /api/bt/templates) as plain-language buttons.
+ * Terminal mode only: the empty BT panel lists the starter strategies (GET /api/bt/templates) as plain-language buttons.
  * Pick one, check the stock, press "Run backtest". The run goes through the same POST /api/bt/run as a typed command
  * (BT passes `onRun`), so the result keeps its "HISTORICAL SIMULATION, NOT A FORECAST" label, source and costs.
  *
- * Terminal mode renders nothing here (its empty state is unchanged).
+ * Keyboard only mode renders nothing here (its empty state is unchanged).
  */
-export function BtStarter({ onRun }: { onRun: (code: string, symbol: string) => void }) {
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+export function BtStarter({ onRun, start = "AAPL" }: { onRun: (code: string, symbol: string) => void; /** The stock already filled in. */ start?: string }) {
+  const gui = useGuiShell();
   const [templates, setTemplates] = useState<BtTemplate[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<BtTemplate | null>(null);
-  const [symbol, setSymbol] = useState("AAPL");
+  const [symbol, setSymbol] = useState(start);
 
   useEffect(() => {
     if (!gui) return;

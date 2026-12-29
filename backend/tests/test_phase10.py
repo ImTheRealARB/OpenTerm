@@ -45,12 +45,12 @@ def test_settings_partial_and_replace(client):
     assert client.get("/api/settings").json()["settings"] == {"vim": True}
 
 
-def test_settings_mode_roundtrip(client):
-    """GUI mode: `mode` is a stored setting ("terminal" or "gui"); a document without it is valid (it means terminal)."""
-    for mode in ("gui", "terminal"):
-        r = client.put("/api/settings", json={"settings": {"mode": mode}})
+def test_settings_shell_roundtrip(client):
+    """`shell` is a stored setting ("keyboard", "gui" or "terminal"); a document without it is valid (it means keyboard)."""
+    for shell in ("terminal", "gui", "keyboard"):
+        r = client.put("/api/settings", json={"settings": {"shell": shell}})
         assert r.status_code == 200, r.text
-        assert client.get("/api/settings").json()["settings"] == {"mode": mode}
+        assert client.get("/api/settings").json()["settings"] == {"shell": shell}
 
 
 def test_settings_startup_and_tape_roundtrip(client):

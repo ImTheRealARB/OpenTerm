@@ -1,36 +1,38 @@
-import { setMode, settingsStore } from "../settings/runtime";
-import type { Mode } from "../settings/schema";
+import { Fragment } from "react";
+import { setShell, settingsStore } from "../settings/runtime";
+import { SHELL_LABELS, SHELLS, type Shell } from "../settings/schema";
 import { useStore } from "../state/store";
 import { chromeKeyDown, focusCommandLine } from "./chrome";
 
-const LABEL: Record<Mode, string> = { terminal: "TERMINAL", gui: "GUI" };
-
 /**
- * "TERMINAL | GUI" control in the status bar: the current shell is highlighted, clicking the other one switches
- * and saves it like any setting (`setMode` -> settings store -> localStorage mirror -> server). Keyboard users
- * have the `toggleMode` binding (Alt+G) and `SETTINGS MODE GUI|TERMINAL`; the buttons also work with Tab + Enter in GUI mode.
+ * "KEYBOARD ONLY | TERMINAL" control in the status bar: the current shell is highlighted, clicking the other one switches
+ * and saves it like any setting (`setShell` -> settings store -> localStorage mirror -> server). Keyboard users
+ * have the `toggleMode` binding (Alt+G) and `SETTINGS MODE KEYBOARD|TERMINAL`; the buttons also work with Tab + Enter in Terminal mode.
  */
 export function ModeToggle() {
-  const mode = useStore(settingsStore, (s) => s.mode);
-  const button = (m: Mode) => (
+  const shell = useStore(settingsStore, (s) => s.shell);
+  const button = (m: Shell) => (
     <button
       type="button"
       data-testid={`mode-${m}`}
-      className={"mt-btn" + (mode === m ? " on" : "")}
-      aria-pressed={mode === m}
+      className={"mt-btn" + (shell === m ? " on" : "")}
+      aria-pressed={shell === m}
       onClick={() => {
-        if (mode !== m) setMode(m);
+        if (shell !== m) setShell(m);
         focusCommandLine();
       }}
     >
-      {LABEL[m]}
+      {SHELL_LABELS[m]}
     </button>
   );
   return (
     <span className="mode-toggle" role="group" aria-label="Interface mode" onKeyDown={chromeKeyDown}>
-      {button("terminal")}
-      <span className="dim">|</span>
-      {button("gui")}
+      {SHELLS.map((m, i) => (
+        <Fragment key={m}>
+          {i > 0 && <span className="dim">|</span>}
+          {button(m)}
+        </Fragment>
+      ))}
     </span>
   );
 }

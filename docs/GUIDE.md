@@ -40,9 +40,9 @@ time you start OpenTerm.
 
 ## The screen
 
-<img src="screenshots/gui-sidebar.png" alt="GUI mode: the command line at the top, the sidebar on the left and a panel on the right" width="100%">
+<img src="screenshots/gui-sidebar.png" alt="Terminal mode: the command line at the top, the sidebar on the left and a panel on the right" width="100%">
 
-The screen has three parts:
+This is Terminal mode. GUI mode, which OpenTerm starts in, is described below. The screen has three parts:
 
 | Part | What it does |
 |---|---|
@@ -50,15 +50,38 @@ The screen has three parts:
 | **Panels** (centre) | Each panel shows one function, such as a chart or a news list. You can show up to 9 panels at once. |
 | **Status bar** (bottom) | Shows the main keys and the health of each data source. |
 
-### GUI mode and Terminal mode
+### GUI, Terminal and Keyboard only mode
 
-OpenTerm has two modes. Both show the same data. Press `Alt+G` to switch between them.
+OpenTerm has three modes. All show the same data, in the same colours. Press `Alt+G` to go to the next one. OpenTerm remembers your choice.
 
-- **GUI mode** is the default. It adds a sidebar with every screen grouped by topic (hide it and a menu bar takes its place), and buttons on each
-  panel. Start here if you are new.
-- **Terminal mode** shows only the command line and the panels. Use it when you know the codes and want more room.
+![GUI mode: the chart in the middle, the drawing tools on the left and the watchlist on the right](screenshots/gui-chart.png)
 
-![Terminal mode: only the command line and the panels](screenshots/guide/terminal-mode.png)
+- **GUI mode** is the default. Start here if you are new. It is built around one large chart. The tools are on the left and the watchlist is on the right. Other screens open in a drawer over the
+  right half of the window, so the chart stays. Start typing to search a company or a screen. The round button at the bottom right opens all apps.
+  Type there to find a screen by name, or press **All screens** for the full list. The arrow keys move between the apps. Many screens have a small
+  form at the top: pick an answer or type one, then press the button next to it. The arrow and the round arrow in the header save the table as CSV
+  and load the data again.
+  Every tab, screen and search result shows its code in orange. Type that code to open the screen again, in any mode.
+  Right-click the chart (or press `Shift+F10`) for its menu. The gear at the bottom right of the chart opens its settings. Click a drawing to
+  change its colour, width and style. Press `Ctrl+Z` to undo a change of the chart and `Ctrl+Y` to do it again. This works in every mode.
+  With the **Brush** you hold the mouse button and draw. Press `Esc` when you are done. The **Icons** button puts a symbol on the chart.
+  **Zoom in** lets you draw a box around what you want to see. **Zoom out** goes back.
+  The square button next to **Save** puts up to eight charts in one tab. Click a chart to work with it, and drag the line between two charts to change
+  their size. The same menu can give all charts the same security, candle length, crosshair or dates.
+  The top three buttons at the right edge open the watchlist, your alerts, or everything drawn on the chart.
+  Right-click a watchlist row to flag or remove it, and click a column name to sort. News, calendars and AI have tabs at the top of the drawer.
+  In the search box, pick a kind such as Stocks or Funds, or press `Alt+Right`. In the Indicators window you can type a name with its number, for example
+  `rsi 21`. The Alert window says in one sentence what will happen.
+  The buttons **Strategy tester** and **Paper trading** under the chart open a panel at the bottom. Drag its top edge to change its height.
+  The tester starts with the stock on the chart. **Paper trade** and the **Sell** and **Buy** boxes on the chart open an order form for simulated money.
+  Set your limits first (Paper trading, Limits). Press **Review order**, read the answer, then press **Send paper order**. OpenTerm never sends a real order.
+  The screener has ready-made screens and a button to add a filter. Click a column name to sort, and double-click a stock to open its page.
+  A company page opens in its own tab, with tabs for its financials, news, forecasts and more. **See the chart** goes back to the chart.
+- **Terminal mode** shows up to 9 panels side by side, as in the picture above. It has a command line at the top and a sidebar with every screen
+  grouped by topic (hide it and a menu bar takes its place), and buttons on each panel.
+- **Keyboard only mode** shows only the command line and the panels. Use it when you know the codes and want more room.
+
+![Keyboard only mode: only the command line and the panels](screenshots/guide/terminal-mode.png)
 
 ### Help on screen
 
@@ -450,7 +473,7 @@ Each value also shows its source and age. If one source fails, the next source a
 | `THEME GREEN` | Changes the colours. Choose `AMBER`, `GREEN`, `WHITE` or `LIGHT`. |
 | `SETTINGS FONT Fira Code` | Changes the font. `SETTINGS FONT NEXT` steps through the presets. |
 | `SETTINGS KEYS` | Changes a keyboard shortcut |
-| `SETTINGS MODE TERMINAL` | Switches to Terminal mode, the same as `Alt+G` |
+| `SETTINGS MODE GUI` | Switches the mode: `KEYBOARD`, `TERMINAL` or `GUI`. `Alt+G` goes to the next one. |
 | `SOURCES` | Shows the health and speed of each data source |
 
 ### API keys
@@ -491,8 +514,8 @@ Press `?` in OpenTerm for the full list. Change any shortcut with `SETTINGS KEYS
 | `F5` | Refresh the focused panel |
 | `Ctrl+S` / `Ctrl+O` | Save the layout again / open a layout |
 | `Alt+M` | Open the window menu |
-| `Alt+G` | Switch between GUI mode and Terminal mode |
-| `Alt+H` | Open help for the focused panel (GUI mode) |
+| `Alt+G` | Go to the next mode: Keyboard only, GUI, Terminal |
+| `Alt+H` | Open help for the focused panel (Terminal mode) |
 | `Alt+X` | Export the focused table to CSV |
 | `Alt+P` | Copy a picture of the focused panel |
 | `?` | Show all shortcuts |

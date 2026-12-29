@@ -35,7 +35,7 @@ const panel = (page: Page) => page.locator('[data-panel="1"]');
 test("a panel's views are tabs the mouse can click, and the number keys still work", async ({ page }) => {
   await setup(page);
   await page.route("**/api/research/**", (r) => r.fulfill({ json: ee() }));
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await run(page, "AAPL EE");
   const tabs = page.getByTestId("research-tabs");
   await expect(tabs.locator(".on")).toHaveText("1 IMPLIED");
@@ -52,7 +52,7 @@ test("a panel's views are tabs the mouse can click, and the number keys still wo
 test("notes: repeats print once, the rest fold behind a button; an optional key is one line with a button", async ({ page }) => {
   await setup(page);
   await page.route("**/api/research/**", (r) => r.fulfill({ json: ee() }));
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await run(page, "AAPL EE");
   const notes = page.getByTestId("notes");
   await expect(notes.locator(".summary")).toHaveText(["NOTE ONE", "NOTE TWO"]);
@@ -73,7 +73,7 @@ test("a stale answer is asked again on its own, and the label goes away; a sourc
     calls++;
     return r.fulfill({ json: ee(calls === 1 || down ? { stale: true, age_s: 600 } : {}) });
   });
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await run(page, "AAPL EE");
   await expect(panel(page)).toContainText("STALE 10M");
   await expect(panel(page)).not.toContainText("STALE", { timeout: 8000 });
@@ -90,7 +90,7 @@ test("a stale answer is asked again on its own, and the label goes away; a sourc
 test("a table wider than its panel scrolls sideways with Shift + wheel or Shift + arrows; the first column stays", async ({ page }) => {
   await setup(page);
   await page.route("**/api/research/**", (r) => r.fulfill({ json: ee() }));
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await run(page, "AAPL EE");
   await page.getByRole("tab", { name: "PEERS" }).click();
   const canvas = panel(page).locator(".grid canvas");
@@ -117,7 +117,7 @@ test("a table wider than its panel scrolls sideways with Shift + wheel or Shift 
 
 test("each panel has one help button, no empty link dot, and no menu row above the workspace", async ({ page }) => {
   await setup(page);
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await run(page, "HELP");
   await expect(panel(page).getByRole("button", { name: /^Help/ })).toHaveCount(1);
   await expect(panel(page).getByTestId("panel-link")).toBeHidden();
@@ -135,7 +135,7 @@ test("WEI: the retry after a stale quote reaches the server instead of the brows
     const stale = board && calls === 1 ? { stale: true, age_s: 600 } : {};
     return r.fulfill({ json: { results: Object.fromEntries(syms.map((s) => [s, { ...env(quote(s, 100)), ...stale }])) } });
   });
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await run(page, "WEI");
   await expect(panel(page).locator(".sr")).toContainText("STALE");
   // The second try is due 1.5 s after the first answer; the third (5 s later) would hide the bug, so 4 s is the limit.

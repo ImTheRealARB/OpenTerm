@@ -3,7 +3,7 @@ import { onboarding, readFlag, showWelcome, WELCOMED_KEY } from "./onboarding";
 import { LazyTour as Tour, LazyWelcome as Welcome } from "./LazyGui";
 
 /**
- * Everything GUI mode lays over the app: the first-run welcome card and the tour. Rendered only in GUI mode, so mounting
+ * Everything Terminal mode lays over the app: the first-run welcome card and the tour. Rendered only in Terminal mode, so mounting
  * it is also the moment to decide whether this is the first run.
  */
 export function GuiOverlays() {
@@ -14,10 +14,10 @@ export function GuiOverlays() {
       // it is only needed once per user.
       void import("./starterLayout").then((m) => m.applyStarterLayoutIfNew());
     }
-    // Leaving GUI mode unmounts this: close anything still open so it is not waiting when GUI mode returns.
+    // Leaving Terminal mode unmounts this: close anything still open so it is not waiting when Terminal mode returns.
     return () => onboarding.set(() => ({ welcome: false, tour: null }));
   }, []);
-  // The glossary tooltip (hover/focus on any [data-term]) is loaded after startup with import(), and removed when GUI mode ends.
+  // The glossary tooltip (hover/focus on any [data-term]) is loaded after startup with import(), and removed when Terminal mode ends.
   useEffect(() => {
     let stop: (() => void) | undefined;
     let gone = false;

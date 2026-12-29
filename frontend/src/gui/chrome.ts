@@ -11,10 +11,15 @@
  */
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { commandInputRef } from "../components/CommandLine";
+import { getSettings } from "../settings/runtime";
 
-/** Focus goes back to the command line, as after a command in terminal mode. */
+/**
+ * Focus goes back to the command line, as after a command in keyboard only mode. In the GUI shell the command line is a search box that
+ * shows while it has focus, so there the focus is dropped instead: plain keys then reach the panel, and typing opens the box.
+ */
 export function focusCommandLine(): void {
-  commandInputRef.current?.focus();
+  if (getSettings().shell === "gui") (document.activeElement as HTMLElement | null)?.blur();
+  else commandInputRef.current?.focus();
 }
 
 /** Attach as `onKeyDown` on a GUI control's root. Returns true when the key was Escape (so the caller can close menus). */

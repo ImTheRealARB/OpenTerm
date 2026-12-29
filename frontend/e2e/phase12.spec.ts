@@ -119,7 +119,7 @@ async function setup(page: Page) {
     return r.fulfill({ status: 404, json: { error: "not mocked" } });
   });
   await page.route("**/api/jobs/j1", (r) => r.fulfill({ json: { id: "j1", kind: "bt.run", state: "done", progress: 1, msg: "", cached: false, result: { run_id: "r1" } } }));
-  await openApp(page); // fresh context: localStorage is already empty; openApp seeds terminal mode
+  await openApp(page); // fresh context: localStorage is already empty; openApp seeds keyboard only mode
   return { posts };
 }
 

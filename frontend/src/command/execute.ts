@@ -3,7 +3,7 @@ import { callCompany } from "../functions/aiArgs";
 import { TWINS } from "../functions/aliases";
 import { FUNCTIONS, isFunction } from "../functions/registry";
 import { commandStart } from "../perf/metrics";
-import { currentView, navigate, setUsesSecurity, splitOrSay, workspace } from "../state/workspace";
+import { currentView, navigate, routePanel, setUsesSecurity, splitOrSay, workspace } from "../state/workspace";
 import { bareSecurityFn } from "./bareSecurity";
 import { history } from "./history";
 import { layoutCommand } from "./layouts";
@@ -34,7 +34,7 @@ export function preloadSettingsCommands(): Promise<unknown> {
  * Parses and runs a command. Returns true on success (command line clears).
  * `replay` is internal: the same input run a second time (see the THEME / SETTINGS case below), so it is not
  * written to the command history twice.
- * `keepFn` (GUI mode only, passed by the command line): a bare ticker ("MSFT") keeps the panel's current function when it
+ * `keepFn` (Terminal mode only, passed by the command line): a bare ticker ("MSFT") keeps the panel's current function when it
  * takes a security, instead of opening DES. See `bareSecurity.ts`.
  */
 export function execute(input: string, opts: { newPanel?: boolean; replay?: boolean; keepFn?: boolean } = {}): boolean {
@@ -160,22 +160,31 @@ export function execute(input: string, opts: { newPanel?: boolean; replay?: bool
     panelId = id;
   }
 
-  const cur = currentView(workspace.get().panels[panelId]);
+  let cur = currentView(workspace.get().panels[panelId]);
   const sticky = cur.security;
   // No function in the text means a bare security: DES, or (GUI, `keepFn`) the function this panel already shows.
   const fn = fnOverride ?? parsed.fn ?? bareSecurityFn(opts.keepFn, cur.fn, (code) => FUNCTIONS.get(code)?.needsSecurity === true);
   const def = FUNCTIONS.get(fn)!;
+  // GUI shell: a bare security changes only the chart's symbol, so its range, type and indicators stay (they are the view's args).
+  if (opts.keepFn && !fnOverride && !parsed.fn && !args.length && fn === cur.fn && getSettings().shell === "gui") args = cur.args;
   // Security context is sticky per panel, even across functions that don't use it.
   const security = parsed.security ?? typedSec ?? sticky;
   if (def.needsSecurity && !security) return fail(`${fn} NEEDS A SECURITY, E.G. AAPL ${fn}`);
   if (parsed.security ?? typedSec) history.addRecentSecurity((parsed.security ?? typedSec)!.symbol);
 
   statusMsg.set(() => null);
+  // The GUI shell may send this function to another panel (see `routePanel`). A panel named by the user is never changed.
+  if (!parsed.target && !opts.newPanel) {
+    const to = routePanel(panelId, fn);
+    if (to === null) return false;
+    panelId = to;
+    cur = currentView(workspace.get().panels[panelId]);
+  }
   // Editing the list a panel already shows: it refetches by itself, no new history entry.
   if (fn === "WL" && cur.fn === "WL" && args.length && cur.args[0]?.toUpperCase() === args[0]) return true;
   if ((fn === "PORT" || fn === "ALRT") && cur.fn === fn && (cur.args[0] ?? "").toUpperCase() === (args[0] ?? "")) return true; // Phase 8
   commandStart(panelId, parsed.raw);
-  navigate(panelId, { fn, security, args, ...(parsed.source ? { source: parsed.source } : {}) });
+  navigate(panelId, { fn, security, args, ...(parsed.source ? { source: parsed.source } : {}) }, true);
   if (def.needsSecurity && security) warmSymbol(security.symbol); // its other screens are fetched quietly, so the next command is instant
   return true;
 }

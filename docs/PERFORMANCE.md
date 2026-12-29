@@ -1019,3 +1019,94 @@ old 225 ms median and 271 ms p95, new 227 ms and 294 ms. So the backtest is not 
 The chart pan was not tested that way. It also missed on 2026-12-25 before this change, at the same 33.4 ms (one dropped frame).
 
 Start: the server is ready in about 1.5 to 1.7 s. The launcher finds that out within 0.1 s. Before, its web request on a closed port took 2.2 s to fail.
+
+### GUI shell (2026-12-29, Windows, one run)
+Bench **41/41**. The shell is its own chunk, so the startup bundle stays small: 137.5 KB gzip (budget 400). 50k-bar chart pan 16.8 ms (20), tick to pixel
+36.7 ms (50), layout load 70.7 ms (100). The bench runs in Keyboard only mode and measures one cold start in Terminal mode. **No number was taken in GUI mode yet.**
+
+### GUI chart details (2026-12-29, Windows)
+Bench 40/41, one run, every timing slower than the run above (tick to pixel 46.5 ms, layout load 90.8 ms). Missed: 50k-bar pan 33.3 ms (20).
+A/B of that pan, old and new build served side by side, 7 alternating runs each: p95 was 33.3 ms in 5 of 7 runs before the change and 4 of 7 after, else
+16.8 ms; mean frame 17.3 to 18.0 ms before, 17.4 to 18.4 ms after. **No regression: the pan sits on the edge of one or two screen frames on this laptop.** GUI mode itself is still not measured.
+
+### GUI side panels (2026-12-29, Windows, laptop under load)
+**No clean run: repeat it on a quiet laptop before a merge.** Two runs gave 33/41 and 32/41. The ORIGINAL code (`408a1a0`), measured straight after, gave 36/41 with the same
+large misses: tick to pixel 73.0 ms (72.4 and 75.8 here), layout load 165.6 ms (140.8 and 165.3), 50k-bar pan 33.4 ms (33.4), 10-year backtest 577 ms (557 and 566).
+Frame time under streaming, job frames and the AI's first event missed only here, but this step changed nothing outside the GUI chunk (`src/studio`), which the bench never loads,
+and the bench before it passed all three. Startup bundle 137.5 KB (136.8 before the GUI mode).
+
+### GUI dialogs (2026-12-29, Windows, quiet laptop, one run)
+Bench **41/41**, with the frame, chart details, side panels and dialogs all in. This is the clean run that the section above asked for. Tick to pixel 37.5 ms (50), layout load 79.8 ms (100),
+50k-bar pan 16.7 ms (20), 10-year backtest 182.7 ms (300), keystroke to echo 14.7 ms (16.7). Startup bundle 137.6 KB. GUI mode itself is still not measured.
+
+### GUI bottom panel, screener and symbol pages (2026-12-29, Windows, laptop 20 to 35% busy with other programs)
+**No clean run: repeat it on a quiet laptop before a merge.** The original code (`408a1a0`), measured minutes later under the same load, misses the same budgets, so this step adds no measurable slowdown.
+
+| Metric (budget) | Run 1 | Run 2 | Original code |
+|---|---|---|---|
+| Result | 38/41 | 37/41 | 37/41 |
+| Layout load p95 (100 ms) | 122.9 | 113.1 | 108.3 |
+| 50k-bar chart pan p95 (20 ms) | 33.4 | 33.4 | 33.4 |
+| 10-year backtest p95 (300 ms) | 352.7 | 320.8 | 396.3 |
+| Tick to pixel p95 (50 ms) | 49.6 | 47.3 | 52.1 |
+| AI first event p95 (60 ms) | 50.3 | 66.3 | 41.1 |
+| Startup bundle | 137.6 KB | 137.6 KB | 136.8 KB |
+
+This step changed no backend code. GUI mode itself is still not measured.
+
+### GUI apps window and forms (2026-12-29, Windows, one run)
+**39/41. Repeat it on a quiet laptop before a merge.** The two misses are ones the original code (`408a1a0`) also had in the comparison above. It was not measured again for this step.
+
+| Metric (budget) | This step | Original code (step 6 run) |
+|---|---|---|
+| Layout load p95 (100 ms) | 106.1 | 108.3 |
+| 50k-bar chart pan p95 (20 ms) | 33.3 | 33.4 |
+| 10-year backtest p95 (300 ms) | 239.6 | 396.3 |
+| Tick to pixel p95 (50 ms) | 40.6 | 52.1 |
+| AI first event p95 (60 ms) | 40.1 | 41.1 |
+| Startup bundle | 137.7 KB | 136.8 KB |
+
+GUI mode itself is still not measured.
+
+### GUI multi-chart layouts, undo, brush, icons, box zoom (2026-12-29, Windows, one run)
+**38/41.** The three misses are ones the original code (`408a1a0`) also had in the step 6 comparison. It was not measured again for this step.
+
+| Metric (budget) | This step | Original code (step 6 run) |
+|---|---|---|
+| Layout load p95 (100 ms) | 100.5 | 108.3 |
+| 50k-bar chart pan p95 (20 ms) | 33.3 | 33.4 |
+| 10-year backtest p95 (300 ms) | 327.6 | 396.3 |
+| Tick to pixel p95 (50 ms) | 47.0 | 52.1 |
+| Startup bundle | 138.6 KB | 136.8 KB |
+
+GUI mode against Terminal mode, first measurement. Production build, headless browser without a graphics card, 5-year charts with SMA20 and RSI, test data. "Start" is the median of 3 to 5 reloads until all charts are there. It varies by about 100 ms between runs.
+
+| Charts | Mode | Start | Crosshair, frame p95 | Pan, frame p95 | Memory |
+|---|---|---|---|---|---|
+| 1 | Terminal | 213 ms | 16.8 ms | 16.8 ms | 13 MB |
+| 1 | GUI | 220 ms | 16.7 ms | 16.7 ms | 14 MB |
+| 4 | Terminal (crosshair not shared) | 238 ms | 16.7 ms | 16.8 ms | 17 MB |
+| 4 | GUI (shared crosshair) | 350 ms | 16.8 ms (33.2 before the fix) | 16.8 ms | 28 MB |
+| 8 | GUI (shared crosshair) | 458 ms | 33.4 ms | 16.8 ms | 28 MB |
+
+With the graphics card: 4 charts 13.9 ms and 8 charts 20.9 ms per frame with the shared crosshair, 7.1 ms for panning. The fix: a chart tells the others only when the crosshair reaches another bar, and each one draws once per frame.
+
+### GUI mode: own look, faster start, own budgets (2026-12-30, Windows)
+**48/48.** The original code (`408a1a0`) ran directly before it and passed all of its 41. `scripts/bench.mjs` now has seven budgets for GUI mode.
+
+| Metric (budget) | This step | Original code |
+|---|---|---|
+| Cold start to GUI mode's frame p95 (1,500 ms) | 181.8 | mode is new |
+| GUI mode, 1 chart, open to drawn p95 (500 ms) | 151.1 | mode is new |
+| GUI mode, 1 chart, crosshair and drag, frame p95 (20 ms) | 16.8 and 16.7 | mode is new |
+| GUI mode, 4 charts, open to drawn p95 (700 ms) | 260.9 | mode is new |
+| GUI mode, 4 charts, crosshair and drag, frame p95 (20 ms) | 16.8 and 16.8 | mode is new |
+| Layout load p95 (100 ms) | 81.9 | 86.3 |
+| 50k-bar chart pan p95 (20 ms) | 16.7 | 16.8 |
+| 10-year backtest p95 (300 ms) | 210.0 | 226.0 |
+| Tick to pixel p95 (50 ms) | 38.4 | 38.7 |
+| Startup bundle | 138.7 KB | 136.8 KB |
+
+**A busy computer fails this benchmark.** One hour earlier the same code scored 40/48 while a file sync program was running. Metrics that this work does not touch, such as the backtest (396 ms), failed too. The crosshair over four charts sits closest to its limit: our code needs about 3 ms per frame, and drawing without a graphics card needs the rest. If a budget fails, close other programs and run the original code and the new code one after the other.
+
+**Faster start.** `main.tsx` asks for the GUI code and the open screens before the first render. Before, each download waited for the one before it. Median of three runs, measured in turns against a build without the change: one chart 142 against 212 ms, four charts 278 against 321 ms.

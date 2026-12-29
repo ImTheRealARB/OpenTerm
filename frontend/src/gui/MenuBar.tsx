@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FUNCTION_LIST } from "../functions/registry";
 import { CATEGORIES, SUB_HELP, SUB_LOOK, menuOf, type Category } from "../functions/categories";
 import { FONT_PRESETS, findPreset } from "../settings/fontPresets";
-import { setMode, settingsStore, updateSettings } from "../settings/runtime";
+import { setShell, settingsStore, updateSettings } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { chromeKeyDown, focusCommandLine, moveFocus } from "./chrome";
 import { Flyout } from "./Flyout";
@@ -19,14 +19,15 @@ type Entry =
   | { kind: "fn"; code: string; title: string; run?: string }
   | { kind: "status" }
   | { kind: "font" }
-  | { kind: "terminal" }
+  | { kind: "keyboard" }
+  | { kind: "gui" }
   | { kind: "tour" }
   | { kind: "welcome" };
 
 /** A group's rows: its functions, then the GUI-only rows that belong with them (keyed by the subgroup names in categories.ts). */
 function extrasFor(group: string): Entry[] {
   if (group === SUB_HELP) return [{ kind: "tour" }, { kind: "welcome" }];
-  if (group === SUB_LOOK) return [...TEMPLATE_INFO.map((t) => ({ kind: "fn" as const, code: "TMPL", title: "Template: " + t.label, run: "TMPL " + t.id })), { kind: "status" }, { kind: "font" }, { kind: "terminal" }];
+  if (group === SUB_LOOK) return [...TEMPLATE_INFO.map((t) => ({ kind: "fn" as const, code: "TMPL", title: "Template: " + t.label, run: "TMPL " + t.id })), { kind: "status" }, { kind: "font" }, { kind: "gui" }, { kind: "keyboard" }];
   return [];
 }
 
@@ -95,8 +96,8 @@ export function MenuBar() {
     setOpen(null);
     if (e.kind === "status") toggleStatusBar();
     else if (e.kind === "font") return; // the font row is a <select>; it changes the font itself
-    else if (e.kind === "terminal") {
-      setMode("terminal");
+    else if (e.kind === "keyboard" || e.kind === "gui") {
+      setShell(e.kind);
       focusCommandLine();
     } else if (e.kind === "tour") startTour();
     else if (e.kind === "welcome") showWelcome();
@@ -188,9 +189,9 @@ export function MenuBar() {
         <span>Bottom status bar: {statusShown ? "shown" : "hidden"}</span>
       </button>
     ) : en.kind !== "fn" ? (
-      <button key={en.kind} type="button" role="menuitem" className={"gm-item" + (en.kind === "terminal" ? " gm-sep" : "")} onClick={() => pick(en)}>
-        <span className="gm-code">{en.kind === "terminal" ? "MODE" : "HELP"}</span>
-        <span>{en.kind === "terminal" ? "Switch to Terminal mode" : en.kind === "tour" ? "Take the tour" : "Show welcome card"}</span>
+      <button key={en.kind} type="button" role="menuitem" className={"gm-item" + (en.kind === "gui" ? " gm-sep" : "")} onClick={() => pick(en)}>
+        <span className="gm-code">{en.kind === "keyboard" || en.kind === "gui" ? "MODE" : "HELP"}</span>
+        <span>{en.kind === "gui" ? "Switch to GUI mode (chart first)" : en.kind === "keyboard" ? "Switch to Keyboard only mode" : en.kind === "tour" ? "Take the tour" : "Show welcome card"}</span>
       </button>
     ) : (
       <button key={en.run ?? en.code} type="button" role="menuitem" className={"gm-item"} data-template={en.run?.slice(5)} onClick={() => pick(en)}>

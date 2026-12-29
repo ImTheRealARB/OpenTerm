@@ -1,147 +1,147 @@
 /*
- * GUI mode only. Every rule is scoped under :root[data-mode="gui"] (set by settings/runtime.ts), so terminal mode
+ * Terminal mode only. Every rule is scoped under :root:not([data-shell="keyboard"]) (set by settings/runtime.ts), so keyboard only mode
  * is untouched. Same ground rules as the rest of the app: no shadows, gradients, transitions or web fonts; colours
  * come from the theme variables (so THEME works here too). The ONE exception to the "no rounding, no hover
  * effects" rule is GUI-only: a small border radius and a hover highlight on buttons and inputs.
  */
 
 /* One more grid row for the menu bar (terminal: top bar, workspace, key hints, status bar). */
-:root[data-mode="gui"] .app { grid-template-rows: 28px auto 1fr 16px 18px; }
+:root:not([data-shell="keyboard"]) .app { grid-template-rows: 28px auto 1fr 16px 18px; }
 /* Wrapper of the menu bar: one grid row whose height is the menu bar's. */
-:root[data-mode="gui"] .gm-top { min-width: 0; }
+:root:not([data-shell="keyboard"]) .gm-top { min-width: 0; }
 /* The wrapper becomes a real flex row: sidebar on the left, workspace taking the rest. */
-:root[data-mode="gui"] .app-body { display: flex; min-height: 0; min-width: 0; position: relative; }
-:root[data-mode="gui"] .app-body > .ws { flex: 1 1 0; }
+:root:not([data-shell="keyboard"]) .app-body { display: flex; min-height: 0; min-width: 0; position: relative; }
+:root:not([data-shell="keyboard"]) .app-body > .ws { flex: 1 1 0; }
 
 /* --- Menu bar --- */
-:root[data-mode="gui"] .gm-bar { display: flex; align-items: center; height: 24px; background: var(--bar); border-bottom: 1px solid var(--line); padding: 0 4px; gap: 2px; min-width: 0; }
-:root[data-mode="gui"] .gm-slot { position: relative; height: 100%; display: flex; align-items: center; }
-:root[data-mode="gui"] .gm-cat { height: 20px; padding: 0 10px; color: var(--hdr); border-radius: 3px; cursor: pointer; }
-:root[data-mode="gui"] .gm-cat:hover { background: var(--bar-hi); }
-:root[data-mode="gui"] .gm-cat.on { background: var(--fg); color: var(--bg); font-weight: bold; }
-:root[data-mode="gui"] .gm-side { height: 20px; padding: 0 8px; margin-right: 6px; color: var(--fg-dim); border-radius: 3px; cursor: pointer; }
-:root[data-mode="gui"] .gm-side:hover { background: var(--bar-hi); color: var(--hdr); }
-:root[data-mode="gui"] .gm-fontrow { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: center; padding: 0 8px; }
-:root[data-mode="gui"] .gm-fontrow .gm-code { color: var(--fg); font-weight: bold; }
-:root[data-mode="gui"] select.gm-font { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--hdr); font: inherit; cursor: pointer; }
-:root[data-mode="gui"] select.gm-font:hover, :root[data-mode="gui"] select.gm-font:focus-visible { background: var(--sel); color: var(--val); }
-:root[data-mode="gui"] select.gm-font option { background: var(--bg); color: var(--fg); }
-:root[data-mode="gui"] .gm-fill { flex: 1 1 auto; }
-:root[data-mode="gui"] .gm-drop { position: absolute; left: 0; top: 23px; z-index: 40; min-width: 340px; max-width: min(640px, 90vw); max-height: calc(100vh - 90px); overflow-y: auto;
+:root:not([data-shell="keyboard"]) .gm-bar { display: flex; align-items: center; height: 24px; background: var(--bar); border-bottom: 1px solid var(--line); padding: 0 4px; gap: 2px; min-width: 0; }
+:root:not([data-shell="keyboard"]) .gm-slot { position: relative; height: 100%; display: flex; align-items: center; }
+:root:not([data-shell="keyboard"]) .gm-cat { height: 20px; padding: 0 10px; color: var(--hdr); border-radius: 3px; cursor: pointer; }
+:root:not([data-shell="keyboard"]) .gm-cat:hover { background: var(--bar-hi); }
+:root:not([data-shell="keyboard"]) .gm-cat.on { background: var(--fg); color: var(--bg); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .gm-side { height: 20px; padding: 0 8px; margin-right: 6px; color: var(--fg-dim); border-radius: 3px; cursor: pointer; }
+:root:not([data-shell="keyboard"]) .gm-side:hover { background: var(--bar-hi); color: var(--hdr); }
+:root:not([data-shell="keyboard"]) .gm-fontrow { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: center; padding: 0 8px; }
+:root:not([data-shell="keyboard"]) .gm-fontrow .gm-code { color: var(--fg); font-weight: bold; }
+:root:not([data-shell="keyboard"]) select.gm-font { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--hdr); font: inherit; cursor: pointer; }
+:root:not([data-shell="keyboard"]) select.gm-font:hover, :root:not([data-shell="keyboard"]) select.gm-font:focus-visible { background: var(--sel); color: var(--val); }
+:root:not([data-shell="keyboard"]) select.gm-font option { background: var(--bg); color: var(--fg); }
+:root:not([data-shell="keyboard"]) .gm-fill { flex: 1 1 auto; }
+:root:not([data-shell="keyboard"]) .gm-drop { position: absolute; left: 0; top: 23px; z-index: 40; min-width: 340px; max-width: min(640px, 90vw); max-height: calc(100vh - 90px); overflow-y: auto;
   background: var(--bg); border: 1px solid var(--fg); border-radius: 3px; padding: 2px 0; }
-:root[data-mode="gui"] .gm-item { display: grid; grid-template-columns: 84px 1fr; gap: 8px; width: 100%; text-align: left; padding: 0 8px; cursor: pointer; white-space: nowrap; overflow: hidden; }
-:root[data-mode="gui"] .gm-item > span:last-child { overflow: hidden; text-overflow: ellipsis; color: var(--hdr); }
-:root[data-mode="gui"] .gm-item .gm-code { color: var(--fg); font-weight: bold; }
-:root[data-mode="gui"] .gm-item:hover, :root[data-mode="gui"] .gm-item:focus-visible { background: var(--sel); }
-:root[data-mode="gui"] .gm-item:hover > span:last-child, :root[data-mode="gui"] .gm-item:focus-visible > span:last-child { color: var(--val); }
-:root[data-mode="gui"] .gm-sep { border-top: 1px solid var(--line); margin-top: 2px; }
+:root:not([data-shell="keyboard"]) .gm-item { display: grid; grid-template-columns: 84px 1fr; gap: 8px; width: 100%; text-align: left; padding: 0 8px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+:root:not([data-shell="keyboard"]) .gm-item > span:last-child { overflow: hidden; text-overflow: ellipsis; color: var(--hdr); }
+:root:not([data-shell="keyboard"]) .gm-item .gm-code { color: var(--fg); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .gm-item:hover, :root:not([data-shell="keyboard"]) .gm-item:focus-visible { background: var(--sel); }
+:root:not([data-shell="keyboard"]) .gm-item:hover > span:last-child, :root:not([data-shell="keyboard"]) .gm-item:focus-visible > span:last-child { color: var(--val); }
+:root:not([data-shell="keyboard"]) .gm-sep { border-top: 1px solid var(--line); margin-top: 2px; }
 /* Two-level menus: a long category's dropdown lists plain-word groups; each opens a flyout (gui/Flyout.tsx) beside it.
    The flyout is position: fixed so the scrolling dropdown or sidebar list cannot clip it; Flyout.tsx sets top/left. */
-:root[data-mode="gui"] .gm-drop.gm-groups { min-width: 230px; overflow: visible; }
-:root[data-mode="gui"] .gm-sub, :root[data-mode="gui"] .gs-sub { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left; cursor: pointer; white-space: nowrap; }
-:root[data-mode="gui"] .gm-sub > span:first-child, :root[data-mode="gui"] .gs-sub > span:first-child { color: var(--hdr); }
-:root[data-mode="gui"] .gm-arrow { color: var(--fg-dim); }
-:root[data-mode="gui"] .gm-sub.on, :root[data-mode="gui"] .gs-sub.on, :root[data-mode="gui"] .gs-sub:hover, :root[data-mode="gui"] .gs-sub:focus-visible { background: var(--sel); }
-:root[data-mode="gui"] .gm-sub.on > span, :root[data-mode="gui"] .gs-sub.on > span, :root[data-mode="gui"] .gs-sub:hover > span, :root[data-mode="gui"] .gs-sub:focus-visible > span { color: var(--val); }
-:root[data-mode="gui"] .gs-sub { height: 22px; padding: 0 8px 0 14px; }
-:root[data-mode="gui"] .gm-fly { position: fixed; top: 0; left: 0; z-index: 45; min-width: 340px; max-width: min(560px, 90vw); max-height: calc(100vh - 8px); overflow-y: auto;
+:root:not([data-shell="keyboard"]) .gm-drop.gm-groups { min-width: 230px; overflow: visible; }
+:root:not([data-shell="keyboard"]) .gm-sub, :root:not([data-shell="keyboard"]) .gs-sub { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left; cursor: pointer; white-space: nowrap; }
+:root:not([data-shell="keyboard"]) .gm-sub > span:first-child, :root:not([data-shell="keyboard"]) .gs-sub > span:first-child { color: var(--hdr); }
+:root:not([data-shell="keyboard"]) .gm-arrow { color: var(--fg-dim); }
+:root:not([data-shell="keyboard"]) .gm-sub.on, :root:not([data-shell="keyboard"]) .gs-sub.on, :root:not([data-shell="keyboard"]) .gs-sub:hover, :root:not([data-shell="keyboard"]) .gs-sub:focus-visible { background: var(--sel); }
+:root:not([data-shell="keyboard"]) .gm-sub.on > span, :root:not([data-shell="keyboard"]) .gs-sub.on > span, :root:not([data-shell="keyboard"]) .gs-sub:hover > span, :root:not([data-shell="keyboard"]) .gs-sub:focus-visible > span { color: var(--val); }
+:root:not([data-shell="keyboard"]) .gs-sub { height: 22px; padding: 0 8px 0 14px; }
+:root:not([data-shell="keyboard"]) .gm-fly { position: fixed; top: 0; left: 0; z-index: 45; min-width: 340px; max-width: min(560px, 90vw); max-height: calc(100vh - 8px); overflow-y: auto;
   background: var(--bg); border: 1px solid var(--fg); border-radius: 3px; padding: 2px 0; }
-:root[data-mode="gui"] .gm-fly.gs-fly { min-width: 320px; }
+:root:not([data-shell="keyboard"]) .gm-fly.gs-fly { min-width: 320px; }
 
 /* --- Sidebar --- */
-:root[data-mode="gui"] .gs { flex: none; width: 248px; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg); }
-:root[data-mode="gui"] .gs-bar { display: flex; align-items: center; flex: none; height: 26px; padding: 0 4px; background: var(--bar); border-bottom: 1px solid var(--line); }
-:root[data-mode="gui"] .gs-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 4px; }
-:root[data-mode="gui"] .gs-head { display: flex; align-items: center; height: 22px; gap: 6px; width: 100%; text-align: left; padding: 0 6px; margin-top: 2px; color: var(--hdr); background: var(--bar); text-transform: uppercase; font-weight: bold; cursor: pointer; }
-:root[data-mode="gui"] .gs-head:hover { background: var(--bar-hi); }
-:root[data-mode="gui"] .gs-caret { width: 1ch; color: var(--accent); }
-:root[data-mode="gui"] .gs-item { display: grid; grid-template-columns: 8ch 1fr; align-items: center; height: 22px; gap: 6px; width: 100%; text-align: left; padding: 0 6px 0 14px; cursor: pointer; white-space: nowrap; overflow: hidden; }
-:root[data-mode="gui"] .gs-code { color: var(--fg); font-weight: bold; }
-:root[data-mode="gui"] .gs-title { overflow: hidden; text-overflow: ellipsis; color: var(--val); }
-:root[data-mode="gui"] .gs-item.dim .gs-code, :root[data-mode="gui"] .gs-item.dim .gs-title { color: var(--fg-dim); }
-:root[data-mode="gui"] .gs-item:hover { background: var(--row-sel); }
-:root[data-mode="gui"] .gs-item:hover .gs-title { color: var(--val); }
+:root:not([data-shell="keyboard"]) .gs { flex: none; width: 248px; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg); }
+:root:not([data-shell="keyboard"]) .gs-bar { display: flex; align-items: center; flex: none; height: 26px; padding: 0 4px; background: var(--bar); border-bottom: 1px solid var(--line); }
+:root:not([data-shell="keyboard"]) .gs-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 4px; }
+:root:not([data-shell="keyboard"]) .gs-head { display: flex; align-items: center; height: 22px; gap: 6px; width: 100%; text-align: left; padding: 0 6px; margin-top: 2px; color: var(--hdr); background: var(--bar); text-transform: uppercase; font-weight: bold; cursor: pointer; }
+:root:not([data-shell="keyboard"]) .gs-head:hover { background: var(--bar-hi); }
+:root:not([data-shell="keyboard"]) .gs-caret { width: 1ch; color: var(--accent); }
+:root:not([data-shell="keyboard"]) .gs-item { display: grid; grid-template-columns: 8ch 1fr; align-items: center; height: 22px; gap: 6px; width: 100%; text-align: left; padding: 0 6px 0 14px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+:root:not([data-shell="keyboard"]) .gs-code { color: var(--fg); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .gs-title { overflow: hidden; text-overflow: ellipsis; color: var(--val); }
+:root:not([data-shell="keyboard"]) .gs-item.dim .gs-code, :root:not([data-shell="keyboard"]) .gs-item.dim .gs-title { color: var(--fg-dim); }
+:root:not([data-shell="keyboard"]) .gs-item:hover { background: var(--row-sel); }
+:root:not([data-shell="keyboard"]) .gs-item:hover .gs-title { color: var(--val); }
 
 /* --- Status-bar mode switch: hover highlight and rounding are GUI-only --- */
-:root[data-mode="gui"] .mode-toggle .mt-btn { border-radius: 3px; }
-:root[data-mode="gui"] .mode-toggle .mt-btn:not(.on):hover { background: var(--bar-hi); }
+:root:not([data-shell="keyboard"]) .mode-toggle .mt-btn { border-radius: 3px; }
+:root:not([data-shell="keyboard"]) .mode-toggle .mt-btn:not(.on):hover { background: var(--bar-hi); }
 
 /* --- Buttons shared by the panel toolbar, banner, drawer, welcome card and tour: small radius + hover highlight (GUI-only exception) --- */
-:root[data-mode="gui"] .pt-b { height: 16px; padding: 0 7px; color: var(--hdr); background: var(--bar); border: 1px solid var(--line); border-radius: 3px; cursor: pointer; white-space: nowrap; }
-:root[data-mode="gui"] .pt-b:hover:not(:disabled), :root[data-mode="gui"] .pt-b:focus-visible { background: var(--bar-hi); color: var(--val); }
+:root:not([data-shell="keyboard"]) .pt-b { height: 16px; padding: 0 7px; color: var(--hdr); background: var(--bar); border: 1px solid var(--line); border-radius: 3px; cursor: pointer; white-space: nowrap; }
+:root:not([data-shell="keyboard"]) .pt-b:hover:not(:disabled), :root:not([data-shell="keyboard"]) .pt-b:focus-visible { background: var(--bar-hi); color: var(--val); }
 /* Browser-style tabs: a light-grey strip above the one visible panel. The chrome tokens are GUI-only and the same in every theme
    (a light bar with dark text reads on black and on white bodies); the Light theme gets a darker edge so the strip does not vanish into
    its white body. The open tab is dark like the command bar under it, so the two read as one sheet; --chrome-hi is a tab under the mouse. */
-:root[data-mode="gui"] { --chrome-bg: #e6e6e6; --chrome-fg: #1a1a1a; --chrome-line: #bdbdbd; --chrome-hi: #f5f5f5; }
-:root[data-mode="gui"][data-theme="light"] { --chrome-line: #8c8c8c; }
-:root[data-mode="gui"] .gt { display: flex; align-items: flex-end; gap: 2px; height: 22px; flex: none; padding: 0 4px; background: var(--chrome-bg); color: var(--chrome-fg); overflow: hidden; }
-:root[data-mode="gui"][data-theme="light"] .gt { border-bottom: 1px solid var(--chrome-line); }
-:root[data-mode="gui"] .gt-tab { display: flex; align-items: center; height: 20px; max-width: 260px; min-width: 0; color: var(--chrome-fg); border-radius: 4px 4px 0 0; overflow: hidden; }
-:root[data-mode="gui"] .gt-tab.on { background: var(--bar); color: var(--val); }
-:root[data-mode="gui"][data-theme="light"] .gt-tab.on { background: var(--bg); }
-:root[data-mode="gui"] .gt-tab:not(.on) + .gt-tab:not(.on) { border-left: 1px solid var(--chrome-line); border-radius: 0; }
-:root[data-mode="gui"] .gt-name { display: flex; align-items: center; gap: 7px; height: 100%; min-width: 0; padding: 0 6px 0 10px; color: inherit; cursor: pointer; }
-:root[data-mode="gui"] .gt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not([data-shell="keyboard"]) { --chrome-bg: #e6e6e6; --chrome-fg: #1a1a1a; --chrome-line: #bdbdbd; --chrome-hi: #f5f5f5; }
+:root:not([data-shell="keyboard"])[data-theme="light"] { --chrome-line: #8c8c8c; }
+:root:not([data-shell="keyboard"]) .gt { display: flex; align-items: flex-end; gap: 2px; height: 22px; flex: none; padding: 0 4px; background: var(--chrome-bg); color: var(--chrome-fg); overflow: hidden; }
+:root:not([data-shell="keyboard"])[data-theme="light"] .gt { border-bottom: 1px solid var(--chrome-line); }
+:root:not([data-shell="keyboard"]) .gt-tab { display: flex; align-items: center; height: 20px; max-width: 260px; min-width: 0; color: var(--chrome-fg); border-radius: 4px 4px 0 0; overflow: hidden; }
+:root:not([data-shell="keyboard"]) .gt-tab.on { background: var(--bar); color: var(--val); }
+:root:not([data-shell="keyboard"])[data-theme="light"] .gt-tab.on { background: var(--bg); }
+:root:not([data-shell="keyboard"]) .gt-tab:not(.on) + .gt-tab:not(.on) { border-left: 1px solid var(--chrome-line); border-radius: 0; }
+:root:not([data-shell="keyboard"]) .gt-name { display: flex; align-items: center; gap: 7px; height: 100%; min-width: 0; padding: 0 6px 0 10px; color: inherit; cursor: pointer; }
+:root:not([data-shell="keyboard"]) .gt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The function code: bold, then the ticker or plain title. On the open tab it is amber, like every other code. */
-:root[data-mode="gui"] .gt-fn { flex: none; font-weight: bold; }
-:root[data-mode="gui"] .gt-tab.on .gt-fn { color: var(--fg); }
-:root[data-mode="gui"] .gt-x, :root[data-mode="gui"] .gt-new { color: inherit; cursor: pointer; }
-:root[data-mode="gui"] .gt-x { height: 100%; padding: 0 8px 0 4px; }
-:root[data-mode="gui"] .gt-new { height: 18px; padding: 0 8px; border-radius: 3px; align-self: center; }
-:root[data-mode="gui"] .gt-new:disabled { opacity: 0.4; cursor: default; }
-:root[data-mode="gui"] .gt-tab:not(.on):hover, :root[data-mode="gui"] .gt-new:hover:not(:disabled) { background: var(--chrome-hi); }
-:root[data-mode="gui"] .gt-tab.on .gt-x:hover { background: var(--bar-hi); }
-:root[data-mode="gui"] .pt-sel { padding: 0 2px; font: inherit; }
-:root[data-mode="gui"] .pt-b:disabled { color: var(--fg-dim); cursor: default; }
-:root[data-mode="gui"] .pt-sp { flex: 1 1 auto; }
+:root:not([data-shell="keyboard"]) .gt-fn { flex: none; font-weight: bold; }
+:root:not([data-shell="keyboard"]) .gt-tab.on .gt-fn { color: var(--fg); }
+:root:not([data-shell="keyboard"]) .gt-x, :root:not([data-shell="keyboard"]) .gt-new { color: inherit; cursor: pointer; }
+:root:not([data-shell="keyboard"]) .gt-x { height: 100%; padding: 0 8px 0 4px; }
+:root:not([data-shell="keyboard"]) .gt-new { height: 18px; padding: 0 8px; border-radius: 3px; align-self: center; }
+:root:not([data-shell="keyboard"]) .gt-new:disabled { opacity: 0.4; cursor: default; }
+:root:not([data-shell="keyboard"]) .gt-tab:not(.on):hover, :root:not([data-shell="keyboard"]) .gt-new:hover:not(:disabled) { background: var(--chrome-hi); }
+:root:not([data-shell="keyboard"]) .gt-tab.on .gt-x:hover { background: var(--bar-hi); }
+:root:not([data-shell="keyboard"]) .pt-sel { padding: 0 2px; font: inherit; }
+:root:not([data-shell="keyboard"]) .pt-b:disabled { color: var(--fg-dim); cursor: default; }
+:root:not([data-shell="keyboard"]) .pt-sp { flex: 1 1 auto; }
 
 /* --- Panel toolbar: a wrapping row of buttons under the panel title bar --- */
-:root[data-mode="gui"] .pt { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; flex: none; min-height: 20px; padding: 2px 4px; border-bottom: 1px solid var(--line); background: var(--bg); }
-:root[data-mode="gui"] .pt-fn { color: var(--fg); }
-:root[data-mode="gui"] .pt-close:hover { color: var(--err); }
-:root[data-mode="gui"] .pt-ask-l { color: var(--warn); font-weight: bold; }
-:root[data-mode="gui"] .pt-ask { flex: 1 1 160px; min-width: 100px; height: 16px; padding: 0 6px; background: var(--bg); border: 1px solid var(--warn); border-radius: 3px; color: var(--warn); }
+:root:not([data-shell="keyboard"]) .pt { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; flex: none; min-height: 20px; padding: 2px 4px; border-bottom: 1px solid var(--line); background: var(--bg); }
+:root:not([data-shell="keyboard"]) .pt-fn { color: var(--fg); }
+:root:not([data-shell="keyboard"]) .pt-close:hover { color: var(--err); }
+:root:not([data-shell="keyboard"]) .pt-ask-l { color: var(--warn); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .pt-ask { flex: 1 1 160px; min-width: 100px; height: 16px; padding: 0 6px; background: var(--bg); border: 1px solid var(--warn); border-radius: 3px; color: var(--warn); }
 
 /* --- Sidebar "Start here": plain-word tasks, function code small and grey beside the name --- */
-:root[data-mode="gui"] .gs-start { padding: 2px 0 4px; border-bottom: 1px solid var(--line); }
-:root[data-mode="gui"] .gs-start-title { padding: 0 6px; color: var(--hdr); font-weight: bold; }
-:root[data-mode="gui"] .gs-task { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 22px; text-align: left; padding: 0 6px 0 14px; cursor: pointer; color: var(--val); }
-:root[data-mode="gui"] .gs-task:hover, :root[data-mode="gui"] .gs-task:focus-visible { background: var(--row-sel); color: var(--val); }
-:root[data-mode="gui"] .gs-task small { color: var(--fg); font-size: 11px; font-weight: bold; }
+:root:not([data-shell="keyboard"]) .gs-start { padding: 2px 0 4px; border-bottom: 1px solid var(--line); }
+:root:not([data-shell="keyboard"]) .gs-start-title { padding: 0 6px; color: var(--hdr); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .gs-task { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 22px; text-align: left; padding: 0 6px 0 14px; cursor: pointer; color: var(--val); }
+:root:not([data-shell="keyboard"]) .gs-task:hover, :root:not([data-shell="keyboard"]) .gs-task:focus-visible { background: var(--row-sel); color: var(--val); }
+:root:not([data-shell="keyboard"]) .gs-task small { color: var(--fg); font-size: 11px; font-weight: bold; }
 
 /* --- Glossary tooltip (any [data-term] element; shown on hover and keyboard focus) --- */
-:root[data-mode="gui"] [data-term] { cursor: help; text-decoration: underline dotted var(--fg-dim); text-underline-offset: 2px; }
+:root:not([data-shell="keyboard"]) [data-term] { cursor: help; text-decoration: underline dotted var(--fg-dim); text-underline-offset: 2px; }
 
 /* --- PanelNote plain-language line and next-step buttons (GUI only) --- */
-:root[data-mode="gui"] .pnote-plain { margin-top: 4px; color: var(--hdr); }
-:root[data-mode="gui"] .pnote-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-:root[data-mode="gui"] .pnote-actions button { padding: 1px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--bar); color: var(--fg); cursor: pointer; }
-:root[data-mode="gui"] .pnote-actions button:hover, :root[data-mode="gui"] .pnote-actions button:focus-visible { background: var(--sel); color: var(--val); border-color: var(--warn); }
+:root:not([data-shell="keyboard"]) .pnote-plain { margin-top: 4px; color: var(--hdr); }
+:root:not([data-shell="keyboard"]) .pnote-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+:root:not([data-shell="keyboard"]) .pnote-actions button { padding: 1px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--bar); color: var(--fg); cursor: pointer; }
+:root:not([data-shell="keyboard"]) .pnote-actions button:hover, :root:not([data-shell="keyboard"]) .pnote-actions button:focus-visible { background: var(--sel); color: var(--val); border-color: var(--warn); }
 
 /* BT empty state: starter strategies (functions/BtStarter.tsx). */
-:root[data-mode="gui"] .bt-starter { margin: 8px 0; }
-:root[data-mode="gui"] .bt-starter-h { margin-bottom: 6px; color: var(--val); }
-:root[data-mode="gui"] .bt-starter-list { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-:root[data-mode="gui"] .bt-template, :root[data-mode="gui"] .bt-starter-run button { padding: 2px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--bar); color: var(--fg); cursor: pointer; font: inherit; text-align: left; }
-:root[data-mode="gui"] .bt-template:hover, :root[data-mode="gui"] .bt-template:focus-visible, :root[data-mode="gui"] .bt-starter-run button:not(:disabled):hover { background: var(--sel); color: var(--val); border-color: var(--warn); }
-:root[data-mode="gui"] .bt-template.on { border-color: var(--warn); color: var(--val); }
-:root[data-mode="gui"] .bt-starter-run { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-:root[data-mode="gui"] .bt-starter-run button:disabled { opacity: 0.5; cursor: default; }
-:root[data-mode="gui"] .bt-starter-sym { width: 8em; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 3px; font: inherit; padding: 1px 4px; }
+:root:not([data-shell="keyboard"]) .bt-starter { margin: 8px 0; }
+:root:not([data-shell="keyboard"]) .bt-starter-h { margin-bottom: 6px; color: var(--val); }
+:root:not([data-shell="keyboard"]) .bt-starter-list { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+:root:not([data-shell="keyboard"]) .bt-template, :root:not([data-shell="keyboard"]) .bt-starter-run button { padding: 2px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--bar); color: var(--fg); cursor: pointer; font: inherit; text-align: left; }
+:root:not([data-shell="keyboard"]) .bt-template:hover, :root:not([data-shell="keyboard"]) .bt-template:focus-visible, :root:not([data-shell="keyboard"]) .bt-starter-run button:not(:disabled):hover { background: var(--sel); color: var(--val); border-color: var(--warn); }
+:root:not([data-shell="keyboard"]) .bt-template.on { border-color: var(--warn); color: var(--val); }
+:root:not([data-shell="keyboard"]) .bt-starter-run { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+:root:not([data-shell="keyboard"]) .bt-starter-run button:disabled { opacity: 0.5; cursor: default; }
+:root:not([data-shell="keyboard"]) .bt-starter-sym { width: 8em; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 3px; font: inherit; padding: 1px 4px; }
 
 /* KEY REQUIRED note: amber message (functions/KeyRequiredLine.tsx). */
-:root[data-mode="gui"] .keyreq .pnote-msg { color: var(--warn); }
+:root:not([data-shell="keyboard"]) .keyreq .pnote-msg { color: var(--warn); }
 
-/* BT strategy editor: in GUI mode it takes the rest of the panel (Terminal keeps the fixed 22em set in bt/codeEditor.ts). */
-:root[data-mode="gui"] .fn > .import.editor { flex: 1 1 auto; max-height: none; min-height: 12em; display: flex; flex-direction: column; }
-:root[data-mode="gui"] .import.editor .editor-host { flex: 1 1 auto; min-height: 0; }
-:root[data-mode="gui"] .import.editor .cm-editor { height: 100%; }
+/* BT strategy editor: in Terminal mode it takes the rest of the panel (Keyboard only keeps the fixed 22em set in bt/codeEditor.ts). */
+:root:not([data-shell="keyboard"]) .fn > .import.editor { flex: 1 1 auto; max-height: none; min-height: 12em; display: flex; flex-direction: column; }
+:root:not([data-shell="keyboard"]) .import.editor .editor-host { flex: 1 1 auto; min-height: 0; }
+:root:not([data-shell="keyboard"]) .import.editor .cm-editor { height: 100%; }
 
 
 /* FA statement table (functions/FA.tsx). The grid is a canvas, so its colours come from CSS variables that Grid re-reads
-   whenever the display settings change (displayVersion). These are defined only inside a GUI-mode FA panel:
+   whenever the display settings change (displayVersion). These are defined only inside a Terminal mode FA panel:
    no vertical rules, so a statement reads like a printed table. */
-:root[data-mode="gui"] .fa {
+:root:not([data-shell="keyboard"]) .fa {
   --grid-hdr-bg: var(--bar-hi);
   --grid-col-rule: transparent;
 }
@@ -151,18 +151,18 @@
 /* 1: red means ERR only. The terminal paints each panel's first line as a solid red band (--menu); in GUI it is a quiet
    grey caption row, and the key legend (class "legend", one per panel) is hidden because "?" help already lists the keys.
    (Selector must out-rank `.fn > .line:first-child:not(.err):not(.warn)` in styles.css.) */
-:root[data-mode="gui"] .fn > .line:first-child:not(.err):not(.warn) { background: var(--bar); color: var(--hdr); }
-:root[data-mode="gui"] .fn > .line:first-child .acc { color: var(--fg); }
-:root[data-mode="gui"] .legend { display: none; }
+:root:not([data-shell="keyboard"]) .fn > .line:first-child:not(.err):not(.warn) { background: var(--bar); color: var(--hdr); }
+:root:not([data-shell="keyboard"]) .fn > .line:first-child .acc { color: var(--fg); }
+:root:not([data-shell="keyboard"]) .legend { display: none; }
 
-/* ===== Pro-terminal look (local design spec in docs/specs, GUI mode only) =====
+/* ===== Pro-terminal look (local design spec in docs/specs, Terminal mode only) =====
    Colour roles: black ground; amber = labels, codes and things you can type into; white = data values; green / red = up / down
    ONLY; blue = the selected / active choice; dark red = the function band (menu chrome, not an error).
    Bigger type and taller rows than Terminal (13 px / 20 px): the canvas grid and the chart read --fs / --row, so they follow. */
-:root[data-mode="gui"] { --fs: 13px; --row: 20px; }
+:root:not([data-shell="keyboard"]) { --fs: 13px; --row: 20px; }
 /* The default (amber) theme gets the full palette. The green / white / light themes keep their own colours; for them the new
    tokens (--field, --go ...) derive from the theme in styles.css, so nothing is unreadable after THEME GREEN. */
-:root[data-mode="gui"]:not([data-theme="green"]):not([data-theme="white"]):not([data-theme="light"]) {
+:root:not([data-shell="keyboard"]):not([data-theme="green"]):not([data-theme="white"]):not([data-theme="light"]) {
   --fg: #ffa028; --fg-dim: #a8a8a8; --val: #ffffff; --hdr: #e0e0e0;
   --bar: #1a1a1a; --bar-hi: #2b2b2b; --line: #333333; --sel: #0052b4;
   /* Same cool crimson as Terminal's styles.css, so both modes show one band colour. White on it is ~11:1 contrast. */
@@ -176,156 +176,156 @@
 /* 18: the key-hint bar is expert content; GUI drops it (and its grid row). */
 /* The last row is `auto`, not a fixed 18px: with the status bar switched off there is no footer, so the row collapses
    and the workspace reaches the bottom of the window. */
-:root[data-mode="gui"] .app { grid-template-rows: 28px auto 1fr auto; }
-:root[data-mode="gui"] .status { height: 18px; }
+:root:not([data-shell="keyboard"]) .app { grid-template-rows: 28px auto 1fr auto; }
+:root:not([data-shell="keyboard"]) .status { height: 18px; }
 /* With tabs, one extra row at the very top (above the command line) holds the tab strip. */
-:root[data-mode="gui"] .app.has-tabs { grid-template-rows: 22px 28px auto 1fr auto; }
+:root:not([data-shell="keyboard"]) .app.has-tabs { grid-template-rows: 22px 28px auto 1fr auto; }
 /* ...and with the ticker tape under the top bar (one more row, after the top bar). */
-:root[data-mode="gui"] .app.has-tape { grid-template-rows: 28px var(--row) auto 1fr auto; }
-:root[data-mode="gui"] .app.has-tape.has-tabs { grid-template-rows: 22px 28px var(--row) auto 1fr auto; }
-:root[data-mode="gui"] .app > .keys { display: none; }
+:root:not([data-shell="keyboard"]) .app.has-tape { grid-template-rows: 28px var(--row) auto 1fr auto; }
+:root:not([data-shell="keyboard"]) .app.has-tape.has-tabs { grid-template-rows: 22px 28px var(--row) auto 1fr auto; }
+:root:not([data-shell="keyboard"]) .app > .keys { display: none; }
 
 /* 19: the carets are quiet. */
-:root[data-mode="gui"] .gs-caret { color: var(--fg-dim); }
+:root:not([data-shell="keyboard"]) .gs-caret { color: var(--fg-dim); }
 
 /* 8: DES company blurb clamped to ~4 lines with a Read more button; delayed note is small grey. */
-:root[data-mode="gui"] .desc-clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
-:root[data-mode="gui"] .desc-more { margin: 2px 0 4px; padding: 0 8px; color: var(--accent); background: transparent; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
-:root[data-mode="gui"] .desc-more:hover, :root[data-mode="gui"] .desc-more:focus-visible { background: var(--sel); color: var(--val); }
-:root[data-mode="gui"] .des-delay { font-size: 10px; }
+:root:not([data-shell="keyboard"]) .desc-clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+:root:not([data-shell="keyboard"]) .desc-more { margin: 2px 0 4px; padding: 0 8px; color: var(--accent); background: transparent; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
+:root:not([data-shell="keyboard"]) .desc-more:hover, :root:not([data-shell="keyboard"]) .desc-more:focus-visible { background: var(--sel); color: var(--val); }
+:root:not([data-shell="keyboard"]) .des-delay { font-size: 10px; }
 
 /* 11: portfolio total on top, big. The panel is a flex column, so `order` lifts it above the grid without touching the DOM order (Terminal unchanged). */
-:root[data-mode="gui"] .port > .line { order: -3; }
-:root[data-mode="gui"] .port > .port-headline { order: -2; padding: 4px 6px; font-size: 15px; color: var(--val); border-bottom: 1px solid var(--line); }
-:root[data-mode="gui"] .port > .port-headline b { color: var(--fg); }
-:root[data-mode="gui"] .port > .summary { order: -1; }
+:root:not([data-shell="keyboard"]) .port > .line { order: -3; }
+:root:not([data-shell="keyboard"]) .port > .port-headline { order: -2; padding: 4px 6px; font-size: 15px; color: var(--val); border-bottom: 1px solid var(--line); }
+:root:not([data-shell="keyboard"]) .port > .port-headline b { color: var(--fg); }
+:root:not([data-shell="keyboard"]) .port > .summary { order: -1; }
 
 /* 5: BT summary. One plain sentence, then the numbers; run settings are tucked under "Details". */
-:root[data-mode="gui"] .bt-sentence { white-space: normal; padding: 3px 6px; font-size: 14px; color: var(--val); }
-:root[data-mode="gui"] .bt-sim-gui { color: var(--warn); font-weight: bold; }
-:root[data-mode="gui"] .bt-details { padding: 0 6px; }
-:root[data-mode="gui"] .bt-details summary { cursor: pointer; color: var(--accent); }
-:root[data-mode="gui"] .bt-details summary:focus-visible { outline: 1px solid var(--fg); }
+:root:not([data-shell="keyboard"]) .bt-sentence { white-space: normal; padding: 3px 6px; font-size: 14px; color: var(--val); }
+:root:not([data-shell="keyboard"]) .bt-sim-gui { color: var(--warn); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .bt-details { padding: 0 6px; }
+:root:not([data-shell="keyboard"]) .bt-details summary { cursor: pointer; color: var(--accent); }
+:root:not([data-shell="keyboard"]) .bt-details summary:focus-visible { outline: 1px solid var(--fg); }
 
 /* 13: FA. The numbered tab strip duplicates the toolbar buttons; the line below names the statement and its unit. */
-:root[data-mode="gui"] .fa .tabs { display: none; }
-:root[data-mode="gui"] .fa-which { padding: 2px 6px; color: var(--val); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .fa .tabs { display: none; }
+:root:not([data-shell="keyboard"]) .fa-which { padding: 2px 6px; color: var(--val); font-weight: bold; }
 
 /* Link-style button; also used by the HELP panel (functions/Help.tsx), so it stays in the startup sheet. */
-:root[data-mode="gui"] .gw-link { color: var(--accent); text-decoration: underline; cursor: pointer; }
-:root[data-mode="gui"] .gw-link:hover, :root[data-mode="gui"] .gw-link:focus-visible { color: var(--val); }
+:root:not([data-shell="keyboard"]) .gw-link { color: var(--accent); text-decoration: underline; cursor: pointer; }
+:root:not([data-shell="keyboard"]) .gw-link:hover, :root:not([data-shell="keyboard"]) .gw-link:focus-visible { color: var(--val); }
 
 /* ===== Pro-terminal look: command bar, panel title bar, function band, quote strip ===== */
 
 /* --- Command bar (28 px): brand chip, prompt, input, GO, HELP, clocks. The chip is amber fill / black text (.brand in styles.css). --- */
-:root[data-mode="gui"] .top { height: 28px; background: var(--bar); }
-:root[data-mode="gui"] .brand { line-height: 28px; padding: 0 12px; }
-:root[data-mode="gui"] .cmd { height: 22px; margin: 0 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; }
-:root[data-mode="gui"] .cmd.focus { outline: 0; border-color: var(--fg); }
+:root:not([data-shell="keyboard"]) .top { height: 28px; background: var(--bar); }
+:root:not([data-shell="keyboard"]) .brand { line-height: 28px; padding: 0 12px; }
+:root:not([data-shell="keyboard"]) .cmd { height: 22px; margin: 0 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; }
+:root:not([data-shell="keyboard"]) .cmd.focus { outline: 0; border-color: var(--fg); }
 /* The typed text is white and plain case: it may be a sentence ("apple 5 years"), not only a code. */
-:root[data-mode="gui"] .cmd input { text-transform: none; color: var(--val); caret-color: var(--fg); }
-:root[data-mode="gui"] .cmd-pr { color: var(--fg); padding-right: 6px; }
-/* GO is a <button> in GUI mode: strip the browser's button chrome so it looks like the old label (bold, flat). `font` first: it also resets line-height. */
-:root[data-mode="gui"] .cmd-go { margin: 0; padding: 0 12px; border: 0; font: inherit; font-weight: bold; line-height: 20px; cursor: pointer; background: var(--go); color: var(--go-fg); border-radius: 0 2px 2px 0; }
-:root[data-mode="gui"] .ac { top: 25px; min-width: 560px; border-radius: 3px; }
-:root[data-mode="gui"] .ac div { padding: 0 10px; }
-:root[data-mode="gui"] .top-help { flex: none; height: 22px; padding: 0 10px; margin-right: 6px; background: var(--bar-hi); color: var(--hdr); border: 1px solid var(--line); border-radius: 3px; cursor: pointer; font-weight: bold; }
-:root[data-mode="gui"] .top-help:hover, :root[data-mode="gui"] .top-help:focus-visible { background: var(--sel); color: var(--val); }
-/* (The HELP key is only rendered in GUI mode: Terminal has the same thing by typing HELP.) */
-:root[data-mode="gui"] .clock { border-left: 0; }
+:root:not([data-shell="keyboard"]) .cmd input { text-transform: none; color: var(--val); caret-color: var(--fg); }
+:root:not([data-shell="keyboard"]) .cmd-pr { color: var(--fg); padding-right: 6px; }
+/* GO is a <button> in Terminal mode: strip the browser's button chrome so it looks like the old label (bold, flat). `font` first: it also resets line-height. */
+:root:not([data-shell="keyboard"]) .cmd-go { margin: 0; padding: 0 12px; border: 0; font: inherit; font-weight: bold; line-height: 20px; cursor: pointer; background: var(--go); color: var(--go-fg); border-radius: 0 2px 2px 0; }
+:root:not([data-shell="keyboard"]) .ac { top: 25px; min-width: 560px; border-radius: 3px; }
+:root:not([data-shell="keyboard"]) .ac div { padding: 0 10px; }
+:root:not([data-shell="keyboard"]) .top-help { flex: none; height: 22px; padding: 0 10px; margin-right: 6px; background: var(--bar-hi); color: var(--hdr); border: 1px solid var(--line); border-radius: 3px; cursor: pointer; font-weight: bold; }
+:root:not([data-shell="keyboard"]) .top-help:hover, :root:not([data-shell="keyboard"]) .top-help:focus-visible { background: var(--sel); color: var(--val); }
+/* (The HELP key is only rendered in Terminal mode: Terminal has the same thing by typing HELP.) */
+:root:not([data-shell="keyboard"]) .clock { border-left: 0; }
 
 /* --- Panel title bar: "1  AAPL | GP · Price chart". The plain title (registry title, first clause) follows the code. --- */
-:root[data-mode="gui"] .ph { height: 22px; line-height: 22px; padding-right: 8px; }
-:root[data-mode="gui"] .ph .id { min-width: 22px; text-align: center; }
-:root[data-mode="gui"] .ph-plain { color: var(--hdr); text-transform: none; font-weight: normal; overflow: hidden; text-overflow: ellipsis; }
-:root[data-mode="gui"] .wm { top: 22px; max-height: calc(100% - 22px); }
-:root[data-mode="gui"] .ph .ph-help { height: 18px; line-height: 18px; border-radius: 3px; }
-:root[data-mode="gui"] .ph .ph-help:hover, :root[data-mode="gui"] .ph .ph-help:focus-visible { filter: brightness(1.15); }
-:root[data-mode="gui"] .ph .ph-rel { display: inline-block; flex: none; align-self: center; height: 18px; line-height: 18px; padding: 0 8px; color: var(--hdr); font-weight: normal; text-transform: none; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
-:root[data-mode="gui"] .ph .ph-rel:hover, :root[data-mode="gui"] .ph .ph-rel.on, :root[data-mode="gui"] .ph .ph-rel:focus-visible { background: var(--bar-hi); color: var(--val); }
-:root[data-mode="gui"] .panel.focus .ph { border-bottom-color: var(--fg); }
+:root:not([data-shell="keyboard"]) .ph { height: 22px; line-height: 22px; padding-right: 8px; }
+:root:not([data-shell="keyboard"]) .ph .id { min-width: 22px; text-align: center; }
+:root:not([data-shell="keyboard"]) .ph-plain { color: var(--hdr); text-transform: none; font-weight: normal; overflow: hidden; text-overflow: ellipsis; }
+:root:not([data-shell="keyboard"]) .wm { top: 22px; max-height: calc(100% - 22px); }
+:root:not([data-shell="keyboard"]) .ph .ph-help { height: 18px; line-height: 18px; border-radius: 3px; }
+:root:not([data-shell="keyboard"]) .ph .ph-help:hover, :root:not([data-shell="keyboard"]) .ph .ph-help:focus-visible { filter: brightness(1.15); }
+:root:not([data-shell="keyboard"]) .ph .ph-rel { display: inline-block; flex: none; align-self: center; height: 18px; line-height: 18px; padding: 0 8px; color: var(--hdr); font-weight: normal; text-transform: none; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
+:root:not([data-shell="keyboard"]) .ph .ph-rel:hover, :root:not([data-shell="keyboard"]) .ph .ph-rel.on, :root:not([data-shell="keyboard"]) .ph .ph-rel:focus-visible { background: var(--bar-hi); color: var(--val); }
+:root:not([data-shell="keyboard"]) .panel.focus .ph { border-bottom-color: var(--fg); }
 /* Tabs show one panel at a time: there is nothing to tell apart, so the open panel needs no amber frame. */
-:root[data-mode="gui"] .has-tabs .panel.focus, :root[data-mode="gui"] .has-tabs .panel.focus .ph { border-color: var(--line); }
+:root:not([data-shell="keyboard"]) .has-tabs .panel.focus, :root:not([data-shell="keyboard"]) .has-tabs .panel.focus .ph { border-color: var(--line); }
 /* The link chip of a panel in no group is an empty dot: it shows only while the mouse is on the title bar. */
-:root[data-mode="gui"] .ph .ph-link.unlinked { visibility: hidden; }
-:root[data-mode="gui"] .ph:hover .ph-link.unlinked { visibility: visible; }
+:root:not([data-shell="keyboard"]) .ph .ph-link.unlinked { visibility: hidden; }
+:root:not([data-shell="keyboard"]) .ph:hover .ph-link.unlinked { visibility: visible; }
 /* ...and it stands after the title, so the hidden dot leaves no hole between the panel number and the ticker. */
-:root[data-mode="gui"] .ph .ph-link.unlinked { order: 1; }
-:root[data-mode="gui"] .ph :is(.wm-sp, .ph-rel, .wm-t, .ph-help) { order: 2; }
+:root:not([data-shell="keyboard"]) .ph .ph-link.unlinked { order: 1; }
+:root:not([data-shell="keyboard"]) .ph :is(.wm-sp, .ph-rel, .wm-t, .ph-help) { order: 2; }
 /* A narrow tile gives the room to the panel's own title. */
-:root[data-mode="gui"] .ph { container-type: inline-size; }
-@container (max-width: 620px) { :root[data-mode="gui"] .ph-long { display: none; } }
+:root:not([data-shell="keyboard"]) .ph { container-type: inline-size; }
+@container (max-width: 620px) { :root:not([data-shell="keyboard"]) .ph-long { display: none; } }
 
 /* --- Function band: the panel's buttons on the dark red menu colour, white labels. The letter before a label is the key it presses. --- */
-:root[data-mode="gui"] .pt { gap: 2px; min-height: 26px; padding: 3px 6px; background: var(--menu); border-bottom: 1px solid var(--line); }
+:root:not([data-shell="keyboard"]) .pt { gap: 2px; min-height: 26px; padding: 3px 6px; background: var(--menu); border-bottom: 1px solid var(--line); }
 /* 5 px sides (not 7): the GP band (8 ranges, Log, Indicators, Price alert, two dropdowns, help, CSV, Refresh, Max, Close) fits one row at 1280 px. */
-:root[data-mode="gui"] .pt .pt-b { height: 20px; padding: 0 5px; background: transparent; color: var(--menu-fg); border-color: transparent; }
-:root[data-mode="gui"] .pt .pt-b:hover:not(:disabled), :root[data-mode="gui"] .pt .pt-b:focus-visible { background: #00000055; color: var(--menu-fg); border-color: var(--menu-fg); }
-:root[data-mode="gui"] .pt .pt-b:disabled { color: var(--menu-fg); opacity: 0.55; }
-:root[data-mode="gui"] .pt-fn { color: var(--menu-fg); }
+:root:not([data-shell="keyboard"]) .pt .pt-b { height: 20px; padding: 0 5px; background: transparent; color: var(--menu-fg); border-color: transparent; }
+:root:not([data-shell="keyboard"]) .pt .pt-b:hover:not(:disabled), :root:not([data-shell="keyboard"]) .pt .pt-b:focus-visible { background: #00000055; color: var(--menu-fg); border-color: var(--menu-fg); }
+:root:not([data-shell="keyboard"]) .pt .pt-b:disabled { color: var(--menu-fg); opacity: 0.55; }
+:root:not([data-shell="keyboard"]) .pt-fn { color: var(--menu-fg); }
 /* A fixed pale yellow, not --warn: the band is dark red in every theme, and the light theme's --warn is a dark amber that vanishes on it. */
-:root[data-mode="gui"] .pt-k { color: #ffe14d; font-weight: bold; }
-:root[data-mode="gui"] .pt-close:hover { color: var(--menu-fg); }
+:root:not([data-shell="keyboard"]) .pt-k { color: #ffe14d; font-weight: bold; }
+:root:not([data-shell="keyboard"]) .pt-close:hover { color: var(--menu-fg); }
 /* The active choice (GP range): blue fill, white bold text. */
-:root[data-mode="gui"] .pt .pt-b.on, :root[data-mode="gui"] .pt .pt-b.on:hover { background: var(--sel); color: var(--val); font-weight: bold; border-color: var(--sel); }
+:root:not([data-shell="keyboard"]) .pt .pt-b.on, :root:not([data-shell="keyboard"]) .pt .pt-b.on:hover { background: var(--sel); color: var(--val); font-weight: bold; border-color: var(--sel); }
 /* Dropdowns and the inline "type here" box are fields: amber fill, black text. */
-:root[data-mode="gui"] .pt select.pt-b { background: var(--field); color: var(--field-fg); border-color: var(--field); font-weight: bold; }
-:root[data-mode="gui"] .pt select.pt-b:hover:not(:disabled) { background: var(--field); color: var(--field-fg); border-color: var(--val); }
-:root[data-mode="gui"] .pt select.pt-b option { background: var(--bg); color: var(--fg); }
-:root[data-mode="gui"] .pt-ask-l { color: var(--warn); }
-:root[data-mode="gui"] .pt-ask { height: 20px; background: var(--field); border-color: var(--field); color: var(--field-fg); font-weight: bold; }
-:root[data-mode="gui"] .pt-ask::placeholder { color: var(--field-fg); opacity: 0.65; font-weight: normal; }
+:root:not([data-shell="keyboard"]) .pt select.pt-b { background: var(--field); color: var(--field-fg); border-color: var(--field); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .pt select.pt-b:hover:not(:disabled) { background: var(--field); color: var(--field-fg); border-color: var(--val); }
+:root:not([data-shell="keyboard"]) .pt select.pt-b option { background: var(--bg); color: var(--fg); }
+:root:not([data-shell="keyboard"]) .pt-ask-l { color: var(--warn); }
+:root:not([data-shell="keyboard"]) .pt-ask { height: 20px; background: var(--field); border-color: var(--field); color: var(--field-fg); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .pt-ask::placeholder { color: var(--field-fg); opacity: 0.65; font-weight: normal; }
 
 /* --- Control row: directly under the crimson band (same parent, no margin, so its top edge is the band's bottom edge). It holds the
    panel's SETTINGS: dropdowns and the inline ask box as filled orange fields, on/off toggles as checkboxes, all left-aligned. Rendered only
    when the panel has at least one setting. The band keeps its own 1px bottom border, so the two rows are separated by a hairline. --- */
-:root[data-mode="gui"] .pt-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; min-height: 24px; padding: 2px 6px; background: var(--bar); border-bottom: 1px solid var(--line); }
-:root[data-mode="gui"] .pt-ctl .pt-b { height: 20px; padding: 0 8px; }
-:root[data-mode="gui"] .pt-ctl select.pt-b { padding: 0 4px; background: var(--field); color: var(--field-fg); border-color: var(--field); font-weight: bold; }
-:root[data-mode="gui"] .pt-ctl select.pt-b:hover:not(:disabled) { background: var(--field); color: var(--field-fg); border-color: var(--val); }
-:root[data-mode="gui"] .pt-ctl select.pt-b option { background: var(--bg); color: var(--fg); }
+:root:not([data-shell="keyboard"]) .pt-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; min-height: 24px; padding: 2px 6px; background: var(--bar); border-bottom: 1px solid var(--line); }
+:root:not([data-shell="keyboard"]) .pt-ctl .pt-b { height: 20px; padding: 0 8px; }
+:root:not([data-shell="keyboard"]) .pt-ctl select.pt-b { padding: 0 4px; background: var(--field); color: var(--field-fg); border-color: var(--field); font-weight: bold; }
+:root:not([data-shell="keyboard"]) .pt-ctl select.pt-b:hover:not(:disabled) { background: var(--field); color: var(--field-fg); border-color: var(--val); }
+:root:not([data-shell="keyboard"]) .pt-ctl select.pt-b option { background: var(--bg); color: var(--fg); }
 /* Run / Cancel next to the ask box: ordinary bar buttons (the box itself is the orange field). */
-:root[data-mode="gui"] .pt-ctl button.pt-b { color: var(--val); background: var(--bar-hi); }
-:root[data-mode="gui"] .pt-ctl button.pt-b:hover:not(:disabled), :root[data-mode="gui"] .pt-ctl button.pt-b:focus-visible { border-color: var(--val); }
+:root:not([data-shell="keyboard"]) .pt-ctl button.pt-b { color: var(--val); background: var(--bar-hi); }
+:root:not([data-shell="keyboard"]) .pt-ctl button.pt-b:hover:not(:disabled), :root:not([data-shell="keyboard"]) .pt-ctl button.pt-b:focus-visible { border-color: var(--val); }
 /* A checkbox for an on/off setting: orange when ticked (accent-color), label in the data-value colour. */
-:root[data-mode="gui"] .pt-chk { display: inline-flex; align-items: center; gap: 4px; color: var(--val); cursor: pointer; white-space: nowrap; }
-:root[data-mode="gui"] .pt-chk input { margin: 0; accent-color: var(--field); cursor: pointer; }
-:root[data-mode="gui"] .pt-chk:focus-within { outline: 1px solid var(--field); outline-offset: 2px; }
-:root[data-mode="gui"] .pt-chk .pt-k { color: var(--hdr); font-weight: normal; }
+:root:not([data-shell="keyboard"]) .pt-chk { display: inline-flex; align-items: center; gap: 4px; color: var(--val); cursor: pointer; white-space: nowrap; }
+:root:not([data-shell="keyboard"]) .pt-chk input { margin: 0; accent-color: var(--field); cursor: pointer; }
+:root:not([data-shell="keyboard"]) .pt-chk:focus-within { outline: 1px solid var(--field); outline-offset: 2px; }
+:root:not([data-shell="keyboard"]) .pt-chk .pt-k { color: var(--hdr); font-weight: normal; }
 
 /* --- Quote strip: one line under the function band (gui/QuoteStrip.tsx). Price large, change green / red, labels grey, figures white. --- */
-:root[data-mode="gui"] .qs { display: flex; align-items: center; gap: 14px; flex: none; height: 28px; padding: 0 8px; overflow: hidden; white-space: nowrap; color: var(--val); background: var(--bg); border-bottom: 1px solid var(--line); }
-:root[data-mode="gui"] .qs-sym { font-weight: bold; color: var(--fg); }
-:root[data-mode="gui"] .qs-name { color: var(--hdr); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-:root[data-mode="gui"] .qs-px { font-size: 17px; font-weight: bold; }
-:root[data-mode="gui"] .qs-f { color: var(--fg-dim); }
-:root[data-mode="gui"] .qs-f b { font-weight: normal; color: var(--val); }
-:root[data-mode="gui"] .qs-f:has(b:empty) { display: none; }
-:root[data-mode="gui"] .qs-fill { flex: 1 1 auto; }
+:root:not([data-shell="keyboard"]) .qs { display: flex; align-items: center; gap: 14px; flex: none; height: 28px; padding: 0 8px; overflow: hidden; white-space: nowrap; color: var(--val); background: var(--bg); border-bottom: 1px solid var(--line); }
+:root:not([data-shell="keyboard"]) .qs-sym { font-weight: bold; color: var(--fg); }
+:root:not([data-shell="keyboard"]) .qs-name { color: var(--hdr); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+:root:not([data-shell="keyboard"]) .qs-px { font-size: 17px; font-weight: bold; }
+:root:not([data-shell="keyboard"]) .qs-f { color: var(--fg-dim); }
+:root:not([data-shell="keyboard"]) .qs-f b { font-weight: normal; color: var(--val); }
+:root:not([data-shell="keyboard"]) .qs-f:has(b:empty) { display: none; }
+:root:not([data-shell="keyboard"]) .qs-fill { flex: 1 1 auto; }
 
 
 /* --- Panel bodies: text is white (data values) unless a class says otherwise (.acc / .dim / .warn / .up ...); amber is for labels. --- */
-:root[data-mode="gui"] .pb, :root[data-mode="gui"] .pb .desc { color: var(--val); }
+:root:not([data-shell="keyboard"]) .pb, :root:not([data-shell="keyboard"]) .pb .desc { color: var(--val); }
 /* Buttons inside the welcome card are 16 px tall by default: give the 13 px text room. */
-:root[data-mode="gui"] .gw .pt-b { height: 22px; }
+:root:not([data-shell="keyboard"]) .gw .pt-b { height: 22px; }
 
 /* --- Views inside a panel: the shared chips (styles.css) with the GUI's radius and hover. --- */
-:root[data-mode="gui"] .tabs { gap: 3px; padding: 4px 0; }
-:root[data-mode="gui"] .tabs span { padding: 0 10px; border-radius: 3px; }
-:root[data-mode="gui"] .tabs span:not(.on):hover { color: var(--val); background: var(--line); }
+:root:not([data-shell="keyboard"]) .tabs { gap: 3px; padding: 4px 0; }
+:root:not([data-shell="keyboard"]) .tabs span { padding: 0 10px; border-radius: 3px; }
+:root:not([data-shell="keyboard"]) .tabs span:not(.on):hover { color: var(--val); background: var(--line); }
 
 /* --- Breathing room: a panel's text starts 8 px in; the first line's band and the canvas grid still reach the edges. --- */
-:root[data-mode="gui"] .pb { padding: 4px 8px; }
-:root[data-mode="gui"] .fn > .line:first-child:not(.err):not(.warn) { margin: -4px -8px 4px; padding: 1px 8px; }
-:root[data-mode="gui"] .fn > .grid { margin: 0 -8px; }
+:root:not([data-shell="keyboard"]) .pb { padding: 4px 8px; }
+:root:not([data-shell="keyboard"]) .fn > .line:first-child:not(.err):not(.warn) { margin: -4px -8px 4px; padding: 1px 8px; }
+:root:not([data-shell="keyboard"]) .fn > .grid { margin: 0 -8px; }
 
 /* --- Small print under a table (components/Notes.tsx) and the one-line KEY REQUIRED note. Long lines wrap here instead of being cut. --- */
-:root[data-mode="gui"] .notes { flex: none; max-height: 40%; overflow-y: auto; margin: 0 -8px; padding: 4px 8px; font-size: 12px; line-height: 17px; border-top: 1px solid var(--line); }
-:root[data-mode="gui"] .notes .summary { border-top: 0; white-space: normal; }
-:root[data-mode="gui"] .notes-more { color: var(--accent); cursor: pointer; white-space: nowrap; }
-:root[data-mode="gui"] .notes-more:hover, :root[data-mode="gui"] .notes-more:focus-visible { color: var(--val); text-decoration: underline; }
-:root[data-mode="gui"] .keyline { display: flex; gap: 12px; flex: none; padding: 2px 0; }
-:root[data-mode="gui"] .keyline > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not([data-shell="keyboard"]) .notes { flex: none; max-height: 40%; overflow-y: auto; margin: 0 -8px; padding: 4px 8px; font-size: 12px; line-height: 17px; border-top: 1px solid var(--line); }
+:root:not([data-shell="keyboard"]) .notes .summary { border-top: 0; white-space: normal; }
+:root:not([data-shell="keyboard"]) .notes-more { color: var(--accent); cursor: pointer; white-space: nowrap; }
+:root:not([data-shell="keyboard"]) .notes-more:hover, :root:not([data-shell="keyboard"]) .notes-more:focus-visible { color: var(--val); text-decoration: underline; }
+:root:not([data-shell="keyboard"]) .keyline { display: flex; gap: 12px; flex: none; padding: 2px 0; }
+:root:not([data-shell="keyboard"]) .keyline > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Title bar: the "2/2" history counter is key-navigation detail; GUI keeps Back / forward on the keys only. */
-:root[data-mode="gui"] .ph-pos { display: none; }
+:root:not([data-shell="keyboard"]) .ph-pos { display: none; }

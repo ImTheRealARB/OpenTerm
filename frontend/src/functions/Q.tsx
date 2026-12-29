@@ -10,8 +10,7 @@ import { liveSymbol, QUOTE_COLUMNS, QUOTE_COLUMNS_GUI, SORT_PLAIN, SORTS, sortRo
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
 import { QuoteErrors } from "./QuoteErrors";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 import type { FunctionProps } from "./registry";
 import { gridCsv, useCsvExport } from "./tableExport";
 import { splitCols } from "./indCols";
@@ -30,7 +29,7 @@ export default function Q({ panelId, args: allArgs, security, source }: Function
   const usingDefault = !args.length && !security;
   const colsArg = cols ? [`COLS=${cols}`] : [];
 
-  const gui = useStore(settingsStore, (st) => st.mode === "gui");
+  const gui = useGuiShell();
   const COLUMNS = gui ? QUOTE_COLUMNS_GUI : QUOTE_COLUMNS;
   const [reload, setReload] = useState(0);
   const { rows, setRows, loading } = useQuotes(inputs, reload, source);
@@ -89,7 +88,7 @@ export default function Q({ panelId, args: allArgs, security, source }: Function
     <div className="fn">
       <div className="line">
         {gui ? (
-          // GUI: plain words ("6 stocks · sorted as typed"); Terminal keeps its header below.
+          // GUI: plain words ("6 stocks · sorted as typed"); Keyboard only keeps its header below.
           <>
             <span className="acc">{rows.length} {rows.length === 1 ? "stock" : "stocks"}</span>{usingDefault && " (starter list)"} · sorted {SORT_PLAIN[sort]}
           </>

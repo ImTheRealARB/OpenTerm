@@ -47,7 +47,7 @@ def _py_regex(rx: re.Pattern) -> str:
 
 def test_settings_lists_match_the_backend():
     ts = _ts("settings/schema.ts")
-    assert _strings(ts, "MODES") == list(ss.MODES)
+    assert _strings(ts, "SHELLS") == list(ss.SHELLS)
     assert _strings(ts, "STARTUPS") == list(ss.STARTUPS)
     assert _strings(ts, "ROW_NUMBERS") == list(ss.ROW_NUMBERS)
     assert _strings(ts, "THOUSANDS") == list(ss.THOUSANDS)

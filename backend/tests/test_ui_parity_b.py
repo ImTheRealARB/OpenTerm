@@ -11,7 +11,7 @@ from openterm.providers.yahoo import SPARK_CHUNK, SPARK_POINTS, YahooProvider, s
 
 @pytest.mark.parametrize("value", ["auto", "on", "off"])
 def test_settings_row_numbers_roundtrip(client, value):
-    """The row-number gutter: `auto` (Terminal on, GUI off), `on`, `off`. Anything else is refused."""
+    """The row-number gutter: `auto` (Keyboard only on, GUI off), `on`, `off`. Anything else is refused."""
     assert client.put("/api/settings", json={"settings": {"rowNumbers": value}}).status_code == 200
     assert client.get("/api/settings").json()["settings"] == {"rowNumbers": value}
 

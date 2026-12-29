@@ -5,8 +5,8 @@
  */
 import { setNumberFormat } from "../format";
 import { setKeyOverrides } from "../keys/keys";
-import { createStore, loadJSON, saveJSON } from "../state/store";
-import { DEFAULTS, diffFromDefaults, effectiveTimes, normalize, reconcile, stampChanges, type FieldTimes, type Mode, type PollKey, type Settings } from "./schema";
+import { createStore, loadJSON, saveJSON, useStore } from "../state/store";
+import { DEFAULTS, diffFromDefaults, effectiveTimes, normalize, reconcile, SHELLS, cycle, stampChanges, upgradeStored, type FieldTimes, type PollKey, type Settings, type Shell } from "./schema";
 import { applyFont } from "./font";
 import { parseFieldTimes, parseMirror, sameMirror, type Mirror } from "./mirror";
 import { applyTheme } from "./themes";
@@ -15,16 +15,20 @@ import { rowNumbersEffective } from "../keys/rowJump";
 const MIRROR = "openterm.settings";
 
 const saved = loadJSON<Partial<Mirror> | null>(MIRROR, null);
+// Settings saved before the shells were renamed are converted here, once, before anything reads them.
+const old = upgradeStored(saved?.settings ?? {}, parseFieldTimes(saved?.fieldTimes));
 const mirror: Mirror = {
-  settings: saved?.settings ?? {},
+  settings: old.settings,
   updatedAt: typeof saved?.updatedAt === "number" ? saved.updatedAt : 0,
   dirty: saved?.dirty === true,
-  fieldTimes: parseFieldTimes(saved?.fieldTimes), // undefined for a mirror saved before per-field sync: schema.ts treats it as "all fields changed at updatedAt"
+  fieldTimes: old.times, // undefined for a mirror saved before per-field sync: schema.ts treats it as "all fields changed at updatedAt"
 };
 
-// No mirror in localStorage at all = a brand-new user: pass `undefined` so `normalize` picks the default mode (gui).
-// A mirror that exists (even an empty `{}`) is saved settings, and `normalize` reads a missing `mode` as terminal.
-export const settingsStore = createStore<Settings>(normalize(saved ? mirror.settings : undefined).settings);
+// No mirror in localStorage at all = a user who never changed a setting. Someone new gets the default shell (GUI): `undefined` makes
+// `normalize` pick it. Someone who used the app while Terminal mode was the default keeps Terminal mode: its first start always left the
+// "welcome card seen" flag (gui/onboarding.ts), and GUI mode never writes that flag.
+// A mirror that exists (even an empty `{}`) is saved settings, and `normalize` reads a missing `shell` as keyboard.
+export const settingsStore = createStore<Settings>(normalize(saved ? mirror.settings : loadJSON("openterm.welcomed", null) !== null ? { shell: "terminal" } : undefined).settings);
 /** Bumped when anything canvas code caches changes (theme colours, number format). Grid/charts redraw on it. */
 export const displayVersion = createStore(0);
 
@@ -47,10 +51,10 @@ function apply(next: Settings): void {
     setNumberFormat(next.numberFormat.thousands, next.numberFormat.decimal);
     display = true;
   }
-  // The row-number gutter is drawn on the canvas, so grids must repaint when its effective state flips (setting or mode changed).
-  if (prev && rowNumbersEffective(prev.rowNumbers, prev.mode) !== rowNumbersEffective(next.rowNumbers, next.mode)) display = true;
-  // CSS scopes the GUI-only look with :root[data-mode="gui"], so the attribute must always be present.
-  if ((!prev || prev.mode !== next.mode) && typeof document !== "undefined") document.documentElement.dataset.mode = next.mode;
+  // The row-number gutter is drawn on the canvas, so grids must repaint when its effective state flips (setting or shell changed).
+  if (prev && rowNumbersEffective(prev.rowNumbers, prev.shell) !== rowNumbersEffective(next.rowNumbers, next.shell)) display = true;
+  // CSS scopes everything the keyboard only shell must not get with :root:not([data-shell="keyboard"]), so the attribute must always be present.
+  if ((!prev || prev.shell !== next.shell) && typeof document !== "undefined") document.documentElement.dataset.shell = next.shell;
   if (!prev || JSON.stringify(prev.keys) !== JSON.stringify(next.keys)) setKeyOverrides(next.keys);
   if (display && prev) displayVersion.set((v) => v + 1);
 }
@@ -83,7 +87,7 @@ export function updateSettings(fn: (s: Settings) => Settings): Settings {
   const now = Date.now() / 1000;
   const after = diffFromDefaults(next);
   // Only the fields this edit changed get a new time (compared with what was saved, not with the running settings: a brand-new
-  // user's `mode: "gui"` is not in the mirror yet, and must be stamped now or it would never reach the backend). A field reset to
+  // user's `shell: "gui"` is not in the mirror yet, and must be stamped now or it would never reach the backend). A field reset to
   // its default is absent from `after` but changed, so it is stamped too: that is how a reset syncs.
   mirror.fieldTimes = stampChanges(mirror.settings, after, effectiveTimes(mirror.fieldTimes, mirror.updatedAt), now);
   mirror.settings = after;
@@ -95,18 +99,22 @@ export function updateSettings(fn: (s: Settings) => Settings): Settings {
   return next;
 }
 
-/** Reset everything except the shell: a reset must not throw a terminal user into GUI mode (or the reverse). */
+/** Reset everything except the shell: a reset must not throw a keyboard only user into Terminal mode (or the reverse). */
 export function resetSettings(): Settings {
-  return updateSettings((cur) => ({ ...DEFAULTS, mode: cur.mode, keys: {} }));
+  return updateSettings((cur) => ({ ...DEFAULTS, shell: cur.shell, keys: {} }));
 }
 
-/** Switches the shell ("terminal" <-> "gui") and saves it like any other setting. */
-export function setMode(mode: Mode): void {
-  updateSettings((s) => ({ ...s, mode }));
+/** Switches the shell and saves it like any other setting. */
+export function setShell(shell: Shell): void {
+  updateSettings((s) => ({ ...s, shell }));
 }
 
+/** True in every shell that has buttons and menus (all but "keyboard"). Panels use it to add plain words, toolbars and tips. */
+export const useGuiShell = (): boolean => useStore(settingsStore, (s) => s.shell !== "keyboard");
+
+/** Alt+G: the next shell in the list. */
 export function toggleMode(): void {
-  setMode(settingsStore.get().mode === "gui" ? "terminal" : "gui");
+  setShell(cycle(SHELLS, settingsStore.get().shell, 1));
 }
 
 // --- used by sync.ts ---------------------------------------------------------------------

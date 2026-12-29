@@ -40,7 +40,7 @@ async function setup(page: Page) {
     }
     return r.fulfill({ status: 404, json: { error: "not mocked" } });
   });
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   return { posts };
 }
 

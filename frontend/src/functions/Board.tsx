@@ -4,8 +4,7 @@ import { Grid, type Column, type GridHandle } from "../components/Grid";
 import { fmtChg, fmtPct, fmtPrice, fmtRate, fmtTime } from "../format";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 import { navigate } from "../state/workspace";
 import type { BoardDef } from "./boards";
 import { chg, dirColor, guiTitle, high, low, lastColor, lastFlash, pct, price, quoteTime, srcColor, srcText, useLiveRows, useQuotes, type QRow } from "./quoteRows";
@@ -49,7 +48,7 @@ function columns(def: BoardDef, gui = false): Column<BRow>[] {
   const unit: Column<BRow>[] = def.sections.some((s) => s.items.some((i) => i.unit))
     ? [{ title: "UNIT", width: 9, text: (r) => r.unit ?? "", color: () => "dim" }]
     : [];
-  // Terminal order. GUI mode: the numbers a beginner wants come first (NAME, LAST, CHG, %CHG) so %CHG is never clipped at the panel edge,
+  // Keyboard only order. Terminal mode: the numbers a beginner wants come first (NAME, LAST, CHG, %CHG) so %CHG is never clipped at the panel edge,
   // and SRC (the data source) moves to the far right. The error text rides in the SECURITY column there.
   const cols: Column<BRow>[] = gui
     ? [col.name, col.last, col.flag, col.chg, col.pct, col.bar, col.spark, { ...col.security, width: 16 }, col.high, col.low, col.time, col.src, ...unit]
@@ -68,7 +67,7 @@ function columns(def: BoardDef, gui = false): Column<BRow>[] {
 
 export function Board({ panelId, def }: FunctionProps & { def: BoardDef }) {
   const inputs = useMemo(() => def.sections.flatMap((s) => s.items.map((i) => i.symbol)), [def]);
-  const gui = useStore(settingsStore, (st) => st.mode === "gui");
+  const gui = useGuiShell();
   const cols = useMemo(() => columns(def, gui), [def, gui]);
   const [reload, setReload] = useState(0);
   const { rows: quotes, loading } = useQuotes(inputs, reload);

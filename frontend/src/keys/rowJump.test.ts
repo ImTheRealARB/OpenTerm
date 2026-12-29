@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { buildNumbering, gutterChars, rowNumbersEffective } from "./rowJump";
 
 describe("rowNumbersEffective", () => {
-  it("auto follows the mode: on in Terminal, off in GUI", () => {
-    expect(rowNumbersEffective("auto", "terminal")).toBe(true);
-    expect(rowNumbersEffective("auto", "gui")).toBe(false);
+  it("auto follows the mode: on in Keyboard only, off in the others", () => {
+    expect(rowNumbersEffective("auto", "keyboard")).toBe(true);
+    expect(rowNumbersEffective("auto", "terminal")).toBe(false);
   });
   it("on and off override the mode", () => {
-    expect(rowNumbersEffective("on", "gui")).toBe(true);
-    expect(rowNumbersEffective("off", "terminal")).toBe(false);
+    expect(rowNumbersEffective("on", "terminal")).toBe(true);
+    expect(rowNumbersEffective("off", "keyboard")).toBe(false);
   });
 });
 

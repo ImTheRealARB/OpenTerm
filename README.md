@@ -24,7 +24,7 @@ No account, no subscription and no API key needed.
 
 <br>
 
-<img src="docs/screenshots/workspace.png" alt="OpenTerm in GUI mode: a quote monitor, a live chart and top news side by side" width="100%">
+<img src="docs/screenshots/gui-chart.png" alt="OpenTerm in GUI mode: a price chart with drawing tools on the left and a watchlist on the right" width="100%">
 
 </div>
 
@@ -119,8 +119,8 @@ OpenTerm, press `Ctrl+C` in that window.
 
 ## First steps
 
-OpenTerm starts in **GUI mode**, with a sidebar that lists every screen. Click a screen, or type in the command line at
-the top and press `Enter`. Try these:
+OpenTerm starts in **GUI mode**, which is built around one large chart. Start to type and a search box opens. Press `Enter` to run
+what you typed. The round button at the bottom right lists every screen. Try these:
 
 | Type | You get |
 |---|---|
@@ -136,7 +136,8 @@ the top and press `Enter`. Try these:
 Plain English is read by fixed rules on your computer, not by an AI, so it costs nothing and answers at once. Exact
 codes such as `AAPL GP` always run as typed.
 
-**Terminal mode** shows only the command line and the panels. Press `Alt+G` to switch between the two modes.
+**Terminal mode** shows panels side by side, with a command line at the top and a sidebar that lists every screen.
+**Keyboard only mode** shows only the command line and the panels. Press `Alt+G` to go to the next mode. OpenTerm remembers your choice.
 
 The **[user guide](docs/GUIDE.md)** explains the screen, the command line, panels and layouts, and every function in
 plain words.
@@ -145,7 +146,7 @@ plain words.
 
 | Area | What you can do |
 |---|---|
-| **Charts and quotes** | Chart any ticker with 16 chart types, 109 indicators and 30 drawing tools. Replay old price bars to practise. Watch live boards for stocks, indices, currencies, commodities and crypto. |
+| **Charts and quotes** | Chart any ticker with 16 chart types, 109 indicators and 32 drawing tools. Replay old price bars to practise. Watch live boards for stocks, indices, currencies, commodities and crypto. |
 | **Companies** | Read company profiles, financial statements, SEC filings, insider trades, holders, analyst estimates and peer comparisons. Run a DCF valuation. |
 | **Screens** | Filter the whole US stock universe. Scan indices and watchlists for indicator signals. Query data with `QRY` from OpenTerm, Python or Excel. |
 | **Macro** | Chart FRED series, yield curves, inflation, jobs and GDP data. Read earnings, economic and central-bank calendars. |
@@ -162,6 +163,9 @@ plain words.
 <tr>
 <td width="50%"><img src="docs/screenshots/home.png" alt="HOME: market numbers by region, headlines by section and a ticker tape"><br><sub><b>HOME</b>: markets by region, headlines and a ticker tape</sub></td>
 <td width="50%"><img src="docs/screenshots/chart.png" alt="GP: a daily candlestick chart with two moving averages and an RSI pane"><br><sub><b>GP</b>: candles with moving averages and RSI</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/screenshots/workspace.png" alt="Terminal mode: a quote monitor, a live chart and top news side by side"><br><sub><b>Terminal mode</b>: several panels side by side</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/fundamentals.png" alt="DES and HDS: a company profile next to its top institutional holders"><br><sub><b>DES + HDS</b>: company profile and top holders</sub></td>
@@ -181,12 +185,13 @@ PC on 5 November 2026. The full record is in [docs/PERFORMANCE.md](docs/PERFORMA
 | Action | Result | Budget |
 |---|---|---|
 | Open the app until the command line is usable | about 95 ms | 1,500 ms |
+| Open GUI mode until the price chart is drawn | about 150 ms | 500 ms |
 | Press a key until it shows on screen | about 15 ms | 16.7 ms |
 | Run a cached command until the panel shows | about 18 ms | 100 ms |
 | Receive a live price until the screen updates (4,000 prices a second, 9 panels) | about 37 ms | 50 ms |
 | Scroll a 10,000-row table or pan a 50,000-candle chart | 16.7 ms a frame | 20 ms |
 | Backtest 10 years of daily prices | about 0.28 s | 0.3 s |
-| Download the app (compressed) | about 120 KB | 400 KB |
+| Download the app (compressed) | about 140 KB | 400 KB |
 
 OpenTerm has no animations, shadows or web fonts. It draws tables and charts on a canvas, applies live prices once
 per screen frame, and runs heavy calculations in separate processes, so typing never waits.

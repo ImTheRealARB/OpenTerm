@@ -40,9 +40,9 @@ test("WL: an empty list shows an empty note whose hint names the add command", a
   await expect(note).toContainText("WL EMPTYLIST ADD AAPL");
 });
 
-test("WL: a list that does not exist says how to create it (GUI mode too)", async ({ page }) => {
+test("WL: a list that does not exist says how to create it (Terminal mode too)", async ({ page }) => {
   await mockWatchlists(page);
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await run(page, "WL nothere");
   const note = panel(page).locator('.pnote[data-kind="empty"]');
   await expect(note).toContainText("NO WATCHLIST NOTHERE");

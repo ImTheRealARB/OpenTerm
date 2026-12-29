@@ -7,7 +7,7 @@ import { base, bars, env, gauge, N, panel, quote, run } from "./p19util";
 
 interface Al { id: number; symbol: string; op: string; unit: string; value: number; status: string; created_at: number; triggered_at: null; trigger_price: null }
 
-async function setup(page: Page, mode: "terminal" | "gui" = "terminal") {
+async function setup(page: Page, mode: "keyboard" | "terminal" = "keyboard") {
   const errors: string[] = [];
   const created: { symbol: string; op: string; unit: string; value: number }[] = [];
   const alerts: Al[] = [];
@@ -115,7 +115,7 @@ test("GP: Shift+A arms one click, Esc cancels", async ({ page }) => {
 });
 
 test("GP: GUI toolbar button arms a click that sets an alert; deleting the alert removes the line", async ({ page }) => {
-  const { created, alerts } = await setup(page, "gui");
+  const { created, alerts } = await setup(page, "terminal");
   await run(page, "AAA GP 1Y");
   await expect.poll(() => gauge(page, "chart.rebuilds")).toBeGreaterThan(0);
   const box = (await panel(page).locator(".chart").boundingBox())!;

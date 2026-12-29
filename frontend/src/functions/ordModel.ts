@@ -93,6 +93,9 @@ export function money(x: number | null | undefined, ccy = ""): string {
   return x === null || x === undefined ? "-" : `${x.toLocaleString("en-US", { maximumFractionDigits: 2 })}${ccy ? " " + ccy : ""}`;
 }
 
+/** An amount of money with its cents: "3,434.60". */
+export const cash = (x: number | null | undefined, ccy = ""): string => (x === null || x === undefined ? "–" : x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (ccy && " " + ccy));
+
 export function ageText(at: number, now: number): string {
   const s = Math.max(0, Math.round(now - at));
   return s < 60 ? "JUST NOW" : s < 3600 ? `${Math.floor(s / 60)}M AGO` : s < 86400 ? `${Math.floor(s / 3600)}H AGO` : `${Math.floor(s / 86400)}D AGO`;

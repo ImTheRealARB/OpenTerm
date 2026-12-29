@@ -44,7 +44,7 @@ async function termRun(page: Page, text: string) {
 
 test("tab strip: light-grey chrome token, active tab shows the function badge", async ({ page }) => {
   await setup(page);
-  await openApp(page, { mode: "gui", tabs: true });
+  await openApp(page, { mode: "terminal", tabs: true });
   await guiRun(page, "AAPL GP");
   const strip = page.getByTestId("tab-strip");
   await expect(strip).toBeVisible();
@@ -90,7 +90,7 @@ test("suggestions are grouped; headers are skipped by ArrowDown; More rows expan
 
 test("Related functions button opens the RELATED menu; a number runs that function on the same security", async ({ page }) => {
   await setup(page);
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await guiRun(page, "AAPL DES");
   const head = page.locator('[data-panel="1"] .ph');
   await expect(head).toContainText("AAPL");
@@ -117,7 +117,7 @@ test("Terminal: the ? button on a panel title bar shows HELP for that function",
 
 test("GUI: the ? button opens the help drawer for that panel's function", async ({ page }) => {
   await setup(page);
-  await openApp(page, { mode: "gui" });
+  await openApp(page, { mode: "terminal" });
   await guiRun(page, "AAPL DES");
   await expect(page.locator('[data-panel="1"] .ph')).toContainText("DES");
   await page.getByTestId("panel-help").click();

@@ -56,7 +56,7 @@ AAPL GP ATR(14)                  library indicator on the chart; GP args also ta
 SCRIPT                           write your own indicators and alerts: the list (20 starter examples), SCRIPT <NAME> edits, SCRIPT NEW, SCRIPT IMPORT
 ```
 On a GP chart: `A` sets a price alert at the crosshair (or last price), Shift+A then a click sets one at the clicked price, Alt+click always does.
-In GUI mode, hover a table's column header or press Shift+T for a one-line explanation, and `BT` offers a sentence-style rule builder.
+In Terminal mode, hover a table's column header or press Shift+T for a one-line explanation, and `BT` offers a sentence-style rule builder.
 
 ## One stock (AAPL as the example)
 ```
@@ -165,11 +165,11 @@ and slippage. Imported bars are labelled LOCAL DATA. Python strategies run in a 
 LAYOUT SAVE MYDESK    save panels (LAYOUT lists, LAYOUT MYDESK loads, Ctrl+S / Ctrl+O)
 THEME GREEN           AMBER GREEN WHITE LIGHT
 SETTINGS              vim mode, clocks, number format, refresh rates, key rebinding, interface mode
-SETTINGS FONT Fira Code   switch font: presets JetBrains Mono (default), GitHub Mono, Geist Mono, Fira Code, Mononoki, Hack, Monaco, DejaVu Sans Mono, Menlo, Consolas, Comic Sans; NEXT / PREV step through them; any other installed font name works too. GUI mode: the font dropdown in the menu bar
-SETTINGS MODE GUI     GUI mode: menu bar, sidebar, panel buttons (SETTINGS MODE TERMINAL, or Alt+G, switches back)
+SETTINGS FONT Fira Code   switch font: presets JetBrains Mono (default), GitHub Mono, Geist Mono, Fira Code, Mononoki, Hack, Monaco, DejaVu Sans Mono, Menlo, Consolas, Comic Sans; NEXT / PREV step through them; any other installed font name works too. Terminal mode: the font dropdown in the menu bar
+SETTINGS MODE TERMINAL   Terminal mode: menu bar, sidebar, panel buttons (also: SETTINGS MODE GUI, SETTINGS MODE KEYBOARD; Alt+G goes to the next one)
 SETTINGS SOURCE HISTORY NASDAQ   default source for a kind of data (HISTORY QUOTES PROFILE FUNDAMENTALS NEWS_SYMBOL ...); it goes first and the normal order still backs it up. SETTINGS SOURCE HISTORY DEFAULT removes one, SETTINGS SOURCE RESET all
 AAPL GP 5Y SRC=NASDAQ   pin the data source for this one command (also on Q, HIST, DES, FA, N, QR; the name is any in SOURCES, Tab completes it). A pinned source answers ALONE: if it is down, lacks the data or needs a key you get `SRC=NASDAQ: PROVIDER DOWN`, `DOES NOT SERVE HISTORY` or `KEY REQUIRED`, never another source's data. The cache keeps pinned answers apart. PRED keeps its own `SRC=POLY|KALSHI|ALL`
-Alt+H                 GUI mode: help drawer for the focused panel
+Alt+H                 Terminal mode: help drawer for the focused panel
 SOURCES               data source health and latency
 APIKEYS               optional API keys: Enter edit (masked), T test, D twice delete, O sign-up page, C AI spend cap
 DLVR                  alert delivery: Up/Down move, Space on/off, Enter type a NEW recipient (the address and chat id are never shown, only a masked hint; empty keeps the stored one; Esc cancels), T test, L log, P pair Telegram (shows the bot link and a one-time code OT-123456 valid 10 min; send it to the bot, then C checks). Email, Telegram, webhook, desktop, brief schedule
@@ -310,11 +310,11 @@ On MCX and CDS there is no spot index, so the nearest future that expires with t
 - `AAPL GP 1M 4H` (also `2H 3H 6H 8H 12H`), `AAPL GP 2Y 2D` (`3D`), `AAPL GP 10Y 2W`, `AAPL GP 20Y Q` (quarterly), `AAPL GP MAX YEARLY` : candles glued from smaller ones; hour candles start at the market open (09:30 US, 09:15 India).
 - `BTCUSDT GP 1D 1S` : one-second crypto candles (Binance spot, about the last 3.3 hours).
 - `AAPL GP 1Y PAT:GEO` : double tops / bottoms, head and shoulders, triangles, wedges, flags from swing pivots. PATTERN RULE, NOT A SIGNAL.
-- GP drawing tools: `W` opens the tool picker (30 tools: rays, extended / vertical / cross lines, channels, regression channel, shapes, path, text, notes, arrows, measures, fib extension / time zones / fan, pitchfork, Gann fan, long / short position planner, XABCD, Elliott labels). Move the crosshair, `Enter` places each anchor (`Shift+Enter` ends a path), text tools then ask for their words. `E` re-places the selected drawing, `O` opens the object tree (`V` hide, `D` remove, `R` rename, `L` lock).
+- GP drawing tools: `W` opens the tool picker (32 tools: rays, extended / vertical / cross lines, channels, regression channel, shapes, path, text, notes, arrows, measures, fib extension / time zones / fan, pitchfork, Gann fan, long / short position planner, XABCD, Elliott labels). Move the crosshair, `Enter` places each anchor (`Shift+Enter` ends a path), text tools then ask for their words. `E` re-places the selected drawing, `O` opens the object tree (`V` hide, `D` remove, `R` rename, `L` lock).
 
 ## Phase 22: linked panels and symbol math
 
-- `LINK A` (or `B`, `C`, `D`) puts the focused panel in a colour group; `LINK OFF` takes it out; `LINK` alone shows the group. In GUI mode the chip in the panel header cycles the groups on click. Typing a new security into one panel of a group loads it in every other panel of that group that shows a security (watchlists and boards stay as they are). Groups are saved with the layout.
+- `LINK A` (or `B`, `C`, `D`) puts the focused panel in a colour group; `LINK OFF` takes it out; `LINK` alone shows the group. In Terminal mode the chip in the panel header cycles the groups on click. Typing a new security into one panel of a group loads it in every other panel of that group that shows a security (watchlists and boards stay as they are). Groups are saved with the layout.
 - Linked charts share the crosshair time, the visible dates and the candle length. Each can be turned off: `SETTINGS LINK CROSSHAIR OFF`, `SETTINGS LINK RANGE OFF`, `SETTINGS LINK INTERVAL OFF` (`ON` turns it back on).
 - Symbol math: `AAPL/MSFT GP`, `GP 2*GLD-SLV`, `ES=F-NQ=F GP 1Y`, `(AAPL+MSFT)/2 GP` (one word, no spaces; `+ - * /` and brackets, up to 6 symbols). Each symbol's bars are fetched as usual, joined on the bar date (bars missing in any symbol are dropped and counted on screen) and computed per bar. The chart line names every symbol's source and age. A hyphen is part of a symbol only for share classes and currency pairs (`BRK-B`, `BTC-USD`); otherwise it is minus.
 - `IMPORT SYNTH PAIR = AAPL/MSFT` stores a formula under a name, so `PAIR GP` charts it; `IMPORT` lists synthetics under the imports; `IMPORT SYNTH DEL PAIR` removes one. A synthetic may not use another synthetic.

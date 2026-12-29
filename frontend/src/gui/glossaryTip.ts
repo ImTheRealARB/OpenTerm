@@ -2,9 +2,9 @@ import "./glossaryTip.css"; // tooltip box rule, loaded with this chunk
 /**
  * The glossary tooltip: ONE delegated listener on `document` instead of wrapping every label.
  * Any element with `data-term="EPS"` shows the glossary line in a small box when the mouse is over it or it has
- * keyboard focus (the element needs `tabindex="0"` to be focusable; GUI-mode labels get it from `termProps`).
- * It only does anything while `<html data-mode="gui">`, so Terminal mode never shows a tooltip.
- * Loaded lazily by the GUI shell (`Overlays.tsx`); the glossary text itself comes in with it.
+ * keyboard focus (the element needs `tabindex="0"` to be focusable; Terminal mode labels get it from `termProps`).
+ * It only does anything while `<html data-shell>` is not "keyboard", so Keyboard only mode never shows a tooltip.
+ * Loaded lazily by the Terminal shell (`Overlays.tsx`); the glossary text itself comes in with it.
  */
 import { explain } from "./glossary";
 
@@ -33,9 +33,9 @@ export function hideTip(): void {
   tip = null;
 }
 
-/** Shows the glossary line for `term` next to `anchor` (a screen rect), placed beside `area`. GUI mode only. */
+/** Shows the glossary line for `term` next to `anchor` (a screen rect), placed beside `area`. Terminal mode only. */
 export function showTipAt(term: string, anchor: Box, area: Box): void {
-  if (document.documentElement.dataset.mode !== "gui") return;
+  if (document.documentElement.dataset.shell === "keyboard") return;
   const line = explain(term);
   if (!line) return;
   hideTip();

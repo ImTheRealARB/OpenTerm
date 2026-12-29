@@ -1,10 +1,11 @@
 import { useTabsOn } from "../gui/tabsState";
-import { settingsStore } from "../settings/runtime";
+import { useGuiShell } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { workspace, type Layout } from "../state/workspace";
 import { Panel } from "./Panel";
 
-function Node({ node }: { node: Layout }) {
+/** The tiled layout, drawn recursively. Also used by the GUI shell (studio/Main.tsx). */
+export function Node({ node }: { node: Layout }) {
   if (node.t === "leaf") return <Panel key={node.id} id={node.id} />;
   const pct = (node.ratio * 100).toFixed(2);
   return (
@@ -23,8 +24,8 @@ export function Workspace({ overlay }: { overlay?: React.ReactNode }) {
   const layout = useStore(workspace, (s) => s.layout);
   const maximized = useStore(workspace, (s) => s.maximized);
   const focus = useStore(workspace, (s) => s.focus);
-  // Tabs are a GUI-mode layout: a strip of tabs plus the focused panel at full size. Terminal mode is always tiled.
-  const gui = useStore(settingsStore, (s) => s.mode === "gui");
+  // Tabs are a Terminal mode layout: a strip of tabs plus the focused panel at full size. Keyboard only mode is always tiled.
+  const gui = useGuiShell();
   const tabsPref = useTabsOn();
   const tabs = gui && tabsPref; // two separate hook calls: `a && useX()` would skip a hook on some renders, which React forbids
   return (

@@ -2,7 +2,7 @@
  * A panel (for example an empty watchlist) can ask the GUI toolbar to open one of its "ask" boxes, such as the
  * "Add" box of a watchlist. The panel and the toolbar are different components, so they talk through one window
  * event: the panel calls `requestAsk(panelId, "Add")`, the toolbar of that panel opens the box of its button
- * with that label (`PanelToolbar` listens). Nothing happens in Terminal mode (there is no toolbar to hear it).
+ * with that label (`PanelToolbar` listens). Nothing happens in Keyboard only mode (there is no toolbar to hear it).
  */
 const EVENT = "openterm:ask";
 

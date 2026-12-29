@@ -6,8 +6,7 @@ import { PanelNote } from "../components/PanelNote";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
 import { secApi } from "../net/secApi";
-import { settingsStore } from "../settings/runtime";
-import { useStore } from "../state/store";
+import { useGuiShell } from "../settings/runtime";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
@@ -19,7 +18,7 @@ import { useCsvExport } from "./tableExport";
 
 const MAX_COLS = 12;
 
-/** Statement lines that are totals or subtotals. In GUI mode they are drawn brighter ("val") so they stand out from the lines under them. */
+/** Statement lines that are totals or subtotals. In Terminal mode they are drawn brighter ("val") so they stand out from the lines under them. */
 const SUBTOTALS = new Set(["revenue", "gross_profit", "operating_income", "pretax_income", "net_income", "current_assets", "total_assets", "current_liabilities", "total_liabilities", "equity", "operating_cf", "investing_cf", "financing_cf"]);
 
 export default function FA({ panelId, security, args, source }: FunctionProps) {
@@ -30,7 +29,7 @@ export default function FA({ panelId, security, args, source }: FunctionProps) {
   const [offset, setOffset] = useState(0);
   const [sel, setSel] = useState(0);
   const grid = useRef<GridHandle>(null);
-  const gui = useStore(settingsStore, (st) => st.mode === "gui");
+  const gui = useGuiShell();
 
   const { env, error, loading, reload } = useEnvelope<FaPayload>(`${symbol}|${period}|${source ?? ""}`, (fresh) => secApi.fa(symbol, period, fresh, source));
   const shaped = useMemo(() => (env ? faRows(env.data, tab, offset, MAX_COLS) : null), [env, tab, offset]);

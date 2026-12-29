@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentProps } from "react";
 
 /**
  * PanelToolbar loaded as its own chunk. It imports gpArgs, the indicator list and the chart types, which made the
- * startup file ~3 KB gzip bigger for a row of buttons that only GUI mode shows.
+ * startup file ~3 KB gzip bigger for a row of buttons that only Terminal mode shows.
  *
  * Same idea as LazyGui.tsx (no React.lazy/Suspense: it delays reveals by ~300 ms), but this one passes props through.
  * Until the chunk arrives we render an empty `.pt` row, which has the same min-height, border and padding as the real

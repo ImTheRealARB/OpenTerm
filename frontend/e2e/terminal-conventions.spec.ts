@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openApp } from "./app";
 
 /**
- * Part 4: classic-terminal workflow conventions in Terminal mode (openApp default).
+ * Part 4: classic-terminal workflow conventions in Keyboard only mode (openApp default).
  * Sector words, number-select, sector keys, the back key, the FUNC directory and code aliases.
  */
 const now = () => Date.now() / 1000;

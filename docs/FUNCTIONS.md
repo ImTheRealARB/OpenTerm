@@ -408,6 +408,8 @@ Rebind any of these in `SETTINGS KEYS`.
 | `Ctrl+Shift+F` | Maximize / restore panel |
 | `Ctrl+[` · `Alt+Backspace` | Panel history back (Alt+Backspace: the back key) |
 | `Ctrl+]` | Panel history forward |
+| `Ctrl+Z` | Undo the last change of the chart (drawings, indicators, range, type) |
+| `Ctrl+Y` · `Ctrl+Shift+Z` | Redo what was undone on the chart |
 | `F5` | Refresh panel data |
 | `Ctrl+S` | Save layout (re-saves the current named layout) |
 | `Ctrl+O` | Open a saved layout |
@@ -416,8 +418,8 @@ Rebind any of these in `SETTINGS KEYS`.
 | `Alt+X` | Export the focused panel's table to CSV (also E in tables) |
 | `Alt+P` | Copy a picture of the focused panel (GRAB; GRAB SAVE downloads it) |
 | `Alt+M` | Window menu: RECENT / RELATED / OPTIONS (arrows, 1-9, Enter) |
-| `Alt+G` | Switch between TERMINAL and GUI mode |
-| `Alt+H` | Help drawer for the focused panel (GUI mode) |
+| `Alt+G` | Next interface mode (KEYBOARD ONLY, GUI, TERMINAL) |
+| `Alt+H` | Help drawer for the focused panel (Terminal mode) |
 | `F2` | Sector key: EQUITY on the command line |
 | `F3` | Sector key: INDEX on the command line |
 | `F4` | Sector key: CURNCY on the command line |

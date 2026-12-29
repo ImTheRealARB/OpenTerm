@@ -4,18 +4,21 @@ import { CHART_TYPES, INTERVAL_S, ChartView, toBarData, type BarData, type Chart
 import { isBrickType } from "../chart/brickNote";
 import { onLink, publishLink } from "../chart/linkBus";
 import { REPLAY_QTY, useReplay } from "./useReplay";
+import { chartOverlay, iconPick, type BarRead } from "../chart/guiParts";
+import { chartLook } from "../chart/look";
 import { unrealized } from "../chart/replay";
 import { onIndicatorRequest, setChartIndicators, type IndicatorRequest } from "../chart/indicatorBus";
 import { alertDirection, fmtAlertPrice, roundAlertPrice } from "../chart/alertPrice";
 import { createDrawSaver } from "../chart/drawSave";
-import { ANCHOR_HINT, DRAW_KINDS, LABEL_MAX, MAX_DRAWINGS, NEEDED, KIND_NAME, TOOLS, cycleSelection, newId, parseDrawings, snapDay, type DPoint, type DrawKind, type Drawing } from "../chart/drawings";
+import { applyChanges, drawingChanges, onDrawings, record, registerUndo, shareDrawings, sharedSince, stepsOf, take, type Dir } from "../chart/undo";
+import { ANCHOR_HINT, DRAW_KINDS, ICON_DEFAULT, LABEL_MAX, MAX_DRAWINGS, NEEDED, KIND_NAME, TOOLS, cycleSelection, isOpenEnded, newId, parseDrawings, snapDay, type DPoint, type DrawKind, type Drawing } from "../chart/drawings";
 import { PanelNote } from "../components/PanelNote";
 import { isKeyRequired, KeyRequiredLine } from "./KeyRequiredLine";
 import { INDICATORS } from "../chart/indicators";
 import { fmtAge } from "../format";
 import { alerts as alertStore } from "../command/alerts";
 import { createPriceAlert } from "../command/priceAlert";
-import { fail } from "../command/status";
+import { fail, info } from "../command/status";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
 import { chartApi } from "../net/chartApi";
@@ -27,6 +30,7 @@ import { symId } from "../state/symbols";
 import { getLive, onTicks, SRC_LABEL } from "../state/ticks";
 import { currentView, navigate, replaceView, workspace } from "../state/workspace";
 import { settingsStore } from "../settings/runtime";
+import { gridSync } from "../state/gridSync";
 import { useStore } from "../state/store";
 import { KEY_RANGES, MAX_CUSTOM, depthLimitFromError, formulaInd, libraryInd, limitText, longestRangeWithin, parseGpArgs, serializeGp, type GpParsed } from "./gpArgs";
 import { fallbackText } from "./fallbackText";
@@ -47,6 +51,8 @@ const ANCHOR_NEXT = { C: "H", H: "L", L: "O", O: "C" } as const;
 const TOOL_KEYS = "123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 /** The account / risk text last typed into a position tool, offered again for the next one (this page session only). */
 let lastRiskText = "";
+
+const NO_LEVELS: number[] = [];
 
 /** One row of the object tree (O): a drawing, or a study (built-in indicator or IND formula / library item). */
 type TreeItem = { type: "draw"; d: Drawing } | { type: "study"; key: string; label: string; custom: boolean };
@@ -230,7 +236,13 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
   }, [resolved]);
 
   // --- drawings: stored per symbol on the server, saved 0.4 s after the last change ---
-  const [drawings, setDrawings] = useState<Drawing[]>([]);
+  const [drawings, setDrawingsState] = useState<Drawing[]>([]);
+  // The list as of now: two changes within one frame must build on each other, not on the last render.
+  const drawingsRef = useRef<Drawing[]>([]);
+  const setDrawings = (next: Drawing[]) => {
+    drawingsRef.current = next;
+    setDrawingsState(next);
+  };
   const [selected, setSelected] = useState<string | null>(null);
   const [mode, setModeState] = useState<Mode | null>(null);
   // The key handler reads the draw mode from this ref, which changes in the same call as the state: two keys pressed
@@ -249,11 +261,12 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
     setDrawings([]);
     setSelected(null);
     setMode(null);
+    const asked = performance.now();
     chartApi
       .drawings(symbol)
       .then((r) => {
         if (!alive) return;
-        setDrawings(parseDrawings(r.drawings));
+        setDrawings(sharedSince(symbol, asked) ?? parseDrawings(r.drawings));
         saver.loaded(symbol);
         setDrawNote(null);
       })
@@ -263,10 +276,57 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
       saver.flush();
     };
   }, [symbol, saver]);
-  const commit = (next: Drawing[]) => {
+  const symRef = useLatest(symbol); // the key handler keeps an old render's functions: they must see the security of now
+  const put = (next: Drawing[]) => {
     setDrawings(next);
     saver.change(next);
+    shareDrawings(symRef.current, next, panelId); // the other charts of this security show the same list
   };
+  useEffect(
+    () =>
+      onDrawings((sym, list, from) => {
+        if (from === panelId || sym !== symbol) return;
+        saver.loaded(symbol); // the chart that made the change saves it; an unsaved change of ours is already in its list
+        setDrawings(list);
+      }),
+    [panelId, symbol, saver],
+  );
+
+  // --- undo and redo (chart/undo.ts): the drawings and the chart's settings, step by step ---
+  const [, countSteps] = useState(0); // the steps live outside React: this shows a new count
+  const steps = stepsOf(panelId, symbol);
+  const commit = (next: Drawing[]) => {
+    const draw = drawingChanges(drawingsRef.current, next);
+    if (draw.length) record(stepsOf(panelId, symRef.current), { draw });
+    put(next);
+  };
+  const argKey = args.join("\n");
+  const seenArgs = useRef({ symbol, argKey });
+  useEffect(() => {
+    const was = seenArgs.current;
+    seenArgs.current = { symbol, argKey };
+    // Another security starts afresh. Undo itself sets `seenArgs` first, so what it changes is no new step.
+    if (was.symbol !== symbol || was.argKey === argKey) return;
+    record(stepsOf(panelId, symbol), { args: { from: was.argKey ? was.argKey.split("\n") : [], to: argKey ? argKey.split("\n") : [] } });
+    countSteps((n) => n + 1);
+  }, [symbol, argKey, panelId]);
+  const step = (dir: Dir) => {
+    const s = take(steps, dir);
+    if (!s) return info(`NOTHING TO ${dir.toUpperCase()} ON THIS CHART`);
+    if (s.draw) {
+      const next = applyChanges(drawingsRef.current, s.draw, dir);
+      put(next);
+      setSelected((id) => (next.some((d) => d.id === id) ? id : null));
+    }
+    if (s.args) {
+      const to = dir === "undo" ? s.args.from : s.args.to;
+      seenArgs.current = { symbol, argKey: to.join("\n") };
+      replaceView(panelId, (v) => ({ ...v, args: to }));
+    }
+    countSteps((n) => n + 1);
+  };
+  const stepRef = useLatest(step);
+  useEffect(() => registerUndo(panelId, (dir) => stepRef.current(dir)), [panelId, stepRef]);
 
   // --- event markers (EVT) ---
   const [events, setEvents] = useState<{ env?: Envelope<ChartEvents>; error?: string } | null>(null);
@@ -343,10 +403,28 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
   // symbols and drawings are anchored on the source bars' clock, so they are switched off there (and the panel says so).
   const brick = isBrickType(p.type);
   const [chartNote, setChartNote] = useState<string | null>(null);
+  // GUI shell: its overlay (legend, menus, settings window) replaces the text line, and the chart takes the look chosen there.
+  const mouseDraw = useStore(settingsStore, (st) => st.shell === "gui");
+  const overlayPart = useStore(chartOverlay, (c) => c);
+  const Overlay = mouseDraw ? overlayPart : null;
+  const lookNow = useStore(chartLook, (l) => l);
+  const barSink = useRef<((b: BarRead) => void) | null>(null);
+  const toBar = useRef((b: BarRead) => barSink.current?.(b)).current;
+  const toggleStudy = (key: string) =>
+    setHiddenStudies((s) => {
+      const n = new Set(s);
+      if (!n.delete(key)) n.add(key);
+      return n;
+    });
 
   // --- Phase 22: chart sync inside the panel's link group (LINK A..D; what is shared: SETTINGS LINK) ---
-  const linkGroup = useStore(workspace, (s) => s.panels[panelId]?.link);
-  const linkOn = useStore(settingsStore, (st) => st.link);
+  // The charts of a multi-chart layout (GUI mode) are a group of their own, with their own switches.
+  const linked = useStore(workspace, (s) => s.panels[panelId]?.link);
+  const inGrid = useStore(workspace, (s) => !!s.grid?.includes(panelId));
+  const linkGroup = linked ?? (inGrid ? "GRID" : undefined);
+  const linkSet = useStore(settingsStore, (st) => st.link);
+  const gridSet = useStore(gridSync, (g) => g);
+  const linkOn = linked || !inGrid ? linkSet : gridSet;
   const sync = useMemo(
     () => (linkGroup && !brick ? { group: linkGroup, panelId, crosshair: linkOn.crosshair, range: linkOn.range } : undefined),
     [linkGroup, brick, panelId, linkOn.crosshair, linkOn.range],
@@ -375,6 +453,17 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
    * All anchors are in: add the drawing (or, for E, replace the edited one's anchors). Tools that need words (TEXT, NOTE)
    * or the account / risk % (LONG, SHORT) first open the text box; it calls `addDrawing` when the user presses Enter.
    */
+  /** One more anchor of the drawing in progress; the last one finishes it. `last`: end a path here (it takes 2 to 10 anchors). */
+  const placeAnchor = (at: DPoint, last: boolean) => {
+    const m = modeRef.current!;
+    const pts = [...m.pts, at];
+    const spec = TOOLS[m.kind];
+    if (pts.length < spec.max && !(last && pts.length >= spec.min)) {
+      setMode({ ...m, pts });
+      return true;
+    }
+    return placeDrawing(m, pts);
+  };
   const placeDrawing = (m: Mode, pts: DPoint[]) => {
     const st = live.current;
     setMode(null);
@@ -383,9 +472,10 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
       setSelected(m.editing);
       return true;
     }
+    if (m.kind === "ICON" && mouseDraw) return addDrawing({ id: "", kind: m.kind, pts, label: iconPick.get() }); // chosen before the click
     const want = TOOLS[m.kind].ask;
     if (want) {
-      setAsk({ kind: m.kind, pts, text: want === "RISK" ? lastRiskText : "" });
+      setAsk({ kind: m.kind, pts, text: want === "RISK" ? lastRiskText : m.kind === "ICON" ? ICON_DEFAULT : "" });
       return true;
     }
     return addDrawing({ id: "", kind: m.kind, pts });
@@ -396,10 +486,19 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
       setDrawNote(`AT MOST ${MAX_DRAWINGS} DRAWINGS PER SYMBOL: DELETE ONE FIRST`);
       return true;
     }
-    const id = newId(st.drawings);
-    commit([...st.drawings, { ...d, id }]);
+    const id = newId(drawingsRef.current);
+    commit([...drawingsRef.current, { ...d, id }]);
     setSelected(id);
     return true;
+  };
+  /** GUI shell: a line drawn by hand. The brush stays on, so the next stroke can follow at once (Esc ends it). */
+  const placeStroke = (pts: DPoint[]) => {
+    const m = modeRef.current;
+    if (!m) return;
+    placeDrawing(m, pts);
+    if (m.editing) return;
+    setSelected(null);
+    setMode({ ...m, pts: [] });
   };
   /** The text box's Enter: a new TEXT / NOTE / position tool, or a rename from the object tree. */
   const submitAsk = (a: Ask) => {
@@ -422,12 +521,7 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
     if (!item) return;
     if (item.type === "study") {
       if (k === "v" || k === " ") {
-        setHiddenStudies((s) => {
-          const n = new Set(s);
-          if (n.has(item.key)) n.delete(item.key);
-          else n.add(item.key);
-          return n;
-        });
+        toggleStudy(item.key);
       } else if (k === "d" || k === "Delete") {
         update((q) => (item.custom ? { ...q, custom: q.custom.filter((c) => c.key !== item.key) } : { ...q, indicators: q.indicators.filter((n) => n !== item.key) }));
       } else if (k === "r" || k === "l") fail("A STUDY CANNOT BE RENAMED OR LOCKED: HIDE (V) OR REMOVE (D) IT");
@@ -529,14 +623,7 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
             const i = chart.current.crosshairIndex();
             const px = modeRef.current.anchor === "H" ? b.h[i] : modeRef.current.anchor === "L" ? b.l[i] : modeRef.current.anchor === "O" ? b.o[i] : b.c[i];
             if (!Number.isFinite(px) || !Number.isFinite(b.t[i])) return true;
-            const pts = [...modeRef.current.pts, { t: b.t[i], p: px }];
-            // A path takes 2 to 10 anchors: Shift+Enter places the last one. Every other tool ends at its anchor count.
-            const spec = TOOLS[modeRef.current.kind];
-            if (pts.length < spec.max && !(e.shiftKey && pts.length >= spec.min)) {
-              setMode({ ...modeRef.current, pts });
-              return true;
-            }
-            return placeDrawing(modeRef.current, pts);
+            return placeAnchor({ t: b.t[i], p: px }, e.shiftKey);
           }
         }
         if (plain && !modeRef.current && st.brick && "thbwe".includes(k) && k.length === 1) return !fail("DRAWINGS NEED A TIME-BASED CHART TYPE: PRESS C FOR THE NEXT TYPE"); // handled: the key must not fall through
@@ -643,20 +730,9 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
   const sel = drawings.find((d) => d.id === selected);
   const overlayCompare = !p.pane && L?.compares.length ? L.compares[0] : null;
   const shownEvents = markers?.length ?? 0;
-  return (
-    <div className="fn gp" style={{ position: "relative" }}>
-      <div className="line">
-        <span className="acc">{L?.bars.symbol ?? symbol}</span> {p.range} {L?.bars.interval ?? p.interval ?? ""}{" "}
-        {p.compare.length ? `VS ${p.compare.join(" ")} ${p.pane ? "(PANES)" : "(%)"}` : p.type}
-        {p.log && !overlayCompare && " LOG"} {p.indicators.join(" ")} {p.custom.map((c) => c.label).join(" ")} {p.scripts.map((sc) => scriptReport[sc.name]?.title || sc.name).join(" ")}
-        {L && (
-          <span className="dim">
-            {" · "}
-            {L.source === "local" ? "LOCAL DATA (IMPORTED BY YOU)" : L.source?.toUpperCase()} AS OF {fmtAge(Math.max(0, Date.now() / 1000 - L.asOf))} AGO
-            {liveQ && ` · LIVE ${SRC_LABEL[liveQ.src] ?? ""}`}
-          </span>
-        )}
-        {L?.stale && <span className="warn"> · STALE</span>}
+  // What this chart has to say besides its bars: shown in the first line here, and under the legend in the GUI shell.
+  const notesA = (
+    <>
         {L?.formula && <FormulaNote f={L.formula} />}
         {rp.active && <ReplayLine r={rp} exits={p.exits} />}
         {cone && <span data-testid="gp-cone" className={"error" in cone ? "err" : "dim"}> · CONE: {"error" in cone ? cone.error : cone.label}</span>}
@@ -664,18 +740,10 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
         {L?.compareErrors.map((m) => (
           <span className="err" key={m}> · {m}</span>
         ))}
-        {state.loading && <span className="dim"> · LOADING…</span>}
-        {crossOn && !mode && <span className="acc"> · CROSSHAIR (←/→, X TO EXIT)</span>}
-        {mode && (
-          <span className="acc" data-testid="gp-draw-mode">
-            {" · "}{mode.editing ? "MOVE" : "DRAW"} {KIND_NAME[mode.kind]}: {ANCHOR_HINT[mode.kind]?.[mode.pts.length] ?? "ANCHOR"} {mode.pts.length + 1}/{NEEDED[mode.kind]} AT {ANCHOR_NAME[mode.anchor]} · ←/→ MOVE · P PRICE · ENTER PLACES
-            {mode.kind === "PATH" && mode.pts.length >= 1 && " · SHIFT+ENTER PLACES THE LAST"} · ESC CANCELS
-          </span>
-        )}
-        {!mode && sel && (
-          <span className="acc"> · {KIND_NAME[sel.kind]} {sel.label ? `"${sel.label}" ` : ""}{sel.id} SELECTED{sel.locked ? " (LOCKED)" : ""} · [ ] CYCLE · E MOVES · D REMOVES</span>
-        )}
-        {armed && <span className="acc"> · CLICK THE CHART TO SET AN ALERT, ESC TO CANCEL</span>}
+    </>
+  );
+  const notesB = (
+    <>
         {drawNote && <span className="err"> · {drawNote}</span>}
         {Object.values(customErrors).map((m) => (
           <span className="err" key={m} data-testid="gp-custom-err"> · {m}</span>
@@ -686,8 +754,69 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
           if (st.state === "loading") return <span className="dim" key={sc.name} data-testid="gp-script-loading"> · SCRIPT {sc.name}: LOADING…</span>;
           return st.error ? <span className="err" key={sc.name} data-testid="gp-script-err"> · {st.error}</span> : null;
         })}
-        <span className="dim legend"> · 1-8 RANGE · C TYPE · I IND · L LOG · ←/→ PAN · +/- ZOOM · X CROSS{p.scripts.length ? " · SHIFT+I SCRIPT INPUTS" : ""} · W DRAWING TOOLS · T/H/B DRAW (QUICK) · O OBJECTS · A ALERT (SHIFT+A OR ALT+CLICK: AT A CLICKED PRICE) · CHARTS: TRADINGVIEW LIGHTWEIGHT CHARTS</span>
-      </div>
+    </>
+  );
+  return (
+    <div className="fn gp" style={{ position: "relative" }}>
+      {Overlay ? (
+        <Overlay
+          panelId={panelId}
+          symbol={L?.bars.symbol ?? symbol}
+          p={p}
+          interval={L?.bars.interval}
+          source={L?.source}
+          asOf={L?.asOf}
+          stale={!!L?.stale}
+          live={!!liveQ}
+          loading={state.loading}
+          notices={<>{notesA}{notesB}</>}
+          studies={treeItems.flatMap((t) => (t.type === "study" ? [{ key: t.key, label: t.label, hidden: hiddenStudies.has(t.key) }] : []))}
+          drawings={drawings}
+          selected={sel ?? null}
+          placing={mode ? { kind: mode.kind, done: mode.pts.length, need: NEEDED[mode.kind] } : null}
+          armed={armed}
+          chart={chart}
+          onBar={barSink}
+          hideStudy={toggleStudy}
+          removeStudies={(keys) => update((q) => ({ ...q, indicators: q.indicators.filter((n) => !keys.includes(n)), custom: q.custom.filter((c) => !keys.includes(c.key)) }))}
+          saveDrawings={commit}
+          select={setSelected}
+          rename={(d) => setAsk({ kind: d.kind, pts: d.pts, id: d.id, text: d.label ?? "" })}
+          alertAt={placeAlert}
+          placeStroke={placeStroke}
+          step={step}
+          steps={{ undo: steps.past.length, redo: steps.next.length }}
+        />
+      ) : (
+        <div className="line">
+          <span className="acc">{L?.bars.symbol ?? symbol}</span> {p.range} {L?.bars.interval ?? p.interval ?? ""}{" "}
+          {p.compare.length ? `VS ${p.compare.join(" ")} ${p.pane ? "(PANES)" : "(%)"}` : p.type}
+          {p.log && !overlayCompare && " LOG"} {p.indicators.join(" ")} {p.custom.map((c) => c.label).join(" ")} {p.scripts.map((sc) => scriptReport[sc.name]?.title || sc.name).join(" ")}
+          {L && (
+            <span className="dim">
+              {" · "}
+              {L.source === "local" ? "LOCAL DATA (IMPORTED BY YOU)" : L.source?.toUpperCase()} AS OF {fmtAge(Math.max(0, Date.now() / 1000 - L.asOf))} AGO
+              {liveQ && ` · LIVE ${SRC_LABEL[liveQ.src] ?? ""}`}
+            </span>
+          )}
+          {L?.stale && <span className="warn"> · STALE</span>}
+          {notesA}
+          {state.loading && <span className="dim"> · LOADING…</span>}
+          {crossOn && !mode && <span className="acc"> · CROSSHAIR (←/→, X TO EXIT)</span>}
+          {mode && (
+            <span className="acc" data-testid="gp-draw-mode">
+              {" · "}{mode.editing ? "MOVE" : "DRAW"} {KIND_NAME[mode.kind]}: {ANCHOR_HINT[mode.kind]?.[mode.pts.length] ?? "ANCHOR"} {mode.pts.length + 1}/{NEEDED[mode.kind]} AT {ANCHOR_NAME[mode.anchor]} · ←/→ MOVE · P PRICE · ENTER PLACES
+              {isOpenEnded(mode.kind) && mode.pts.length >= 1 && " · SHIFT+ENTER PLACES THE LAST"} · ESC CANCELS
+            </span>
+          )}
+          {!mode && sel && (
+            <span className="acc"> · {KIND_NAME[sel.kind]} {sel.label ? `"${sel.label}" ` : ""}{sel.id} SELECTED{sel.locked ? " (LOCKED)" : ""} · [ ] CYCLE · E MOVES · D REMOVES</span>
+          )}
+          {armed && <span className="acc"> · CLICK THE CHART TO SET AN ALERT, ESC TO CANCEL</span>}
+          {notesB}
+          <span className="dim legend"> · 1-8 RANGE · C TYPE · I IND · L LOG · ←/→ PAN · +/- ZOOM · X CROSS{p.scripts.length ? " · SHIFT+I SCRIPT INPUTS" : ""} · W DRAWING TOOLS · T/H/B DRAW (QUICK) · O OBJECTS · A ALERT (SHIFT+A OR ALT+CLICK: AT A CLICKED PRICE) · CHARTS: TRADINGVIEW LIGHTWEIGHT CHARTS</span>
+        </div>
+      )}
       {ask && (
         <div className="line">
           <span className="acc">
@@ -775,6 +904,8 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
           brickRev={p.rev}
           onNote={setChartNote}
           sync={sync}
+          look={Overlay ? lookNow : undefined}
+          onBar={Overlay ? toBar : undefined}
           // Everything only GP needs goes in one `gp` object (see chart/gpLayer.ts).
           gp={{
             indicators: brick ? [] : shownIndicators,
@@ -788,7 +919,15 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
             draw: brick ? undefined : drawState,
             events: brick ? undefined : markers,
             onPick: (id) => setSelected(id),
-            alertLevels,
+            // The GUI shell's drawing buttons are for the mouse: a click on a bar places the next anchor at that price.
+            onPlace: mode && mouseDraw && L
+              ? (i, px) => {
+                  const t = L.bars.t[i];
+                  if (Number.isFinite(t)) placeAnchor({ t, p: px }, false);
+                }
+              : undefined,
+            alertLevels: Overlay && !lookNow.alerts ? NO_LEVELS : alertLevels,
+            handles: !!Overlay,
             cone: cone && "points" in cone ? cone.points : undefined,
             pickArmed: armed,
             onPickPrice: (px) => {

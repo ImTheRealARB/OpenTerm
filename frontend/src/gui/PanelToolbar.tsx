@@ -33,7 +33,7 @@ import { askButton, askCommands, buttonsFor, keyHint, keyInit, type ToolbarButto
  */
 export function PanelToolbar({ id, fn, args, symbol }: { id: number; fn: string | undefined; args: readonly string[]; symbol?: string }) {
   const maximized = useStore(workspace, (s) => s.maximized === id);
-  const tabs = useTabsOn(); // PanelToolbar only renders in GUI mode, so this alone means "GUI tabs layout"
+  const tabs = useTabsOn(); // PanelToolbar only renders in Terminal mode, so this alone means "GUI tabs layout"
   // The button whose inline prompt is open (WL "Add" asks for symbols), or null.
   const [ask, setAsk] = useState<ToolbarButton | null>(null);
   const [text, setText] = useState("");

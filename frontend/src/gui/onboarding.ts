@@ -1,5 +1,5 @@
 /**
- * First-run state for GUI mode: the welcome card and the tour. One small store plus a localStorage flag.
+ * First-run state for Terminal mode: the welcome card and the tour. One small store plus a localStorage flag.
  * localStorage can be missing or throw (private window, blocked site data), so every access is wrapped in try/catch and
  * the app simply behaves as "not seen yet" / "not dismissed" without it.
  */

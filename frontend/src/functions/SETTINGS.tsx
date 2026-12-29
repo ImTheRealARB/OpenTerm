@@ -11,7 +11,7 @@ import { KEYBINDINGS, chord, effectiveBindings, type Action } from "../keys/keys
 import { FIXED_ACTIONS, checkChord, diffBindings } from "../keys/overrides";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { resetSettings, settingsStore, updateSettings } from "../settings/runtime";
-import { AI_MODEL_CHOICES, AI_PROVIDERS, AI_VISION_CHOICES, CHART_RANGES, CHART_TYPES, DECIMALS, MODES, POLL_BOUNDS, ROW_NUMBERS, STARTUPS, THOUSANDS, cycle, stepPoll, type PollKey, type Settings } from "../settings/schema";
+import { AI_MODEL_CHOICES, AI_PROVIDERS, AI_VISION_CHOICES, CHART_RANGES, CHART_TYPES, DECIMALS, SHELLS, SHELL_LABELS, POLL_BOUNDS, ROW_NUMBERS, STARTUPS, THOUSANDS, cycle, stepPoll, type PollKey, type Settings } from "../settings/schema";
 import { cyclePreset, fontLabel } from "../settings/fontPresets";
 import { THEMES, THEME_LABELS } from "../settings/themes";
 import { useStore } from "../state/store";
@@ -102,7 +102,7 @@ const SETTING_ROWS: SettingRow[] = [
   { kind: "setting", id: "rowNumbers", label: "ROW NUMBERS IN PRICE LISTS", value: (s) => s.rowNumbers.toUpperCase() + "   (TYPE A NUMBER AND ENTER TO OPEN THAT ROW)", change: (s, d) => ({ ...s, rowNumbers: cycle(ROW_NUMBERS, s.rowNumbers, d) }) },
   { kind: "setting", id: "tape", label: "MOVING PRICES IN THE TOP BAR", value: (s) => (s.tape ? "ON" : "OFF") + "   (TAPE ADD OR TAPE DEL EDITS THE LIST)", change: (s) => ({ ...s, tape: !s.tape }) },
   // Last on purpose: the rows above keep their positions (THEME is first). Same switch as the status bar toggle and Alt+G.
-  { kind: "setting", id: "mode", label: "INTERFACE MODE (TERMINAL OR GUI, ALT+G)", value: (s) => s.mode.toUpperCase(), change: (s, d) => ({ ...s, mode: cycle(MODES, s.mode, d) }) },
+  { kind: "setting", id: "mode", label: "INTERFACE MODE (ALT+G)", value: (s) => SHELL_LABELS[s.shell], change: (s, d) => ({ ...s, shell: cycle(SHELLS, s.shell, d) }) },
 ];
 
 const MODIFIER_KEYS = new Set(["Control", "Alt", "Shift", "Meta", "AltGraph", "CapsLock"]);

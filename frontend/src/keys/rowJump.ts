@@ -7,14 +7,14 @@
  * number is which row, and uses the SAME numbering: data rows only, a section header (a "band" such as "Americas") keeps its
  * position on screen but has no number and uses none up.
  */
-import type { Mode, RowNumbers } from "../settings/schema";
+import type { RowNumbers, Shell } from "../settings/schema";
 
 /**
- * Is the gutter shown? `auto` follows the interface mode: on in Terminal, off in GUI (a beginner's GUI has no use for it).
+ * Is the gutter shown? `auto` follows the interface mode: on in Keyboard only, off in the others (a beginner's GUI has no use for it).
  * `on` / `off` are the explicit overrides of the setting.
  */
-export function rowNumbersEffective(setting: RowNumbers, mode: Mode): boolean {
-  return setting === "on" || (setting === "auto" && mode === "terminal");
+export function rowNumbersEffective(setting: RowNumbers, shell: Shell): boolean {
+  return setting === "on" || (setting === "auto" && shell === "keyboard");
 }
 
 /**

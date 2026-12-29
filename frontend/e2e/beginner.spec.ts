@@ -5,7 +5,7 @@ import { bars, env, now, quote } from "./p19util";
 /**
  * Part 1A of docs/specs/GUI_SIMPLE_AND_BUGS.md: the beginner task suite.
  *
- * Ten everyday tasks, each run in GUI mode with the MOUSE ONLY. Nothing here types a function code (GP, DES, WL...).
+ * Ten everyday tasks, each run in Terminal mode with the MOUSE ONLY. Nothing here types a function code (GP, DES, WL...).
  * Typing a company name ("apple") into a search box is allowed; typing a number into a form field is too.
  * Every click goes through `clicker()` so the test can assert "at most 4 clicks" after it has asserted the outcome.
  *
@@ -182,7 +182,7 @@ async function setupGui(page: Page): Promise<Mocks> {
     return r.fulfill({ json: { runs: [], strategies: [] } });
   });
 
-  await openApp(page, { mode: "gui", welcome: true });
+  await openApp(page, { mode: "terminal", welcome: true });
   return m;
 }
 
