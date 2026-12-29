@@ -11,6 +11,8 @@ export interface FamilyTab {
   run: string;
   /** Works on the chart's security. */
   needsSymbol?: boolean;
+  /** Its part of the company page ("Financials"): a search for that word finds it too. */
+  part?: string;
 }
 export interface Family {
   name: string;
@@ -29,7 +31,7 @@ const sym = (label: string, run: string): FamilyTab => ({ label, run, needsSymbo
 
 /** Apps with a place of their own in the shell. The drawer shows no tabs for these: the chart, the symbol page and the bottom panel have their own. */
 const CHART: Family = { name: "Chart", icon: "candles", tabs: [sym("Price chart", "GP"), sym("Live ticks", "GIP")] };
-const COMPANY: Family = { name: "Company", icon: "company", tabs: PAGE.flatMap((g) => g.tabs.map((p) => sym(p.label, p.fn))) };
+const COMPANY: Family = { name: "Company", icon: "company", tabs: PAGE.flatMap((g) => g.tabs.map((p) => ({ ...sym(p.label, p.fn), part: g.name }))) };
 const TESTER: Family = { name: "Strategy tester", icon: "flask", tabs: [t("Strategy tester", "BT")] };
 const PAPER: Family = { name: "Paper trading", icon: "ticket", tabs: [t("Paper trading", "ORD")] };
 
@@ -83,7 +85,8 @@ export const fnOf = (x: FamilyTab): string => x.run.split(" ")[0];
 export const familyOf = (fn: string | undefined): Family | undefined => (fn ? FAMILIES.find((f) => f.tabs.some((x) => fnOf(x) === fn)) : undefined);
 
 /** The tab a view belongs to. When a function has more than one, the first word after it decides, and the tab without one is the rest (a search in N lights none). */
-export function tabOf(family: Family, fn: string | undefined, args: readonly string[]): FamilyTab | undefined {
+export function tabOf(family: Family, fn: string | undefined, args: readonly string[], symbol?: string): FamilyTab | undefined {
+  if (fn === "N" && !args.length && symbol) return family.tabs.find((x) => fnOf(x) === "CN"); // the news of the company itself: `N` with only a symbol
   const mine = family.tabs.filter((x) => fnOf(x) === fn);
   if (mine.length === 1) return mine[0];
   return mine.find((x) => x.run.split(" ")[1] === args[0]?.toUpperCase()) ?? mine.find((x) => !x.run.includes(" "));
@@ -100,6 +103,9 @@ export const SCREENS: Found[] = [
   ...COMMANDS.map((x) => ({ ...x, app: "Commands", icon: "panel" as const })),
 ];
 
+/** Does `q` stand at the start of a word? "app" should find "Apple", not "bootstrapped" or "mapped". */
+const startsWord = (text: string, q: string): boolean => (" " + text.replace(/[^a-z0-9&%]/g, " ")).includes(" " + q);
+
 /**
  * Screens that fit the words typed, best first: the code itself, then names that start with the words, names that hold them, the app's name,
  * and last the registry's long title (`about`), which knows words the short names leave out ("carry", "13F").
@@ -111,10 +117,10 @@ export function findScreens(text: string, about: (fn: string) => string): Found[
     const label = s.label.toLowerCase();
     if (fnOf(s).toLowerCase() === q) return 0;
     if (label.startsWith(q)) return 1;
-    if (label.includes(q)) return 2;
-    if (s.app.toLowerCase().includes(q)) return 3;
+    if (startsWord(label, q)) return 2;
+    if (startsWord((s.part ?? s.app).toLowerCase(), q) || startsWord(s.app.toLowerCase(), q)) return 3;
     if (fnOf(s).toLowerCase().startsWith(q)) return 4;
-    return about(fnOf(s)).toLowerCase().includes(q) ? 5 : 9;
+    return startsWord(about(fnOf(s)).toLowerCase(), q) ? 5 : 9;
   };
   const once = new Set<string>(); // company news is in two apps
   return SCREENS.map((s) => [s, score(s)] as const).filter(([, n]) => n < 9).sort((a, b) => a[1] - b[1]).map(([s]) => s).filter((s) => !once.has(s.run) && once.add(s.run));

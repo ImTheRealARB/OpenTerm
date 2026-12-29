@@ -282,7 +282,7 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
             {[p?.exchange ?? q?.exchange, p?.quote_type, p?.currency ?? q?.currency].filter(Boolean).join(" · ")}
           </span>{" "}
         </span>
-        {!unknown && <button type="button" className="desc-more" onClick={save} title="Save this page as a PDF report (P)">{gui ? "Save as PDF" : "[P] PDF"}</button>}
+        {!unknown && <button type="button" className="desc-more des-pdf" onClick={save} title="Save this page as a PDF report (P)">{gui ? "Save as PDF" : "[P] PDF"}</button>}
         {pdf && <span className="dim" role="status"> {pdf}</span>}
       </h2>
       {isNse(symbol) && !unknown && <RiskLine symbol={symbol} reload={reload} />}

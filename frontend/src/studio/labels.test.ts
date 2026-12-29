@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { CHART_TYPES } from "../chart/chartTypes";
 import { INTERVAL_CHOICES } from "../functions/gpArgs";
-import { calm, canPaperTrade, intervalLabel, sentence, TYPE_GROUPS, utcOffset } from "./labels";
+import { DECIMALS, THOUSANDS } from "../settings/schema";
+import { calm, canPaperTrade, INTERVAL_ROWS, intervalLabel, NUMBER_STYLES, numberStyle, sentence, splitTip, TYPE_GROUPS, utcOffset } from "./labels";
 
 describe("GUI shell bars", () => {
   it("the chart type menu holds every type once", () => {
     expect(TYPE_GROUPS.flat().sort()).toEqual([...CHART_TYPES].sort());
+  });
+  it("the candle length menu holds every length once", () => {
+    expect(INTERVAL_ROWS.flatMap(([, r]) => r.map(([id]) => id)).sort()).toEqual(INTERVAL_CHOICES.map(([, id]) => id).filter(Boolean).sort());
+  });
+  it("splits a key from a button's tooltip, and leaves other brackets alone", () => {
+    expect(splitTip("Undo (Ctrl+Z)")).toEqual({ text: "Undo", keys: "Ctrl+Z" });
+    expect(splitTip("Load the data again (F5)")).toEqual({ text: "Load the data again", keys: "F5" });
+    expect(splitTip("Rises (in a day)")).toEqual({ text: "Rises (in a day)", keys: "" });
+  });
+  it("names every number style by what it writes, with two marks that differ", () => {
+    for (const n of NUMBER_STYLES) {
+      expect(numberStyle(n.format)).toBe(n.id);
+      expect(n.format.thousands).not.toBe(n.format.decimal);
+      expect([THOUSANDS.includes(n.format.thousands), DECIMALS.includes(n.format.decimal)]).toEqual([true, true]);
+    }
   });
   it("shows a different short label for every candle length", () => {
     const labels = INTERVAL_CHOICES.filter(([, id]) => id).map(([, id]) => intervalLabel(id));

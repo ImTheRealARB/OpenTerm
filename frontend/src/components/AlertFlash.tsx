@@ -5,7 +5,8 @@ import { useStore } from "../state/store";
 
 const FLASH_MS = 15_000;
 
-export function AlertFlash() {
+/** `quiet`: only the fired alert, no count (the GUI shell has its own). */
+export function AlertFlash({ quiet }: { quiet?: boolean }) {
   const priced = useStore(alerts, (l) => l?.filter((a) => a.status === "active").length ?? 0);
   const worded = useStore(newsAlerts, (l) => l?.filter((a) => a.status === "active").length ?? 0);
   const active = priced + worded;
@@ -20,6 +21,7 @@ export function AlertFlash() {
     return () => clearTimeout(t);
   }, [fired]);
   if (flashing) return <span className="alrt-flash" role="alert">{fired!.text}</span>;
+  if (quiet) return null;
   return (
     <span>
       ALRT <span className={active ? "acc" : "dim"}>{active}</span>

@@ -56,8 +56,9 @@ OpenTerm has three modes. All show the same data, in the same colours. To switch
 
 ![GUI mode: the chart in the middle, the drawing tools on the left and the watchlist on the right](screenshots/gui-chart.png)
 
-- **GUI mode** is the default. Start here if you are new. It is built around one large chart. The tools are on the left and the watchlist is on the right. Other screens open in a drawer over the
-  right half of the window, so the chart stays. Start typing to search a company or a screen. A ticker on its own, such as `AAPL`, opens its chart. The round button at the bottom right opens all apps.
+- **GUI mode** is the default. Start here if you are new. It is built around one large chart. The tools are on the left and the watchlist is on the right. Other screens open beside the
+  chart, so the chart stays in view. Start typing to search a company or a screen. A ticker on its own, such as `AAPL`, opens its chart. The buttons at the right edge open the screens you use most.
+  **All apps** opens every screen, and **Help** at the bottom shows what to try first. Hover a button to see its name and its key.
   Type there to find a screen by name, or press **All screens** for the full list. The arrow keys move between the apps. Many screens have a small
   form at the top: pick an answer or type one, then press the button next to it. The arrow and the round arrow in the header save the table as CSV
   and load the data again.
@@ -68,12 +69,12 @@ OpenTerm has three modes. All show the same data, in the same colours. To switch
   **Zoom in** lets you draw a box around what you want to see. **Zoom out** goes back.
   The square button next to **Save** puts up to eight charts in one tab. Click a chart to work with it, and drag the line between two charts to change
   their size. The same menu can give all charts the same security, candle length, crosshair or dates.
-  The top three buttons at the right edge open the watchlist, your alerts, or everything drawn on the chart.
-  Right-click a watchlist row to flag or remove it, and click a column name to sort. News, calendars and AI have tabs at the top of the drawer.
+  The top three buttons at the right edge open the watchlist, your alerts, or everything drawn on the chart (**Objects**).
+  Right-click a watchlist row to flag or remove it, and click a column name to sort. News, calendars and AI have tabs at the top.
   In the search box, pick a kind such as Stocks or Funds, or press `Alt+Right`. In the Indicators window you can type a name with its number, for example
   `rsi 21`. The Alert window says in one sentence what will happen.
   The buttons **Strategy tester** and **Paper trading** under the chart open a panel at the bottom. Drag its top edge to change its height.
-  The tester starts with the stock on the chart. **Paper trade** and the **Sell** and **Buy** boxes on the chart open an order form for simulated money.
+  The tester starts with the stock on the chart. The **Sell** and **Buy** boxes on the chart open an order form for simulated money.
   Set your limits first (Paper trading, Limits). Press **Review order**, read the answer, then press **Send paper order**. OpenTerm never sends a real order.
   The screener has ready-made screens and a button to add a filter. Click a column name to sort, and double-click a stock to open its page.
   A company page opens in its own tab, with tabs for its financials, news, forecasts and more. **See the chart** goes back to the chart.

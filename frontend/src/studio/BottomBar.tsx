@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { DISCLAIMER } from "../config";
 import { AlertFlash } from "../components/AlertFlash";
+import { alerts, newsAlerts } from "../command/alerts";
+import { Icon } from "./icons";
 import { link } from "../net/socket";
 import { sources } from "../net/sources";
 import { useStore } from "../state/store";
@@ -8,7 +10,7 @@ import { currentView, workspace } from "../state/workspace";
 import { chartArgs, editChart, run } from "./actions";
 import { sentence, utcOffset } from "./labels";
 import { DOCK_TABS, openDock } from "./Dock";
-import { closeDock, useDockId, useMainId } from "./state";
+import { closeDock, openSide, useDockId, useMainId } from "./state";
 
 const RANGES: [string, string][] = [["1D", "1D"], ["5D", "5D"], ["1M", "1M"], ["3M", "3M"], ["6M", "6M"], ["YTD", "YTD"], ["1Y", "1Y"], ["5Y", "5Y"], ["MAX", "All"]];
 
@@ -36,6 +38,12 @@ function Health() {
   return <button type="button" className={"st-rng " + cls} data-testid="studio-health" title="Data sources" onClick={() => run("SOURCES")}>{text}</button>;
 }
 
+/** How many alerts wait, and the one that has just gone off. Nothing at all while there is none. */
+function Waiting() {
+  const n = useStore(alerts, (l) => l?.filter((a) => a.status === "active").length ?? 0) + useStore(newsAlerts, (l) => l?.filter((a) => a.status === "active").length ?? 0);
+  return <><AlertFlash quiet />{n > 0 && <button type="button" className="st-rng" title="Your alerts" onClick={() => openSide("alerts")}>{n} alert{n > 1 ? "s" : ""}</button>}</>;
+}
+
 export function BottomBar() {
   const id = useMainId();
   const v = useStore(workspace, (s) => currentView(s.panels[id]));
@@ -48,9 +56,9 @@ export function BottomBar() {
         <button key={r} type="button" className={"st-rng" + (chart.range === r ? " on" : "")} aria-pressed={chart.range === r} onClick={() => editChart((p) => ({ ...p, range: r }))}>{label}</button>
       ))}
       {chart && <span className="st-sep" />}
-      {DOCK_TABS.map(([fn, name]) => <button key={fn} type="button" className={"st-rng" + (docked === fn ? " on" : "")} aria-pressed={docked === fn} data-testid={`dock-${fn}`} onClick={() => (docked === fn ? closeDock() : openDock(fn))}>{name}</button>)}
+      {DOCK_TABS.map(([fn, name]) => <button key={fn} type="button" className={"st-rng st-dkb" + (docked === fn ? " on" : "")} aria-pressed={docked === fn} data-testid={`dock-${fn}`} title={docked === fn ? `Close the ${name.toLowerCase()}` : `${name}, below the chart`} aria-label={name} onClick={() => (docked === fn ? closeDock() : openDock(fn))}><Icon name={fn === "BT" ? "flask" : "ticket"} size={18} /><span>{name}</span></button>)}
       <span className="st-fill" />
-      <AlertFlash />
+      <Waiting />
       <span className="st-note">{sentence(DISCLAIMER)}</span>
       <Health />
       <Clock />

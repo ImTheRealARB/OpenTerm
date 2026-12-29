@@ -4,6 +4,7 @@
  */
 import { ACTION_LABELS } from "../keys/actionLabels";
 import { useEffect, useRef, useState } from "react";
+import { useGuiView } from "../chart/guiParts";
 import { info } from "../command/status";
 import { prefillCommand } from "../components/CommandLine";
 import { fmtPrice } from "../format";
@@ -108,10 +109,28 @@ const SETTING_ROWS: SettingRow[] = [
 const MODIFIER_KEYS = new Set(["Control", "Alt", "Shift", "Meta", "AltGraph", "CapsLock"]);
 const MAX_CHORDS = 4;
 
-export default function SETTINGS({ panelId }: FunctionProps) {
+/** The page above was scrolled down to its last button, and the panel would keep that position. */
+const toTop = (el: HTMLElement | null) => el?.scrollIntoView();
+
+/** GUI mode has a page of its own (studio/SettingsPage.tsx), which opens this panel for the shortcuts. */
+export default function SETTINGS(props: FunctionProps) {
+  const Page = useGuiView("settings");
+  const [keys, setKeys] = useState(false);
+  if (!Page) return <SettingsPanel {...props} />;
+  if (!keys) return <Page onKeys={() => setKeys(true)} />;
+  return (
+    <>
+      <button ref={toTop} type="button" className="st-pill st-back" onClick={() => setKeys(false)}>Back to Settings</button>
+      <SettingsPanel {...props} keysOnly />
+    </>
+  );
+}
+
+/** `keysOnly`: just the shortcuts (the GUI shell has its own controls for the rest). */
+function SettingsPanel({ panelId, keysOnly }: FunctionProps & { keysOnly?: boolean }) {
   const settings = useStore(settingsStore, (s) => s);
   const bindings = effectiveBindings();
-  const rows: Row[] = [...SETTING_ROWS, ...(Object.keys(bindings) as Action[]).map<KeyRow>((action) => ({ kind: "key", action }))];
+  const rows: Row[] = [...(keysOnly ? [] : SETTING_ROWS), ...(Object.keys(bindings) as Action[]).map<KeyRow>((action) => ({ kind: "key", action }))];
   const [sel, setSel] = useState(0);
   const [capture, setCapture] = useState<{ action: Action; mode: "replace" | "add" } | null>(null);
   const [msg, setMsg] = useState<{ text: string; err: boolean } | null>(null);
@@ -228,7 +247,7 @@ export default function SETTINGS({ panelId }: FunctionProps) {
         <tbody>
           {rows.map((r, k) => {
             const on = k === i;
-            const head = r.kind === "key" && k === SETTING_ROWS.length;
+            const head = r.kind === "key" && rows[k - 1]?.kind !== "key";
             const cells =
               r.kind === "setting" ? (
                 <>

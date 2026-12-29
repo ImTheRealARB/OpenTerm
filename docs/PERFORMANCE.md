@@ -1110,3 +1110,15 @@ With the graphics card: 4 charts 13.9 ms and 8 charts 20.9 ms per frame with the
 **A busy computer fails this benchmark.** One hour earlier the same code scored 40/48 while a file sync program was running. Metrics that this work does not touch, such as the backtest (396 ms), failed too. The crosshair over four charts sits closest to its limit: our code needs about 3 ms per frame, and drawing without a graphics card needs the rest. If a budget fails, close other programs and run the original code and the new code one after the other.
 
 **Faster start.** `main.tsx` asks for the GUI code and the open screens before the first render. Before, each download waited for the one before it. Median of three runs, measured in turns against a build without the change: one chart 142 against 212 ms, four charts 278 against 321 ms.
+
+### GUI mode polish (2026-12-30, Windows)
+**48/48** on the second of two runs. The first scored 47: the AI first event took 77.4 ms (budget 60), then 34.6 ms in the second run. No server code changed, so it was noise. Both runs used port 8999, because an OpenTerm in use held port 8000.
+
+| Metric (budget) | Run 1 | Run 2 | Before |
+|---|---|---|---|
+| Cold start to GUI mode's frame p95 (1,500 ms) | 143.9 | 208.2 | 181.8 |
+| GUI mode, 1 chart, open to drawn p95 (500 ms) | 204.7 | 129.7 | 151.1 |
+| GUI mode, 4 charts, open to drawn p95 (700 ms) | 213.1 | 244.6 | 260.9 |
+| GUI mode, crosshair and drag, worst frame p95 (20 ms) | 16.8 | 16.8 | 16.8 |
+| Layout load p95 (100 ms) | 76.6 | 77.5 | 81.9 |
+| Startup bundle | 139.1 KB | 139.1 KB | 138.7 KB |

@@ -6,7 +6,6 @@ import { KIND_NAME, newId, type Drawing } from "../chart/drawings";
 import { info } from "../command/status";
 import { fmtAge, fmtBig, fmtChg, fmtPct, priceOf } from "../format";
 import { intervalToken } from "../functions/gpArgs";
-import { price } from "../functions/quoteRows";
 import { dispatchPanelKey } from "../keys/panelKeys";
 import { useStore } from "../state/store";
 import { focusPanel, workspace } from "../state/workspace";
@@ -72,7 +71,6 @@ function Legend(props: ChartOverlayProps) {
       <div className="st-lg-1">
         {look.title && (
           <>
-            <i className="st-logo" aria-hidden="true">{symbol.replace(/[^A-Z0-9]/gi, "").slice(0, 1)}</i>
             <b>{q?.name ?? symbol}</b>
             <span>{[interval && intervalLabel(interval).replace(/^D$/, "1D"), q?.exchange].filter(Boolean).map((x) => " · " + x)}</span>
           </>
@@ -86,12 +84,12 @@ function Legend(props: ChartOverlayProps) {
         {props.loading && <span className="st-chip">Loading…</span>}
         <span ref={vals} />
       </div>
-      {/* No spread between the two: the sources here have no bid and ask, only the last price, and a made-up spread would be false. */}
+      {/* No price on the two: the sources here have no bid and ask, so both would repeat the last price that the legend shows already. */}
       {look.trade && !p.replay && live && !live.error && canPaperTrade(symbol, q?.currency) && (
         <div className="st-lg-b" data-testid="paper-boxes">
-          <button type="button" className="sell" title={`Sell ${symbol} with simulated money`} onClick={() => openTicket({ symbol, side: "sell" })}>{priceOf(symbol)(price(live))}<span>Sell</span></button>
-          <span>paper</span>
-          <button type="button" className="buy" title={`Buy ${symbol} with simulated money`} onClick={() => openTicket({ symbol, side: "buy" })}>{priceOf(symbol)(price(live))}<span>Buy</span></button>
+          <button type="button" className="sell" title={`Sell ${symbol} with simulated money`} onClick={() => openTicket({ symbol, side: "sell" })}>Sell</button>
+          <button type="button" className="buy" title={`Buy ${symbol} with simulated money`} onClick={() => openTicket({ symbol, side: "buy" })}>Buy</button>
+          <span>paper money</span>
         </div>
       )}
       {open && look.volume && look.volumeValue && !p.compare.length && <div className="st-lg-r"><span>Vol</span> <span ref={vol} /></div>}

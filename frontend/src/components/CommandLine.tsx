@@ -86,9 +86,9 @@ function functionSuggestions(token: string): Suggestion[] {
 }
 
 /** Merges the three sources. Short tokens that prefix a function code list functions first. */
-function merge(token: string, securitySlot: boolean, hits: SearchHit[] = [], most = 6): Suggestion[] {
+function merge(token: string, securitySlot: boolean, hits: SearchHit[] = [], most = 6, screens = functionSuggestions): Suggestion[] {
   if (!token) return [];
-  const fns = functionSuggestions(token);
+  const fns = screens(token);
   if (!securitySlot) return fns;
   const recent = fuzzyRank(token, history.recentSecurities(), (s) => s, 4).map<Suggestion>((s) => ({
     value: s,
@@ -117,6 +117,10 @@ export interface SearchLook {
   only: (s: Suggestion) => boolean;
   row: (s: Suggestion, bold: (t: string) => ReactNode) => ReactNode;
   limits: Limits;
+  /** Its own search over the screens (plain names, best match first) in place of the fuzzy one over codes and long titles. */
+  screens: (token: string) => Suggestion[];
+  /** Its names for the two groups. */
+  words: Record<Group, string>;
 }
 
 export function CommandLine({ look }: { look?: SearchLook }) {
@@ -156,7 +160,7 @@ export function CommandLine({ look }: { look?: SearchLook }) {
   }, [vimOn]);
 
   // The rows to draw (headers, items, "More ..." rows) and the subset the keyboard can land on. One linear pass over <= ~12 items.
-  const { rows, selectable } = useMemo(() => (look ? groupSuggestions(items.filter(look.only), look.limits) : groupSuggestions(items, limits)), [items, limits, look]);
+  const { rows, selectable } = useMemo(() => (look ? groupSuggestions(items.filter(look.only), { FUNCTIONS: Math.max(look.limits.FUNCTIONS, limits.FUNCTIONS), SECURITIES: Math.max(look.limits.SECURITIES, limits.SECURITIES) }) : groupSuggestions(items, limits)), [items, limits, look]);
   /** The suggestion highlighted on screen, or undefined for none / a "More ..." row. */
   const picked = (() => {
     const r = selectable[sel];
@@ -183,7 +187,7 @@ export function CommandLine({ look }: { look?: SearchLook }) {
         .then((env) => {
           // Drop replies for text the user has already changed.
           if (seq !== searchSeq.current || input.current?.value !== text) return;
-          startTransition(() => setItems([...nlItems.current, ...merge(token, true, env.data, look ? 30 : 6)]));
+          startTransition(() => setItems([...nlItems.current, ...merge(token, true, env.data, look ? 30 : 6, look?.screens)]));
         })
         // Ignored on purpose: only as-you-type suggestions; running the command reports any failure.
         .catch(() => {});
@@ -222,7 +226,8 @@ export function CommandLine({ look }: { look?: SearchLook }) {
   // The plain-English and syntax-hint logic is a lazy chunk (command/cmdExtras.ts); `ui` hands it this component's state.
   const ui: Ui = {
     value: () => input.current?.value ?? "",
-    setItems,
+    // The GUI shell's search box keeps the screens and companies that fit a single word below its plain-English reading ("financials" is more than FA).
+    setItems: look ? (first) => setItems((old) => (/\s/.test(input.current?.value.trim() ?? "") ? first : [...first, ...old.filter((s) => s.kind === "FUNC" || s.kind === "SEC" || s.kind === "RECENT")])) : setItems,
     setSel,
     setHint,
     nl: nlItems,
@@ -348,7 +353,7 @@ export function CommandLine({ look }: { look?: SearchLook }) {
     nlItems.current = [];
     setLimits(defaultLimits());
     startTransition(() => {
-      setItems(merge(token, securitySlot));
+      setItems(merge(token, securitySlot, [], 6, look?.screens));
       setSel(-1);
     });
     extras((m) => {
@@ -438,7 +443,7 @@ export function CommandLine({ look }: { look?: SearchLook }) {
             if (r.type === "header")
               return (
                 <div key={"h" + r.label} className="ac-h" role="presentation">
-                  {r.label}
+                  {look ? look.words[r.label] : r.label}
                 </div>
               );
             // "More Functions..." / "More Securities...": a dim, selectable row; choosing it shows the group's next page.
@@ -454,7 +459,7 @@ export function CommandLine({ look }: { look?: SearchLook }) {
                     showMore(r.group);
                   }}
                 >
-                  <span>{moreLabel(r.group)}</span>
+                  <span>{look ? `Show ${r.hidden} more` : moreLabel(r.group)}</span>
                 </div>
               );
             const s = r.s;

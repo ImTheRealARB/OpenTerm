@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { execute } from "../command/execute";
 import { fmtChg, fmtPct, priceOf } from "../format";
 import { chg, pct, price } from "../functions/quoteRows";
+import { dispatchPanelKey } from "../keys/panelKeys";
 import { useStore } from "../state/store";
 import { currentView, focusPanel, workspace } from "../state/workspace";
 import { keepKeys } from "./actions";
+import { openDialog } from "./Dialog";
+import { Icon } from "./icons";
 import { canPaperTrade } from "./labels";
 import { PAGE, pageGroup, type PageGroup } from "./pages";
-import { ScreenButtons } from "./Screen";
+import { ScreenButtons } from "./ScreenHead";
 import { Source } from "./SidePanel";
 import { dir } from "./Tabs";
 import { openTicket } from "./ticketStore";
@@ -35,14 +38,15 @@ export function SymbolHead({ id }: { id: number }) {
   return (
     <header className="st-page" data-testid="symbol-head" onKeyDown={keepKeys}>
       <div className="st-page-h">
-        <i className="st-logo" aria-hidden="true">{symbol.replace(/[^A-Z0-9]/gi, "").slice(0, 2)}</i>
         <div className="st-page-n">
           <h1>{q?.name ?? symbol}</h1>
-          {v.fn && <i className="st-code">{v.fn}</i>} <span className="st-chip">{symbol}</span>{q?.exchange && <span className="st-chip">{q.exchange}</span>}
+          <span className="st-chip">{symbol}</span>{q?.exchange && <span className="st-chip">{q.exchange}</span>}{v.fn && <i className="st-code">{v.fn}</i>}
         </div>
         <span className="st-fill" />
+        {v.fn === "DES" && <button type="button" className="st-i" aria-label="Save as PDF" title="Save this page as a PDF" onClick={() => dispatchPanelKey(id, new KeyboardEvent("keydown", { key: "p" }))}><Icon name="filing" size={22} /></button>}
         <ScreenButtons id={id} />
         {canPaperTrade(symbol, q?.currency) && <button type="button" className="st-pill" onClick={() => openTicket({ symbol })}>Paper trade</button>}
+        <button type="button" className="st-pill" onClick={() => openDialog.set(() => ({ kind: "alert", symbol }))}>Set alert</button>
         <button type="button" className="st-btn pri" onClick={() => open("GP")}>See the chart</button>
       </div>
       {row && q && (

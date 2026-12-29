@@ -73,7 +73,7 @@ export function GridMenu({ id, chart }: { id: number; chart: boolean }) {
   }];
   return (
     <MenuButton
-      label="Layout setup" testid="studio-grid" dense sections={sections}
+      label="Charts side by side" testid="studio-grid" caret dense sections={sections}
       body={(close) => (
         <div className="st-grids">
           {COUNTS.map((n) => (
@@ -91,7 +91,7 @@ export function GridMenu({ id, chart }: { id: number; chart: boolean }) {
         </div>
       )}
     >
-      <Icon name={count > 1 ? "layout2" : "layout"} />{count > 1 && <span className="st-n">{count}</span>}
+      <Icon name="layout2" />{count > 1 && <span className="st-n">{count}</span>}
     </MenuButton>
   );
 }

@@ -12,7 +12,7 @@ import { downloadText } from "../csv";
 import { Grid, type CellColor, type Column, type GridHandle } from "../components/Grid";
 import { PanelNote } from "../components/PanelNote";
 import { requestAsk } from "../gui/askBus";
-import { useGuiShell } from "../settings/runtime";
+import { useGuiShell, useStudio } from "../settings/runtime";
 import { fmtChg, fmtPct, fmtPrice } from "../format";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
@@ -464,6 +464,7 @@ function ImportBox({ state, textarea, onPasteKey, name }: {
 
 /** `PORT` with no name: saved portfolios, keyboard driven (same keys as the WL index). */
 function PortfolioIndex({ panelId }: { panelId: number }) {
+  const studio = useStudio();
   const list = useStore(portfolioList, (l) => l);
   const [sel, setSel] = useState(0);
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -533,8 +534,8 @@ function PortfolioIndex({ panelId }: { panelId: number }) {
         PORTFOLIOS {err && <span className="err">STALE: {err}</span>}
       </h2>
       {list.length === 0 ? (
-        <PanelNote kind="empty" actions={[{ label: "Start my portfolio", onClick: () => navigate(panelId, { fn: "PORT", args: ["MAIN"] }) }]} hint="Create one: PORT MAIN ADD AAPL 10 150 (any name of A-Z 0-9 _ . -), or press N to start typing the command.">
-          NO PORTFOLIOS YET
+        <PanelNote kind="empty" actions={[{ label: "Start my portfolio", onClick: () => navigate(panelId, { fn: "PORT", args: ["MAIN"] }) }]} hint={studio ? "Add the shares you own to see what they are worth, your profit and your risk. Everything stays on this computer." : "Create one: PORT MAIN ADD AAPL 10 150 (any name of A-Z 0-9 _ . -), or press N to start typing the command."}>
+          {studio ? "You have no portfolio yet." : "NO PORTFOLIOS YET"}
         </PanelNote>
       ) : (
         <table className="t">
