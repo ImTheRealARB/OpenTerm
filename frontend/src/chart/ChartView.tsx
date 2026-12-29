@@ -208,6 +208,12 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
   /** How many marks the chart shows: bricks on a brick chart, else the source bars. */
   const shownCount = () => (bricks.current ? brickCount(bricks.current) : data.c.length);
 
+  /** The pointer has left. The GUI shell's legend stays on screen all the time, so it goes back to the newest bar: an old price there would read as the price now. */
+  const restRef = useRef(() => {});
+  restRef.current = () => {
+    if (onBar) tellBar(shownCount() - 1);
+  };
+
   const writeReadout = (i: number) => {
     const el = readout.current;
     const br = bricks.current;
@@ -270,7 +276,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
     });
     chart.subscribeCrosshairMove((p) => {
       hovering.current = p.logical != null; // a live tick must not pull the readout off the bar under the mouse
-      if (p.logical == null) return;
+      if (p.logical == null) return restRef.current();
       writeRef.current(Math.round(p.logical as number));
     });
     const schedule = () => {

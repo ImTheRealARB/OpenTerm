@@ -85,7 +85,11 @@ export const settingsFor = createStore<number | null>(null);
 
 /** Opens a side panel, or closes it when it is the open one. */
 export const toggleSide = (side: Side): void => studio.set((s) => ({ ...s, side: s.side === side ? null : side }));
-export const openSide = (side: Side): void => studio.set((s) => ({ ...s, side }));
+/** The drawer and the side panel share one place, so opening this one closes the other. */
+export const openSide = (side: Side): void => {
+  closeDrawer();
+  studio.set((s) => ({ ...s, side }));
+};
 export const setSideWidth = (w: number): void => studio.set((s) => ({ ...s, width: Math.round(Math.min(SIDE_WIDTH.max, Math.max(SIDE_WIDTH.min, w))) }));
 
 /** The drawer's or the bottom panel's panel, made when there is none. Null when the panel limit is reached (the status line says so). */

@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent } from "react";
 import { FUNCTIONS } from "../functions/registry";
 import { useStore } from "../state/store";
 import { currentView, workspace } from "../state/workspace";
 import { run } from "./actions";
-import { APP_GROUPS, COMMANDS, findScreens, fnOf, type Family, type FamilyTab, type Found } from "./families";
+import { APP_GROUPS, COMMANDS, findScreens, fnOf, type FamilyTab, type Found } from "./families";
 import { Icon } from "./icons";
 import { useMainId } from "./state";
 
@@ -25,6 +25,25 @@ function next(all: HTMLElement[], from: HTMLElement, key: string): HTMLElement |
     .sort((x, y) => far(x[1]) - far(y[1]))[0]?.[0];
 }
 
+/** A tile for each app, in groups: the apps window and the new-tab page. */
+export function AppTiles({ button }: { button: (x: FamilyTab) => ButtonHTMLAttributes<HTMLButtonElement> }) {
+  return APP_GROUPS.map((g) => (
+    <section key={g.name} aria-label={g.name}>
+      <div className="st-sec-t">{g.name}</div>
+      <div className="st-app-row">{g.apps.map((a) => <button key={a.name} {...button(a.tabs[0])} className="st-app" data-app={a.name}><Icon name={a.icon} size={30} />{a.name}</button>)}</div>
+    </section>
+  ));
+}
+
+/** What a button for a screen needs. A screen about one security needs a chart of one first. */
+export const screenButton = (x: FamilyTab, symbol: string | undefined, open: (x: FamilyTab) => void) => ({
+  type: "button" as const,
+  "data-code": fnOf(x),
+  disabled: x.needsSymbol && !symbol,
+  title: x.needsSymbol && !symbol ? "Open a chart of a company first" : about(fnOf(x)),
+  onClick: () => open(x),
+});
+
 /** The apps window: a tile for each app, every screen by name, or the screens that fit what is typed. */
 export function Apps({ close }: { close: () => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -37,15 +56,7 @@ export function Apps({ close }: { close: () => void }) {
     close();
     run(x.run);
   };
-  /** What a button for this screen shares, wherever it is drawn. A screen about one security needs a chart of one first. */
-  const link = (x: FamilyTab) => ({
-    type: "button" as const,
-    role: "menuitem",
-    "data-code": fnOf(x),
-    disabled: x.needsSymbol && !symbol,
-    title: x.needsSymbol && !symbol ? "Open a chart of a company first" : about(fnOf(x)),
-    onClick: () => open(x),
-  });
+  const link = (x: FamilyTab) => ({ ...screenButton(x, symbol, open), role: "menuitem" });
   const row = (x: Found | FamilyTab) => (
     <button key={("app" in x ? x.app : "") + x.run} {...link(x)} className="st-mi">
       {"icon" in x && <Icon name={x.icon} />}
@@ -54,7 +65,6 @@ export function Apps({ close }: { close: () => void }) {
       <i className="st-hint st-code">{fnOf(x)}</i>
     </button>
   );
-  const tile = (a: Family) => <button key={a.name} {...link(a.tabs[0])} className="st-app" data-app={a.name}><i><Icon name={a.icon} size={34} /></i>{a.name}</button>;
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     const at = e.target as HTMLElement;
@@ -74,7 +84,7 @@ export function Apps({ close }: { close: () => void }) {
   return (
     <div ref={box} className="st-all" data-testid="studio-all" onKeyDown={onKeyDown}>
       <header>
-        <label className="st-find"><Icon name="search" size={24} /><input data-autofocus aria-label="Find a screen" placeholder="Search" value={text} onChange={(e) => setText(e.target.value)} /></label>
+        <label className="st-find"><Icon name="search" size={24} /><input data-autofocus aria-label="Find a screen" placeholder="Find a screen" value={text} onChange={(e) => setText(e.target.value)} /></label>
         <span className="st-fill" />
         <div className="st-seg" role="group" aria-label="Show">
           <button type="button" aria-pressed={!all} onClick={() => setAll(false)}>Apps</button>
@@ -90,7 +100,7 @@ export function Apps({ close }: { close: () => void }) {
           ))}
         </div>
       ) : (
-        <div>{APP_GROUPS.map((g) => <section key={g.name} aria-label={g.name}><div className="st-sec-t">{g.name}</div><div className="st-app-row">{g.apps.map(tile)}</div></section>)}</div>
+        <div><AppTiles button={link} /></div>
       )}
     </div>
   );

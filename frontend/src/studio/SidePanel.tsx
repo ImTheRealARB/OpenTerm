@@ -41,6 +41,17 @@ function rowMenu(list: Watchlist, symbol: string): MenuSection[] {
   ];
 }
 
+/** What an empty watchlist shows: the company on the chart is one click away. `name` is made if there is none yet. */
+function AddFirst({ name, current, text = "This list is empty." }: { name: string; current?: string; text?: string }) {
+  return (
+    <div className="st-empty">
+      <span>{text}</span>
+      {current && <button type="button" className="st-btn pri" onClick={() => void editWatchlist(name, [current], [])}>Add {current}</button>}
+      <button type="button" className="st-pill" onClick={() => openSearch(`WL ${name} ADD `)}>{current ? "Add another company" : "Add a company"}</button>
+    </div>
+  );
+}
+
 function WatchRows({ list, current }: { list: Watchlist; current?: string }) {
   const quotes = useLive(list.symbols);
   const [sort, setSort] = useState<WlSort | null>(null);
@@ -98,7 +109,7 @@ function WatchRows({ list, current }: { list: Watchlist; current?: string }) {
             </div>
           );
         })}
-        {!shown.length && <div className="st-empty">This list is empty.</div>}
+        {!shown.length && <AddFirst name={list.name} current={current} />}
       </div>
       {menu && <Menu at={menu} sections={rowMenu(list, menu.symbol)} onClose={closeMenu} dense />}
     </>
@@ -154,7 +165,7 @@ function Watch({ current }: { current?: string }) {
     setPicked(n);
   };
   return (
-    <section className="st-watch" aria-label="Watchlist" data-testid="studio-watch">
+    <section className={"st-watch" + (lists && !name && !error && current ? " none" : "")} aria-label="Watchlist" data-testid="studio-watch">
       <header className="st-ph">
         <MenuButton label="Choose a watchlist" className="st-name" sections={() => [{ items: (lists ?? []).map((l) => ({ label: l.name, hint: String(l.count), on: l.name === name, run: () => pick(l.name) })) }, { items: [{ label: "New watchlist…", icon: "plus", run: () => openSearch("WL ") }] }]}>
           <b>{name ?? "Watchlist"}</b> <Icon name="caret" size={18} />
@@ -171,7 +182,7 @@ function Watch({ current }: { current?: string }) {
       {error ? (
         <div className="st-empty"><span className="err">{error}</span><button type="button" className="st-pill" onClick={() => setAgain((n) => n + 1)}>Try again</button></div>
       ) : lists && !name ? (
-        <div className="st-empty">You have no watchlist yet.<button type="button" className="st-pill" onClick={() => openSearch("WL MAIN ADD ")}>Create one</button></div>
+        <AddFirst name="MAIN" current={current} text="You have no watchlist yet. It keeps the prices you follow in view." />
       ) : (
         <>
           {list && <WatchRows key={list.name} list={list} current={current} />}
@@ -189,8 +200,8 @@ function Details({ symbol }: { symbol: string }) {
   const num = (v: number | null | undefined) => (v == null ? null : px(v));
   return (
     <section className="st-det" aria-label={`Details of ${symbol}`} data-testid="studio-details">
-      <div className="st-det-h"><i className="st-logo" aria-hidden="true">{symbol.replace(/[^A-Z0-9]/gi, "").slice(0, 2)}</i><div><b>{symbol}</b><span>{q?.name}</span></div></div>
-      {q?.exchange && <span className="st-chip">{q.exchange}</span>}
+      <div className="st-det-h"><b>{symbol}</b>{q?.exchange && <span className="st-chip">{q.exchange}</span>}</div>
+      <div className="st-det-n">{q?.name}</div>
       {row && !row.error && q && (
         <div className="st-det-p">
           <b>{px(price(row))}</b> <small>{q.currency}</small>
@@ -203,7 +214,6 @@ function Details({ symbol }: { symbol: string }) {
         <button type="button" className="st-pill" onClick={() => run(`${symbol} CN`)}>News</button>
         <button type="button" className="st-pill" onClick={() => run(`${symbol} FA`)}>Financials</button>
       </div>
-      <Headlines symbol={symbol} />
       {row && !row.error && q && (
         <>
           <h3>Key stats</h3>
@@ -218,6 +228,7 @@ function Details({ symbol }: { symbol: string }) {
           </div>
         </>
       )}
+      <Headlines symbol={symbol} />
     </section>
   );
 }

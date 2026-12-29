@@ -1,10 +1,12 @@
+import { useGuiView } from "../chart/guiParts";
 import { chromeKeyDown } from "../gui/chrome";
 import { showWelcome, startTour } from "../gui/onboarding";
 import { settingsStore } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { FUNCTIONS, FUNCTION_LIST, type FunctionProps } from "./registry";
 
-export default function Help({ args }: FunctionProps) {
+export default function Help({ panelId, args }: FunctionProps) {
+  const Page = useGuiView("help"); // GUI mode has a page of its own
   const terminal = useStore(settingsStore, (s) => s.shell === "terminal"); // the tour and the welcome card explain that mode's frame
   const code = args[0]?.toUpperCase();
   if (code) {
@@ -19,6 +21,7 @@ export default function Help({ args }: FunctionProps) {
       </div>
     );
   }
+  if (Page) return <Page panelId={panelId} args={args} />;
   return (
     <div>
       <h2>FUNCTIONS</h2>

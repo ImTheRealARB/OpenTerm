@@ -35,6 +35,8 @@ describe("a place for every screen", () => {
     expect(find("13F")).toEqual(["MGR BERKSHIRE"]);
     expect(find("cn").filter((x) => x === "CN")).toHaveLength(1);
     expect(find("zzzz")).toEqual([]);
+    expect(find("financials").slice(0, 2)).toEqual(["FA", "GF"]); // a section of the company page finds its screens
+    expect(findScreens("app", () => "One mapped and bootstrapped curve")).toEqual([]); // only the start of a word counts
     expect(find("  ")).toEqual([]);
   });
 });
@@ -45,6 +47,7 @@ describe("drawer tabs", () => {
     expect(tabOf(news, "N", ["TOP"])?.label).toBe("Top stories");
     expect(tabOf(news, "N", ["TRENDS"])?.label).toBe("Trends");
     expect(tabOf(news, "N", ["OIL"])).toBeUndefined();
+    expect(tabOf(news, "N", [], "AAPL")?.label).toBe("This company"); // `AAPL N` is the news of the company
     expect(tabOf(familyOf("ECO")!, "ECO", ["7", "MAJOR"])?.label).toBe("Economic");
     expect(tabOf(familyOf("WEI")!, "WEI", ["FUT"])?.label).toBe("Index futures");
     // A function with one tab keeps it lit whatever it shows.

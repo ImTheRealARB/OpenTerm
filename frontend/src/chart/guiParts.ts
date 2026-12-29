@@ -114,6 +114,9 @@ export interface GuiViews {
   tester: ComponentType<TesterProps>;
   screener: ComponentType<ScreenerBarProps>;
   symbolChart: ComponentType<SymbolChartProps>;
+  help: ComponentType<FunctionProps>;
+  /** `onKeys` shows the SETTINGS panel itself, which has the shortcut editor. */
+  settings: ComponentType<{ onKeys: () => void }>;
 }
 export const guiViews = createStore<Partial<GuiViews>>({});
 

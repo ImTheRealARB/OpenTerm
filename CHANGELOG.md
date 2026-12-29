@@ -2,6 +2,13 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## GUI mode is easier to use (2026-12-30)
+- A screen opens beside the chart and no longer covers it. The buttons at the right edge have names, and every button has a tooltip with its key.
+- The search box starts with examples to try, and it finds a company screen by the name of its section, such as `financials`.
+- New Help and Settings pages for GUI mode, with buttons and lists in place of typed commands. The new tab page shows recent securities, saved layouts and the apps.
+- An empty watchlist has a button that adds the company on the chart. The candle length menu is one small table.
+- Fixed: the values above the chart stayed on the last candle under the mouse after the mouse had left. They now go back to the newest candle.
+
 ## A chart-first GUI mode, and new names for the modes (2026-12-29)
 - New GUI mode: one large chart with toolbars, drawing tools you place with clicks, a watchlist with details, tabs, a start page, and a drawer for every other screen. Typing opens a search box. It has a dark and a light theme.
 - The chart in GUI mode has a legend with live values, a right-click menu, a settings window (colours, grid, scales, margins, alerts, events) and a toolbar for the selected drawing. Drawings now store a colour, a width and a line style, and the other modes show them too.

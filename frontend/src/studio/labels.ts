@@ -1,5 +1,6 @@
 /** Small pure text helpers of the GUI shell's bars (no DOM, so vitest runs them). */
 import type { ChartType } from "../chart/chartTypes";
+import type { Settings } from "../settings/schema";
 
 /** Chart types in the menu, grouped by how they look. `TYPE_GROUPS` must hold every type (labels.test.ts checks it). */
 export const TYPE_GROUPS: ChartType[][] = [
@@ -9,6 +10,12 @@ export const TYPE_GROUPS: ChartType[][] = [
 /** The short interval text on the button: "D", "1h", "5m". */
 export const intervalLabel = (id: string): string =>
   ({ "1d": "D", "1wk": "W", "2wk": "2W", "1mo": "M", "3mo": "3M", "12mo": "12M", "60m": "1h", "2d": "2D", "3d": "3D" })[id] ?? id;
+
+/** The candle lengths by unit: [the token GP knows, the text of its button]. labels.test.ts checks that none of GP's choices is missing. */
+export const INTERVAL_ROWS: [string, [string, string][]][] = [
+  ["Seconds", [["1s", "1"]]], ["Minutes", [["5m", "5"], ["15m", "15"], ["30m", "30"]]], ["Hours", [["60m", "1"], ["2h", "2"], ["3h", "3"], ["4h", "4"], ["6h", "6"], ["8h", "8"], ["12h", "12"]]],
+  ["Days", [["1d", "1"], ["2d", "2"], ["3d", "3"]]], ["Weeks", [["1wk", "1"], ["2wk", "2"]]], ["Months", [["1mo", "1"], ["3mo", "3"], ["12mo", "12"]]],
+];
 
 /** Sentence case for a constant written in capitals: "DATA DELAYED. NOT ADVICE." -> "Data delayed. Not advice." */
 export const sentence = (s: string): string => s.toLowerCase().replace(/(^|\. )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
@@ -46,3 +53,19 @@ export function sortSymbols(symbols: readonly string[], sort: WlSort | null, val
   if (sort.by === "symbol") return [...symbols].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0) * sort.dir);
   return symbols.map((s) => [s, value(s, sort.by)] as const).sort(([, a], [, b]) => (a === null ? (b === null ? 0 : 1) : b === null ? -1 : (a - b) * sort.dir)).map(([s]) => s);
 }
+
+/** "Undo (Ctrl+Z)" -> the words and the key apart, for the tooltip. Brackets that hold no key stay in the text. */
+export function splitTip(title: string): { text: string; keys: string } {
+  const m = /^(.*\S)\s*\(((?:Ctrl|Alt|Shift)\+[^()]+|F\d+|[^\sA-Za-z0-9])\)$/.exec(title);
+  return m ? { text: m[1], keys: m[2] } : { text: title, keys: "" };
+}
+
+/** The three interface modes in words. */
+export const MODES: Record<Settings["shell"], string> = { gui: "GUI", terminal: "Terminal", keyboard: "Keyboard only" };
+
+/** Ways to write a number, named by an example. The two marks are one choice here, so they can never be the same. */
+export const NUMBER_STYLES: { id: string; format: Settings["numberFormat"] }[] = [
+  { id: "1,234,567.89", format: { thousands: ",", decimal: "." } }, { id: "1.234.567,89", format: { thousands: ".", decimal: "," } }, { id: "1 234 567.89", format: { thousands: " ", decimal: "." } },
+  { id: "1 234 567,89", format: { thousands: " ", decimal: "," } }, { id: "1'234'567.89", format: { thousands: "'", decimal: "." } }, { id: "1234567.89", format: { thousands: "", decimal: "." } },
+];
+export const numberStyle = (f: Settings["numberFormat"]): string => `1${f.thousands}234${f.thousands}567${f.decimal}89`;

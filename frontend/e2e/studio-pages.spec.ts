@@ -64,7 +64,7 @@ test("a paper order takes two steps, and a double click on Review sends nothing"
 test("changing a reviewed order takes the send button away", async ({ page }) => {
   await setup(page);
   await mockOrders(page);
-  await page.getByTestId("studio-top").getByRole("button", { name: "Paper trade" }).click();
+  await page.getByTestId("paper-boxes").getByRole("button", { name: "Buy" }).click();
   await ticket(page).getByLabel("Shares").fill("5");
   await ticket(page).getByRole("button", { name: "Review order" }).click();
   await expect(ticket(page).getByRole("button", { name: /^Send paper/ })).toBeVisible();
@@ -76,7 +76,7 @@ test("changing a reviewed order takes the send button away", async ({ page }) =>
 test("an order over the limits is refused with the reason, and the limits can be changed", async ({ page }) => {
   await setup(page);
   const account = await mockOrders(page, { symbols: [] });
-  await page.getByTestId("studio-top").getByRole("button", { name: "Paper trade" }).click();
+  await page.getByTestId("paper-boxes").getByRole("button", { name: "Buy" }).click();
   await ticket(page).getByLabel("Shares").fill("5");
   await ticket(page).getByRole("button", { name: "Review order" }).click();
   await expect(page.getByTestId("ticket-review")).toContainText("AAPL is not on the allowlist");

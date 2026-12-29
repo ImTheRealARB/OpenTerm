@@ -99,8 +99,9 @@ export function Menu({ anchor, at, side, sections, onClose, dense, children }: {
 }
 
 /** A toolbar button that opens a menu. `label` is its name for screen readers and its tooltip. */
-export function MenuButton({ label, className, side, dense, sections, body, children, testid }: {
-  label: string; className?: string; side?: "right" | "left"; dense?: boolean; testid?: string; children: ReactNode;
+/** `caret` draws the small arrow that says "there is a list here". */
+export function MenuButton({ label, className, side, dense, sections, body, children, testid, caret }: {
+  label: string; className?: string; side?: "right" | "left"; dense?: boolean; testid?: string; caret?: boolean; children: ReactNode;
   sections?: () => MenuSection[]; body?: (close: () => void) => ReactNode;
 }) {
   const [at, setAt] = useState<HTMLElement | null>(null);
@@ -109,6 +110,7 @@ export function MenuButton({ label, className, side, dense, sections, body, chil
     <>
       <button type="button" className={(className ?? "st-b") + (at ? " open" : "")} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={!!at} data-testid={testid} onClick={(e) => setAt(at ? null : e.currentTarget)}>
         {children}
+        {caret && <Icon name="caret" size={14} />}
       </button>
       {at && (
         <Menu anchor={at} side={side} dense={dense} sections={sections?.()} onClose={close}>

@@ -109,7 +109,7 @@ export const ASKS: Readonly<Record<string, Ask>> = {
   FLT: { fields: [{ label: "City", only: true, hint: "London", picks: [["New York", "NYC"], ["Dubai", "DUBAI"], ["Singapore", "SINGAPORE"], ["Mumbai", "MUMBAI"], ["Bengaluru", "BENGALURU"], ["Frankfurt", "FRANKFURT"]] }] },
   // News, AI
   N: { go: "Search", fields: [{ label: "Search the news", needed: true, wide: true, skip: ["TOP", "TRENDS"], hint: "oil, TCS, interest rates" }] },
-  AI: { go: "Ask", fields: [{ label: "Your question", needed: true, wide: true, hint: "How did Apple's margins change over five years?" }] },
+  AI: { go: "Ask", fields: [{ label: "Your question", needed: true, wide: true, hint: "How did Apple's margins change over five years?", picks: [["What moved the market today?", "What moved the market today?"], ["Is Apple expensive against its past?", "Is Apple expensive against its own past?"], ["What are the risks in Tesla's last annual report?", "What are the risks in Tesla's last annual report?"]] }] },
   THESIS: { verb: "ADD", go: "Add", fields: [{ label: "Ticker", needed: true, hint: "AAPL" }, { label: "Why I own it, or would", needed: true, wide: true }] },
   RES: { go: "Search", fields: [{ label: "Words", wide: true, hint: "inflation" }] },
   // Filings and public records

@@ -2,28 +2,29 @@ import "./studio.css"; // with this chunk, so the other two shells never downloa
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { Message } from "../components/TopBar";
 import { Node } from "../components/Workspace";
-import { FUNCTIONS } from "../functions/registry";
 import { useTabsOn } from "../gui/tabsState";
-import { shortTitle } from "../gui/titleText";
 import { displayVersion } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { currentView, focusPanel, historyStep, removeLeaf, workspace, type Layout } from "../state/workspace";
 import { chartOverlay, guiViews } from "../chart/guiParts";
 import { BottomBar } from "./BottomBar";
 import { ChartOverlay } from "./ChartOverlay";
-import { run } from "./actions";
 import { ChartGrid } from "./ChartGrid";
 import { Dock } from "./Dock";
 import { gridOf } from "./grids";
-import { familyOf, tabOf } from "./families";
 import { Icon } from "./icons";
 import { AlertDialog } from "./AlertDialog";
 import { IndicatorsDialog } from "./IndicatorsDialog";
 import { Search } from "./Search";
 import { LeftTools } from "./LeftTools";
 import { NewTab } from "./NewTab";
+import { HelpPage } from "./HelpPage";
+import { SettingsPage } from "./SettingsPage";
 import { RightRail } from "./RightRail";
-import { Screen, ScreenButtons, useOnPage } from "./Screen";
+import { isChart } from "./route";
+import { Screen, useOnPage } from "./Screen";
+import { ScreenHead, screenName } from "./ScreenHead";
+import { Tips } from "./Tips";
 import { ScreenerBar } from "./ScreenerBar";
 import { SidePanel } from "./SidePanel";
 import { openDialog } from "./Dialog";
@@ -36,7 +37,7 @@ import { Trade } from "./Trade";
 
 // Fill the slots of the other screens as this chunk loads, before any of them renders in this shell.
 chartOverlay.set(() => ChartOverlay);
-guiViews.set(() => ({ trade: Trade, tester: Tester, screener: ScreenerBar, symbolChart: SymbolChart }));
+guiViews.set(() => ({ trade: Trade, tester: Tester, screener: ScreenerBar, symbolChart: SymbolChart, help: HelpPage, settings: SettingsPage }));
 
 /** The main area: one tab at full size, or every main panel side by side. The drawer's and the bottom panel's panels are never drawn here. */
 function Main() {
@@ -45,44 +46,37 @@ function Main() {
   const layout = useStore(workspace, (s) => s.layout);
   const maximized = useStore(workspace, (s) => s.maximized);
   const empty = useStore(workspace, (s) => !currentView(s.panels[id]).fn);
+  const page = useOnPage(id);
+  // The chart has the toolbars and a company page its own head; every other screen gets the common one.
+  const headed = useStore(workspace, (s) => !isChart(currentView(s.panels[id]).fn)) && !page;
   const tabs = useTabsOn();
   const grid = useStore(workspace, (s) => gridOf(s, id).join(","));
   if (tabs && grid && maximized === null) return <ChartGrid ids={grid.split(",").map(Number)} />;
   if (tabs && empty) return <NewTab key={id} />;
-  if (tabs || maximized === id) return <Screen key={id} id={id} />;
+  if (tabs || maximized === id) return <Screen key={id} id={id} head={headed && <ScreenHead id={id} />} />;
   return <Node node={aside.reduce<Layout>((l, x) => (x === null ? l : (removeLeaf(l, x) ?? l)), layout)} />;
 }
 
-/** Any screen that is not the chart, over the right half of the window. */
+/** Any screen that is not the chart, beside it. The chart gets narrower instead of being covered: its newest prices are at its right edge. */
 function Drawer({ id }: { id: number }) {
-  const v = useStore(workspace, (s) => currentView(s.panels[id]));
-  const page = useOnPage(id);
+  const fn = useStore(workspace, (s) => currentView(s.panels[id]).fn);
   const back = useStore(workspace, (s) => s.panels[id].pos > 0);
-  const family = page ? undefined : familyOf(v.fn);
-  const tab = family && tabOf(family, v.fn, v.args);
+  const page = useOnPage(id);
   const main = useMainId();
-  const symbol = useStore(workspace, (s) => currentView(s.panels[main]).security?.symbol);
-  // The app's name: the lit tab below says which of its screens this is.
-  const title = family?.name ?? (v.fn ? shortTitle(FUNCTIONS.get(v.fn)?.title ?? v.fn) : "");
+  // The chart next to it shows this company's price already.
+  const same = useStore(workspace, (s) => currentView(s.panels[id]).security?.symbol === currentView(s.panels[main]).security?.symbol);
+  const lead = back && <button type="button" className="st-i" aria-label="Back" title="Back to the screen before" onClick={() => { focusPanel(id); historyStep(-1); }}><Icon name="arrowLeft" size={22} /></button>;
+  const ends = (
+    <>
+      <button type="button" className="st-i" aria-label="Open as a tab" title="Open as a tab" onClick={drawerToTab}><Icon name="tab" size={22} /></button>
+      <button type="button" className="st-i" aria-label="Close" title="Close (Alt+W)" data-testid="drawer-close" onClick={closeDrawer}><Icon name="close" size={22} /></button>
+    </>
+  );
+  // A company page has a head of its own (SymbolHead), so only the drawer's buttons stand above it.
+  const head = page ? <header className="st-dh">{lead}<b>{screenName(fn)}</b><span className="st-fill" />{ends}</header> : <ScreenHead id={id} lead={lead}>{ends}</ScreenHead>;
   return (
-    <section className="st-drawer" aria-label={title} data-testid="studio-drawer">
-      <header className="st-dh">
-        {back && <button type="button" className="st-i" aria-label="Back" title="Back to the screen before" onClick={() => { focusPanel(id); historyStep(-1); }}><Icon name="back" size={24} /></button>}
-        <b>{title}</b>
-        <i className="st-code">{v.fn}</i>
-        <span className="st-fill" />
-        {!page && <ScreenButtons id={id} />}
-        <button type="button" className="st-i" aria-label="Open as a tab" title="Open as a tab" onClick={drawerToTab}><Icon name="tab" size={24} /></button>
-        <button type="button" className="st-i" aria-label="Close" title="Close (Alt+W)" data-testid="drawer-close" onClick={closeDrawer}><Icon name="close" size={24} /></button>
-      </header>
-      {family && (
-        <div className="st-fam" role="tablist" aria-label={family.name}>
-          {family.tabs.map((t) => (
-            <button key={t.label} type="button" role="tab" aria-selected={t === tab} disabled={t.needsSymbol && !symbol} title={t.needsSymbol && !symbol ? "Open a chart of a company first" : undefined} onClick={() => run(t.run)}>{t.label}</button>
-          ))}
-        </div>
-      )}
-      <Screen key={id} id={id} />
+    <section className={"st-drawer" + (same ? " same" : "")} aria-label={screenName(fn)} data-testid="studio-drawer">
+      <Screen key={id} id={id} head={head} />
     </section>
   );
 }
@@ -99,7 +93,7 @@ export function Studio({ children }: { children?: ReactNode }) {
   const dialog = useStore(openDialog, (d) => d);
   const drawing = useStore(workspace, (s) => currentView(s.panels[id]).fn === "GP");
   return (
-    <div className={"st" + (side ? " has-side" : "") + (drawing ? " has-left" : "")} data-testid="studio">
+    <div className={"st" + (side ? " has-side" : "") + (drawing ? " has-left" : "") + (drawer !== null ? " has-drawer" : "")} data-testid="studio">
       <Tabs />
       <TopTools />
       {drawing && <LeftTools />}
@@ -124,6 +118,7 @@ export function Studio({ children }: { children?: ReactNode }) {
       {dialog?.kind === "alert" && <AlertDialog key={dialog.symbol} symbol={dialog.symbol} price={dialog.price} />}
       {dialog?.kind === "indicators" && <IndicatorsDialog />}
       <Message />
+      <Tips />
     </div>
   );
 }

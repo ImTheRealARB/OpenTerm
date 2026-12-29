@@ -110,6 +110,8 @@ export function setShell(shell: Shell): void {
 }
 
 /** True in every shell that has buttons and menus (all but "keyboard"). Panels use it to add plain words, toolbars and tips. */
+/** Is this GUI mode? (`useGuiShell` is true in Terminal mode too.) */
+export const useStudio = (): boolean => useStore(settingsStore, (s) => s.shell === "gui");
 export const useGuiShell = (): boolean => useStore(settingsStore, (s) => s.shell !== "keyboard");
 
 /** Alt+G: the next shell in the list. */

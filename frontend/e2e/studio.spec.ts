@@ -59,7 +59,7 @@ test("typing anywhere opens the search box; a screen's code opens it, for the ch
 test("one Esc closes the search box", async ({ page }) => {
   await setup(page);
   await page.getByTestId("studio-symbol").click();
-  await page.keyboard.type("app");
+  await page.keyboard.type("news");
   await expect(page.locator(".ac")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#cmdline")).not.toBeFocused();
@@ -80,8 +80,11 @@ test("a watchlist row changes the chart's security and keeps its range and indic
 test("no watchlist yet: the panel says so and offers to make one", async ({ page }) => {
   await setup(page, { lists: false });
   await expect(page.getByTestId("studio-watch")).toContainText("You have no watchlist yet");
-  await page.getByRole("button", { name: "Create one" }).click();
+  await page.getByRole("button", { name: "Add another company" }).click();
   await expect(page.locator("#cmdline")).toHaveValue("WL MAIN ADD ");
+  await page.keyboard.press("Escape");
+  const [sent] = await Promise.all([page.waitForRequest((r) => /watchlists\/MAIN/.test(r.url()) && r.method() !== "GET"), page.getByRole("button", { name: "Add AAPL" }).click()]);
+  expect(sent.postDataJSON()).toMatchObject({ add: ["AAPL"] });
 });
 
 test("the toolbar menus change candle length and chart type, and work from the keyboard", async ({ page }) => {
@@ -89,7 +92,7 @@ test("the toolbar menus change candle length and chart type, and work from the k
   await expect(legend(page)).toContainText("AAPL");
   await page.getByTestId("studio-interval").click();
   await page.getByRole("menuitem", { name: "Weekly", exact: true }).click();
-  await expect(page.getByTestId("studio-interval")).toHaveText("W");
+  await expect(page.getByTestId("studio-interval")).toHaveText("1W");
   await page.getByTestId("studio-type").focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("studio-menu")).toBeVisible();
@@ -129,7 +132,7 @@ test("the drawer can become a tab, a new tab shows the start page, and tabs clos
   await page.getByRole("button", { name: "New tab" }).click();
   await expect(page.getByTestId("studio-new")).toBeVisible();
   await page.getByTestId("studio-new").getByRole("button", { name: "Calendars" }).click();
-  await expect(main(page)).toHaveAttribute("data-fn", "CAL"); // an empty tab is filled, no drawer
+  await expect(main(page)).toHaveAttribute("data-fn", "ECO"); // an empty tab is filled, no drawer
   await page.getByRole("button", { name: /^Close tab/ }).last().click();
   await expect(page.getByTestId("studio-tabs").getByRole("tab")).toHaveCount(2);
 });
@@ -528,4 +531,84 @@ test("alert dialog: says what it will do, warns when it is true already, and sen
   await dlg.getByRole("textbox", { name: "Word" }).fill("recall");
   await page.keyboard.press("Enter");
   await expect.poll(() => sent).toEqual([{ symbol: "AAPL", op: "<", unit: "pct", value: -7 }, { word: "recall", symbol: "AAPL" }]);
+});
+
+test("a screen opens beside the chart, not over it, and shares its place with the side panel", async ({ page }) => {
+  await setup(page);
+  await page.getByTestId("rail-CAL").click();
+  const [chart, side, rail] = await Promise.all([main(page), drawer(page), page.getByTestId("studio-rail")].map(async (l) => (await l.boundingBox())!));
+  expect(chart.x + chart.width).toBeLessThanOrEqual(side.x + 1);
+  expect(side.x + side.width).toBeLessThanOrEqual(rail.x + 1);
+  expect(chart.width).toBeGreaterThan(400);
+  await expect(page.getByTestId("studio-side")).toBeHidden();
+  await page.getByTestId("rail-watch").click(); // the side panel takes the place back
+  await expect(drawer(page)).toHaveCount(0);
+  await expect(page.getByTestId("studio-side")).toBeVisible();
+});
+
+test("the legend goes back to the newest candle when the pointer leaves the chart", async ({ page }) => {
+  await setup(page);
+  const values = page.locator(".st-lg-v").first();
+  await expect(values).toContainText("C");
+  const newest = await values.innerText();
+  const c = await canvas(page);
+  await page.mouse.move(c.x + 80, c.y + 200);
+  await expect(values).not.toHaveText(newest);
+  await page.getByTestId("rail-HELP").hover();
+  await expect(values).toHaveText(newest);
+});
+
+test("a button's tooltip shows its name and key, and the button keeps its title afterwards", async ({ page }) => {
+  await setup(page);
+  const button = page.getByTestId("rail-CAL");
+  const title = (await button.getAttribute("title"))!;
+  await button.hover();
+  await expect(page.getByTestId("studio-tip")).toHaveText(title);
+  await expect(button).toHaveAttribute("title", ""); // else the browser would show a second one
+  await page.mouse.move(300, 300);
+  await expect(page.getByTestId("studio-tip")).toHaveCount(0);
+  await expect(button).toHaveAttribute("title", title);
+});
+
+test("the empty search box offers examples, and one click opens one", async ({ page }) => {
+  await setup(page);
+  await page.getByTestId("studio-symbol").click();
+  await page.locator(".st-try").getByRole("button", { name: /Biggest movers/ }).click();
+  await expect(drawer(page).locator(".panel")).toHaveAttribute("data-fn", "MOV");
+  await expect(page.locator("#cmdline")).not.toBeFocused();
+});
+
+test("a word that is a section of the company page finds its screens, below the plain-English reading", async ({ page }) => {
+  await setup(page);
+  await page.getByTestId("studio-symbol").click();
+  await page.keyboard.type("financials");
+  await expect(page.locator(".ac")).toContainText("Statements");
+  await page.waitForTimeout(600); // the reading arrives later and must not take the rows away
+  await expect(page.locator(".ac")).toContainText("Statements");
+});
+
+test("Settings are plain controls that apply at once, and the shortcut editor is one click away", async ({ page }) => {
+  await setup(page);
+  await page.getByTestId("studio-main-menu").click();
+  await page.getByRole("menuitem", { name: "App settings" }).click();
+  const settings = page.getByTestId("studio-settings");
+  await settings.getByLabel("Theme").selectOption({ label: "Light" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await settings.getByLabel("Number style").selectOption("1.234.567,89");
+  await expect(settings.getByLabel("Number style")).toHaveValue("1.234.567,89");
+  await settings.getByRole("button", { name: "Change shortcuts" }).click();
+  await expect(drawer(page).locator("tr[data-row='maximize']")).toBeVisible();
+  await expect(drawer(page).getByRole("button", { name: "Back to Settings" })).toBeInViewport();
+  await drawer(page).getByRole("button", { name: "Back to Settings" }).click();
+  await expect(settings).toBeVisible();
+});
+
+test("Help starts with things to do, and each button does its thing", async ({ page }) => {
+  await setup(page);
+  await page.getByTestId("rail-HELP").click();
+  await page.getByTestId("studio-help").getByRole("button", { name: "New alert" }).click();
+  await expect(page.getByRole("dialog", { name: /alert/i })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("studio-help").getByRole("button", { name: "Watchlist" }).click();
+  await expect(page.getByTestId("studio-side")).toBeVisible();
 });

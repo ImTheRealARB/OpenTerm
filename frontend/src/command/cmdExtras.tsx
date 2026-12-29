@@ -18,6 +18,8 @@ export interface Suggestion {
   kind: "FUNC" | "RECENT" | "SEC" | "LAYOUT" | "LIST" | "ARG" | "NL" | "MEAN";
   /** SEC: the search result itself, for the GUI shell's richer rows. */
   hit?: import("../net/types").SearchHit;
+  /** FUNC: the icon of the screen's app, in the GUI shell. */
+  icon?: string;
 }
 
 export interface Ui {

@@ -46,7 +46,7 @@ function Form({ id, fn, ask, args }: { id: number; fn: string; ask: Ask; args: r
   // One open field with a few usual answers: those are buttons too, so the commonest question takes one click.
   const only = ask.fields.length === 1 && !ask.fields[0].only ? [...(ask.fields[0].picks ?? []), ...own(ask.fields[0])].slice(0, 8) : [];
   return (
-    <form className="st-ask" data-testid="studio-ask" onSubmit={submit} onKeyDown={keepKeys}>
+    <form className={"st-ask" + (ask.fields.length === 1 ? " one" : "")} data-testid="studio-ask" onSubmit={submit} onKeyDown={keepKeys}>
       {ask.fields.map((f, i) => {
         const picks = [...(f.picks ?? []), ...own(f)];
         return (

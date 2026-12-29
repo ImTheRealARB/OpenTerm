@@ -14,7 +14,7 @@ import { latestChartShot } from "../chart/shot";
 import { prefillCommand } from "../components/CommandLine";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { gauges } from "../perf/metrics";
-import { settingsStore } from "../settings/runtime";
+import { settingsStore, useStudio } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { setPendingDraft } from "../bt/draftHandoff";
 import { navigate, replaceView } from "../state/workspace";
@@ -166,6 +166,7 @@ function TurnView({ t }: { t: Turn }) {
 }
 
 export default function AI({ panelId, args, security }: FunctionProps) {
+  const studio = useStudio();
   const ai = useStore(settingsStore, (s) => s.ai);
   // The chat and the loaded document live in per-panel memory, not in useState: a typed command
   // (`AI what drove margins?`) remounts the panel, and component state would be wiped with it.
@@ -425,7 +426,7 @@ export default function AI({ panelId, args, security }: FunctionProps) {
       <div className="ai-log" ref={log}>
         {turns.length === 0 && (
           <div className="dim">
-            ASK ABOUT QUOTES, FILINGS, NEWS, YOUR PORTFOLIO OR A BACKTEST. EVERY NUMBER COMES FROM A TOOL CALL SHOWN BELOW THE QUESTION; AN ANSWER WITH NO TOOL DATA SAYS UNGROUNDED.
+            {studio ? "It looks things up in OpenTerm and lists each lookup under the question. An answer without any lookup is marked UNGROUNDED." : "ASK ABOUT QUOTES, FILINGS, NEWS, YOUR PORTFOLIO OR A BACKTEST. EVERY NUMBER COMES FROM A TOOL CALL SHOWN BELOW THE QUESTION; AN ANSWER WITH NO TOOL DATA SAYS UNGROUNDED."}
           </div>
         )}
         {turns.map((t, i) => (
