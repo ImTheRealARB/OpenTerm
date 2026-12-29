@@ -23,6 +23,27 @@ test("a screen opens in the drawer, the chart stays, and closing the drawer leav
   expect(errors).toEqual([]);
 });
 
+test("a ticker on its own opens the chart: from the home page, and from a drawer without losing the indicators", async ({ page }) => {
+  const type = async (text: string) => {
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type(text);
+    await page.keyboard.press("Enter");
+  };
+  const home = { layout: { t: "leaf", id: 1 }, panels: { 1: { id: 1, views: [{ fn: "HOME", args: [] }], pos: 0 } }, focus: 1, maximized: null };
+  await setup(page, { workspace: home });
+  await expect(main(page)).toHaveAttribute("data-fn", "HOME");
+  await type("AAPL");
+  await expect(main(page)).toHaveAttribute("data-fn", "GP");
+  await expect(legend(page)).toContainText("AAPL");
+  await type("AAPL GP 5Y SMA20");
+  await expect.poll(() => chartArgs(page)).toBe("5Y SMA20");
+  await page.getByTestId("rail-CAL").click();
+  await expect(drawer(page).locator(".panel")).toHaveAttribute("data-fn", "CAL");
+  await type("MSFT");
+  await expect(legend(page)).toContainText("MSFT");
+  expect(await chartArgs(page)).toBe("5Y SMA20");
+});
+
 test("typing anywhere opens the search box; a screen's code opens it, for the chart's security", async ({ page }) => {
   await setup(page);
   await expect(legend(page)).toContainText("AAPL");

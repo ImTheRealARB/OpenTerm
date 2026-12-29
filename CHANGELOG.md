@@ -16,6 +16,7 @@ Format: newest first, one section per phase. Details for each release are in `do
 - Two new drawing tools: a brush and icons. GUI mode can zoom in to a box you draw.
 - Fixed: two charts of the same security overwrote each other's drawings. Fixed: a drawing point between two bars (a daily drawing on weekly bars, or a holiday) was drawn at the left edge of the chart.
 - The mode that was called GUI is now Terminal mode. The old Terminal mode is now Keyboard only mode. `Alt+G` steps through all three.
+- In GUI mode a ticker on its own (`AAPL`, or `apple`) opens the chart. `AAPL DES` opens the company page. In the other modes a ticker still opens the company page.
 - Type `GUI`, `TERMINAL` or `KEYBOARD` to switch modes (`gui mode`, `MODE GUI` and `switch to terminal mode` work too). The top row of Terminal mode has a `GUI mode` button.
 - `SETTINGS MODE KEYBOARD` and `SETTINGS MODE TERMINAL` replace `SETTINGS MODE TERMINAL` and `SETTINGS MODE GUI`. Your saved choice is converted, so OpenTerm opens in the same screen as before.
 - The tour card no longer runs off the bottom of the screen.

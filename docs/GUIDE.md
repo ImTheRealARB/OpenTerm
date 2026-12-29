@@ -57,7 +57,7 @@ OpenTerm has three modes. All show the same data, in the same colours. To switch
 ![GUI mode: the chart in the middle, the drawing tools on the left and the watchlist on the right](screenshots/gui-chart.png)
 
 - **GUI mode** is the default. Start here if you are new. It is built around one large chart. The tools are on the left and the watchlist is on the right. Other screens open in a drawer over the
-  right half of the window, so the chart stays. Start typing to search a company or a screen. The round button at the bottom right opens all apps.
+  right half of the window, so the chart stays. Start typing to search a company or a screen. A ticker on its own, such as `AAPL`, opens its chart. The round button at the bottom right opens all apps.
   Type there to find a screen by name, or press **All screens** for the full list. The arrow keys move between the apps. Many screens have a small
   form at the top: pick an answer or type one, then press the button next to it. The arrow and the round arrow in the header save the table as CSV
   and load the data again.
@@ -245,7 +245,7 @@ In a chart, `1` to `8` change the date range. Each panel lists its own keys in i
 
 ### Research a company
 
-1. Type `AAPL` to open the company page (`DES`). It shows the price, a one-year chart, key figures, four years of accounts,
+1. Type `AAPL DES` to open the company page. It shows the price, a one-year chart, key figures, four years of accounts,
    the newest headlines, the main holders and a description. It works the same way for an Indian company: `RELIANCE.NS`.
    Press `J` and `K` to move through the headlines and `Enter` to open one. The link at the top right of each part, such as
    `FA >`, opens the full screen.
