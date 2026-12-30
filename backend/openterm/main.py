@@ -118,7 +118,7 @@ async def lifespan(app: FastAPI):
     service = DataService(router, cache, ttl={
         "quote": c.get("quote_ttl_s", 5), "intraday": c.get("intraday_ttl_s", 60),
         "daily": c.get("daily_ttl_s", 3600), "search": c.get("search_ttl_s", 86400),
-        "news": c.get("news_ttl_s", 120), "movers": c.get("movers_ttl_s", 60), "crypto": c.get("crypto_ttl_s", 60),
+        "news": c.get("news_ttl_s", 60), "movers": c.get("movers_ttl_s", 60), "crypto": c.get("crypto_ttl_s", 60),
     })
     # --- Phase 6: SEC / ownership TTLs ---
     service.ttl.update({k: c.get(f"{k}_ttl_s", v) for k, v in service.PHASE6_TTL.items()})

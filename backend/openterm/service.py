@@ -26,7 +26,7 @@ from .providers import macro as _macro
 from .providers import yahoo_statements
 from .providers.base import ProviderError
 from .providers.crypto import VS
-from .providers.news import merge, name_query
+from .providers.news import mentions_company, merge, name_query
 from .providers.sec import US_ONLY, sec_ticker, store_from  # Phase 6
 from .ranges import normalize
 from .resample import RESAMPLED, ResampleError, resample
@@ -59,6 +59,13 @@ def envelope(value: dict, stored_at: float, stale: bool) -> dict:
     return env
 
 
+def _feed_counts(out: dict) -> dict:
+    """`feeds_ok` / `feeds_total` for an answer made from publisher feeds; nothing for the other sources (they have no feeds)."""
+    if "total" not in out:
+        return {}
+    return {"feeds_ok": out["total"] - len(out["failed"]) - len(out["missing"]), "feeds_total": out["total"]}
+
+
 class DataService:
     def __init__(self, router: Router, cache: Cache, ttl: dict[str, float] | None = None):
         self.router = router
@@ -72,7 +79,7 @@ class DataService:
         self.cache = cache
         self.ttl = {
             "quote": 5.0, "intraday": 60.0, "daily": 3600.0, "search": 86400.0, "profile": 86400.0,
-            "news": 120.0, "movers": 60.0, "crypto": 60.0, **(ttl or {}),
+            "news": 60.0, "movers": 60.0, "crypto": 60.0, **(ttl or {}),
         }
         self._inflight: dict[str, asyncio.Future] = {}
         self.rest_at: dict[str, float] = {}  # quote key -> when its REST snapshot was fetched (ticks refresh the price, not this)
@@ -320,9 +327,9 @@ class DataService:
             return {
                 "data": {
                     "kind": "pool", "query": f.q, "items": [i.model_dump() for i in items], "failed": out["failed"],
-                    "feeds_ok": out["total"] - len(out["failed"]), "feeds_total": out["total"], "filters": f._asdict(),
+                    **_feed_counts(out), "filters": f._asdict(),
                 },
-                "source": "rss", "fallback_from": failed_sources,
+                "source": "rss", "fallback_from": failed_sources, "stale": bool(out.get("missing")),
             }
 
         # Tech and crypto feeds move fastest, so their answers are kept 30 s; the rest 60 s.
@@ -347,11 +354,12 @@ class DataService:
             # waiting to be a fallback. Without a key it does not support the capability and nothing changes.
             # An NSE/BSE company is also searched by NAME (see `_name_news`). Then every quick source is asked at once, and the
             # one-at-a-time chain below (it ends in GDELT, 5-15 s) runs only when none of them had a headline.
+            # The Indian feeds are read for its name too (`_feed_news`): the search is often half a day behind them.
             by_name = kind == "symbol" and arg.endswith((".NS", ".BO")) and not PIN.get()
             extras = [
                 p for p in self.router.candidates(cap, arg) if getattr(p, "has_key", False) or (by_name and p.name != "gdelt")
             ] if kind != "keyword" and not PIN.get() else []
-            asked = [self._extra_news(p, call) for p in extras] + ([self._name_news(arg)] if by_name else [])
+            asked = [self._extra_news(p, call) for p in extras] + ([self._name_news(arg), self._feed_news(arg)] if by_name else [])
             extra_results = await asyncio.gather(*asked) if asked else []
             found_any = any(items for items, _ in extra_results)
             if by_name and found_any:
@@ -368,9 +376,9 @@ class DataService:
             if extra_results:
                 items = merge(items)
             return {
-                "data": {"kind": kind, "query": arg, "items": [i.model_dump() for i in items], "failed": feeds},
+                "data": {"kind": kind, "query": arg, "items": [i.model_dump() for i in items], "failed": feeds, **_feed_counts(out)},
                 "source": "+".join(sorted({i.source.split(":")[0] for i in items})) if extra_results else (items[0].source if items else None),
-                "fallback_from": failed,
+                "fallback_from": failed, "stale": bool(out.get("missing")),
             }
 
         try:
@@ -391,17 +399,30 @@ class DataService:
         """Headlines found by the company's NAME. Ticker feeds hardly cover Indian listings (RELIANCE.NS: none), while a search for
         "Reliance Industries" finds about 20 a day old or less. Same answer shape as `_extra_news`."""
         search = next((p for p in self.router.candidates("news_keyword") if p.name != "gdelt"), None)  # GDELT is too slow to wait for
-        if search is None:
+        if search is None or not (name := await self._company_name(symbol)):
+            return [], None  # no name, so nothing to search for; the ticker feeds still answer
+        return await self._extra_news(search, lambda p: p.news_keyword(name_query(name)))
+
+    async def _feed_news(self, symbol: str) -> tuple[list, str | None]:
+        """Headlines about an Indian company in the Indian feeds themselves. They are minutes old, while the search engine can be half
+        a day behind. No extra requests in normal use: the provider keeps every feed's last answer for a minute."""
+        feeds = next(iter(self.router.candidates("news_pool")), None)
+        if feeds is None or not (name := await self._company_name(symbol)):
             return [], None
+        try:
+            out = await self.router.attempt(feeds, lambda p: p.news_pool("india"))
+        except ProviderError:
+            return [], "INDIAN FEEDS"
+        ticker = symbol.rsplit(".", 1)[0]
+        return [i for _, found in out["pool"] for i in found if mentions_company(i, name, ticker)], None
+
+    async def _company_name(self, symbol: str) -> str | None:
         try:
             # Its own `collect` scope: the headlines are not older because the profile that gave the name was cached yesterday.
             with freshness.collect():
-                name = (await self.profile(symbol))["data"]["name"]
+                return (await self.profile(symbol))["data"]["name"] or None
         except DataError:
-            return [], None  # no name, so nothing to search for; the ticker feeds still answer
-        if not name:
-            return [], None
-        return await self._extra_news(search, lambda p: p.news_keyword(name_query(name)))
+            return None
 
     async def movers(self) -> dict:
         async def fetch() -> dict:

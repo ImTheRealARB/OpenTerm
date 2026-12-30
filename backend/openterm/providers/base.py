@@ -154,7 +154,7 @@ class Provider:
         raise ProviderError("unsupported")
 
     async def news_pool(self, section: str | None) -> dict:
-        """Headlines from the curated feed table: {"pool": [(Feed, [NewsItem])], "failed": [names], "total": n}"""
+        """Headlines from the curated feed table: {"pool": [(Feed, [NewsItem])], "failed": [names], "missing": [names not in yet], "total": n}"""
         raise ProviderError("unsupported")
 
     async def news_symbol(self, symbol: str) -> dict:

@@ -3,12 +3,14 @@ import { editWatchlist, editWatchlistMeta, refreshWatchlists, watchlistList, wat
 import { fmtAge, fmtBig, fmtChg, fmtPct, priceOf } from "../format";
 import { chg, high, low, pct, price, vol, type QRow } from "../functions/quoteRows";
 import { showsSecurity } from "../functions/registry";
+import { useEnvelope } from "../functions/useEnvelope";
 import { errMessage } from "../net/errText";
-import type { NewsItem, Watchlist } from "../net/types";
+import type { NewsPayload, Watchlist } from "../net/types";
 import { marketApi } from "../net/marketApi";
 import { FLAG_COLORS, FLAG_HEX, type FlagColor } from "../functions/wlFlags";
 import { safeHttpUrl } from "../safeUrl";
 import { workspaceApi } from "../net/workspaceApi";
+import { pollMs } from "../settings/runtime";
 import { loadJSON, saveJSON, useStore } from "../state/store";
 import { currentView, workspace } from "../state/workspace";
 import { openSearch, run, showSymbol } from "./actions";
@@ -118,26 +120,33 @@ function WatchRows({ list, current }: { list: Watchlist; current?: string }) {
 
 /** The newest headlines of one security. Asked for only once the symbol has stayed for a moment: walking down a list asks for none. */
 function Headlines({ symbol }: { symbol: string }) {
-  const [state, setState] = useState<{ items: NewsItem[] } | { error: string } | null>(null);
+  const [settled, setSettled] = useState("");
   useEffect(() => {
-    let alive = true;
-    const t = setTimeout(() => {
-      marketApi.news({ symbol, limit: "3" }).then((e) => alive && setState({ items: e.data.items.slice(0, 3) }), (e) => alive && setState({ error: errMessage(e) }));
-    }, 500);
-    return () => {
-      alive = false;
-      clearTimeout(t);
-    };
+    const t = setTimeout(() => setSettled(symbol), 500);
+    return () => clearTimeout(t);
   }, [symbol]);
   return (
     <div className="st-news" data-testid="studio-headlines">
       <h3>News</h3>
-      {!state ? "Loading…" : "error" in state ? <span className="err">{state.error}</span> : !state.items.length ? "No recent headlines." : state.items.map((n) => {
+      {settled === symbol ? <HeadlineList symbol={symbol} /> : "Loading…"}
+    </div>
+  );
+}
+
+/** Uses the panels' loader, so an old copy is replaced a moment later and the list refreshes while it is on screen. */
+function HeadlineList({ symbol }: { symbol: string }) {
+  const { env, error } = useEnvelope<NewsPayload>(symbol, (fresh) => marketApi.news({ symbol, limit: "5" }, fresh), pollMs("news"));
+  if (!env) return error ? <span className="err">{errMessage(error)}</span> : <>Loading…</>;
+  if (!env.data.items.length) return <>No recent headlines.</>;
+  return (
+    <>
+      {error && <span className="err">{errMessage(error)}. These are the last headlines.</span>}
+      {env.data.items.map((n) => {
         const url = safeHttpUrl(n.url);
         const meta = <span>{[n.publisher ?? n.source, n.published && `${fmtAge(Math.max(0, Date.now() / 1000 - n.published)).toLowerCase()} ago`].filter(Boolean).join(" · ")}</span>;
         return url ? <a key={n.id} href={url} target="_blank" rel="noopener noreferrer">{n.title}{meta}</a> : <div key={n.id}>{n.title}{meta}</div>;
       })}
-    </div>
+    </>
   );
 }
 

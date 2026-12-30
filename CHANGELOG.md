@@ -2,6 +2,14 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## Much more news, and newer news (2026-12-30)
+- Top stories read 54 business feeds. They read 5 before. The same hours show about five times as many headlines, and the list holds 500 in place of 200.
+- 83 feeds in all, 45 before. New: Wall Street Journal, New York Times, Financial Times sections, Investing.com sections, FXStreet, Benzinga, Fortune, CNA, SCMP, Japan Times, CNBC-TV18, more from Economic Times and BusinessLine, The Hindu, Times of India, Business Today, Rigzone, Mining.com, Decrypt and more. Feeds that refuse feed readers are gone.
+- Top stories refresh every minute, not every two. A slow feed no longer holds up the list, and a feed that fails keeps its last headlines and is named under NOT ANSWERING.
+- News about an Indian company includes the headlines about it in the Indian feeds, often hours before the search finds them.
+- The headlines next to the chart in GUI mode show five stories and refresh while you look at them. They could show days old stories before.
+- Fixed: the Financial Times and The Register feeds had moved and never answered. Fixed: RBI releases showed as new for 5.5 hours.
+
 ## GUI mode is easier to use (2026-12-30)
 - A screen opens beside the chart and no longer covers it. The buttons at the right edge have names, and every button has a tooltip with its key.
 - The search box starts with examples to try, and it finds a company screen by the name of its section, such as `financials`.
