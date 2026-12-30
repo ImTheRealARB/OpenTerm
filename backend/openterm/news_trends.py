@@ -136,12 +136,12 @@ async def news_trends(svc: Any, now: float) -> dict:
         out, failed = await svc.router.call("news_pool", lambda p: p.news_pool(None), None)
         items = merge([i for _, found in out["pool"] for i in found], cap=None)
         rows, n, m = trends(items, now)
-        d = payload(None, "What the news talks about now", [head("HEADLINES, LAST 24 HOURS", str(n)), head("THE 4 DAYS BEFORE", str(m)), head("NEWS SOURCES", str(out["total"] - len(out["failed"])))], [
+        d = payload(None, "What the news talks about now", [head("HEADLINES, LAST 24 HOURS", str(n)), head("THE 4 DAYS BEFORE", str(m)), head("NEWS SOURCES", str(out["total"] - len(out["failed"]) - len(out["missing"])))], [
             section("topics", "TOPICS", [col("topic", "TOPIC", width=30), col("seen", "HEADLINES", "int"), col("usual", "USUAL", "num"), col("outlets", "SOURCES", "int"),
                                          col("headline", "NEWEST HEADLINE", width=90), col("publisher", "FROM", width=18)], rows,
                     "Enter shows the news on a topic. USUAL = how many headlines a normal day would have had." if rows else "No topic stands out from the days before.")],
             [f"COUNTED IN THE HEADLINES OF {out['total']} NEWS FEEDS, MOSTLY US, UK AND INDIAN. A COUNT OF WORDS, NOT A JUDGEMENT OF WHAT MATTERS",
              *([f"DID NOT ANSWER: {', '.join(out['failed'])}"] if out["failed"] else [])], "rss")
-        return {"data": d, "source": "rss", "fallback_from": failed}
+        return {"data": d, "source": "rss", "fallback_from": failed, "stale": bool(out["missing"])}
 
     return await svc.swr("n:trends", TTL_S, fetch)

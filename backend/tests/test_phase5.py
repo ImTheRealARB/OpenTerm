@@ -11,7 +11,6 @@ from openterm.providers.crypto import BinanceProvider, CoinGeckoProvider
 from openterm.providers.fixtures import FIXTURES, _route, fixture_transport
 from openterm.providers.nasdaq import NasdaqProvider
 from openterm.providers.news import (
-    FEEDS,
     BingNewsProvider,
     GdeltProvider,
     RssProvider,
@@ -19,6 +18,7 @@ from openterm.providers.news import (
     bing_time,
     parse_rss,
 )
+from openterm.providers.news_feeds import FEEDS
 from openterm.router import AllFailed, Router
 from openterm.userdata import MAX_WATCHLIST
 
@@ -116,7 +116,7 @@ async def test_rss_top_merges_feeds_newest_first(http):
     out = await RssProvider(http).news_top()
     assert out["failed"] == []
     items = out["items"]
-    assert {i.publisher for i in items} == {f["name"] for f in FEEDS}
+    assert {i.publisher for i in items} == {f.name for f in FEEDS if f.top}
     times = [i.published for i in items]
     assert times == sorted(times, reverse=True)
     assert len({i.url for i in items}) == len(items)
@@ -127,7 +127,7 @@ async def test_rss_top_partial_failure_is_reported():
         out = await RssProvider(c).news_top()
     assert out["failed"] == ["BBC BUSINESS"]
     assert out["items"] and "BBC BUSINESS" not in {i.publisher for i in out["items"]}
-    async with failing({f["url"].split("/")[2] for f in FEEDS}) as c:
+    async with failing({f.url.split("/")[2] for f in FEEDS}) as c:
         with pytest.raises(ProviderError) as e:
             await RssProvider(c).news_top()
     assert e.value.kind == "unavailable"
@@ -204,7 +204,7 @@ async def test_gdelt_short_symbols_are_not_queried(http):
 def test_news_api(client):
     top = client.get("/api/news").json()
     assert top["source"] == "rss:fixture" and top["stale"] is False
-    assert len(top["data"]["items"]) == 8 * len(FEEDS) and top["data"]["failed"] == []
+    assert len(top["data"]["items"]) == 8 * 5 + 2 * (sum(f.top for f in FEEDS) - 5) and top["data"]["failed"] == []
     assert top["data"]["kind"] == "top"
 
     sym = client.get("/api/news", params={"symbol": "aapl"}).json()

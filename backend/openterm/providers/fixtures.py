@@ -71,12 +71,15 @@ async def _handler(request: httpx.Request) -> httpx.Response:
     return _route(request)
 
 
+RECORDED_FEEDS = {"CNBC", "MARKETWATCH", "BBC BUSINESS", "ECONOMIC TIMES", "MINT"}
+
+
 def _news_table_feed(request: httpx.Request) -> httpx.Response | None:
     """Feeds of the curated table (providers/news_feeds.py) that have no recording: a tiny HAND-MADE RSS, every headline
-    labelled FIXTURE so it can never be mistaken for real news. The five original feeds keep their real recordings (PATHS)."""
+    labelled FIXTURE so it can never be mistaken for real news. The first five feeds replay real recordings instead (PATHS)."""
     from .news_feeds import FEEDS
 
-    feed = next((f for f in FEEDS if not f.core and f.url == str(request.url)), None)
+    feed = next((f for f in FEEDS if f.name not in RECORDED_FEEDS and f.url == str(request.url)), None)
     if feed is None:
         return None
     items = "".join(
@@ -1318,6 +1321,8 @@ def _route_usgov(request: httpx.Request) -> httpx.Response | None:
 # (or anywhere you need it to win) and list it here. `_route_base` always answers (unknown paths get Nasdaq's "no data" 200),
 # so it must stay last.
 ROUTE_TABLE: tuple[Callable[[httpx.Request], httpx.Response | None], ...] = (
+    _news_table_feed,   # curated news feeds without a recording (hand-made, labelled FIXTURE). First: it matches whole addresses only,
+                        # and the RBI, ECB and Bank of England feeds are on hosts a checker below answers for
     route_macrod,       # Phase 30: NY Fed, ESTR, SONIA, GDPNow, SPF, IMF, OECD, FOMC statements, TreasuryDirect, WASDE, EIA, NASS, WPE, WCRS
     route_filings,      # Phase 29: SEC full-text search + enforcement feeds + ticker file, OpenFIGI tickers, CourtListener, EPA GHGRP
     _route_nse_site,    # NSE market reports (24 Dec 2026)
@@ -1356,7 +1361,6 @@ ROUTE_TABLE: tuple[Callable[[httpx.Request], httpx.Response | None], ...] = (
     _route_llm,         # LLM gateway hosts and the Ollama port
     _route_key_tests,   # APIKEYS key tests
     _route_phase7,      # macro: FRED, Treasury, Nasdaq earnings, BLS / BEA calendars
-    _news_table_feed,   # curated news feeds that have no recording (hand-made, labelled FIXTURE)
     _route_phase6,      # SEC EDGAR, Yahoo ownership
     _route_base,        # Yahoo, Nasdaq, news, Binance, CoinGecko; the catch-all
 )

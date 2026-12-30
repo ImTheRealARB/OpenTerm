@@ -1,10 +1,12 @@
 """Phase 20: news feeds and filters. No network: every XML string below is HAND-MADE (labelled test data, not a recording)."""
 
+import asyncio
 import time
 
 import httpx
 import pytest
 
+from openterm.models import NewsItem
 from openterm.news_tags import (
     Filters,
     clean_filters,
@@ -13,8 +15,9 @@ from openterm.news_tags import (
     normalize_title,
     validate,
 )
-from openterm.providers.news import RssProvider, iso8601, merge, parse_rss, rfc822
-from openterm.providers.news_feeds import CORE, FEEDS, REGIONS, SECTIONS, Feed
+from openterm.providers.base import ProviderError
+from openterm.providers.news import RssProvider, iso8601, mentions_company, merge, parse_rss, rfc822
+from openterm.providers.news_feeds import FEEDS, REGIONS, SECTIONS, Feed
 
 # Small stand-in feeds for the matching tests (name, url, sections, region, sectors, fast).
 TECH = Feed("TECHFEED", "https://t.invalid/rss", ("tech",), "US", ("tech",), True)
@@ -30,7 +33,10 @@ def test_feed_table_is_well_formed():
     assert all(f.url.startswith("https://") for f in FEEDS)
     assert all(set(f.sections) <= set(SECTIONS) and f.sections for f in FEEDS)
     assert all(f.region in REGIONS for f in FEEDS)
-    assert {f.name for f in FEEDS if f.core} == CORE  # the original five stay the top-stories set
+    # The top stories are business news from many publishers; tech, crypto, world and general Indian news have their own sections.
+    top = [f for f in FEEDS if f.top]
+    assert len(top) >= 40 and all(set(f.sections) & {"markets", "economy", "companies", "commodities"} for f in top)
+    assert not {"TECHCRUNCH", "COINTELEGRAPH", "BBC WORLD", "BUSINESS TODAY"} & {f.name for f in top}
     assert sum(f.fast for f in FEEDS if "tech" in f.sections) >= 8  # tech is the fast lane
 
 
@@ -195,12 +201,84 @@ async def test_per_feed_cache_and_fast_feeds_refresh_sooner(three_feeds, monkeyp
     await p.news_pool(None)
     await p.news_pool(None)
     assert fake.calls.count("https://t.invalid/rss") == 1  # second call came from the cache
-    # 40 s later: the fast tech feed (30 s) is fetched again, the normal India feed (60 s) is not
+    # 40 s later: the fast tech feed (25 s) is fetched again, the normal India feed (50 s) is not
     real = time.time
     monkeypatch.setattr("openterm.providers.news.time.time", lambda: real() + 40)
     await p.news_pool(None)
     assert fake.calls.count("https://t.invalid/rss") == 2
     assert fake.calls.count("https://i.invalid/rss") == 1
+
+
+async def test_a_feed_that_fails_later_keeps_its_headlines_and_is_named(three_feeds, monkeypatch):
+    fake = Fake({"https://t.invalid/rss": xml(rss("Chip news")), "https://i.invalid/rss": xml(rss("Sensex up"))})
+    p = RssProvider(fake.client())
+    await p.news_pool("tech")
+    fake.answers["https://t.invalid/rss"] = httpx.Response(503)
+    real = time.time
+    monkeypatch.setattr("openterm.providers.news.time.time", lambda: real() + 60)
+    out = await p.news_pool("tech")
+    assert out["failed"] == ["TECHFEED"]
+    assert [i.title for _, items in out["pool"] for i in items] == ["Chip news"]
+
+
+async def test_a_dropped_connection_is_retried_once_but_a_refusal_is_not(three_feeds):
+    fake = Fake({"https://t.invalid/rss": httpx.Response(403)})
+    p = RssProvider(fake.client())
+    with pytest.raises(ProviderError):
+        await p.news_pool(None)
+    assert fake.calls.count("https://t.invalid/rss") == 1  # the publisher said no
+    assert fake.calls.count("https://dead.invalid/rss") == 2  # the line dropped
+
+
+async def test_sections_asked_together_share_one_request_per_feed(three_feeds):
+    fake = Fake({"https://t.invalid/rss": xml(rss("Chip news")), "https://i.invalid/rss": xml(rss("Sensex up"))})
+    p = RssProvider(fake.client())
+    await asyncio.gather(p.news_pool(None), p.news_pool("india"), p.news_pool("tech"))
+    assert fake.calls.count("https://t.invalid/rss") == 1 and fake.calls.count("https://i.invalid/rss") == 1
+
+
+async def test_a_slow_feed_does_not_hold_up_the_answer_and_joins_the_next_one(three_feeds, monkeypatch):
+    monkeypatch.setattr("openterm.providers.news.ANSWER_WAIT_S", 0.05)
+    gate = asyncio.Event()
+
+    async def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "i.invalid":
+            await gate.wait()
+        return xml(rss(f"News of {request.url.host}"))
+
+    p = RssProvider(httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    first = await p.news_pool(None)
+    assert first["missing"] == ["INDIAFEED"] and first["failed"] == [] and len(first["pool"]) == 2
+    gate.set()
+    await asyncio.gather(*p._asking.values())
+    second = await p.news_pool(None)
+    assert second["missing"] == [] and len(second["pool"]) == 3
+
+
+async def test_an_indian_feed_without_a_time_zone_means_indian_time(three_feeds):
+    old = b"<rss><channel><item><title>%s</title><link>https://%s/1</link><pubDate>Thu, 05 Nov 2026 19:10:00</pubDate></item></channel></rss>"
+    fake = Fake({"https://t.invalid/rss": xml((old % (b"US", b"a.invalid")).decode()), "https://i.invalid/rss": xml((old % (b"IN", b"b.invalid")).decode())})
+    pool = {f.name: items[0].published for f, items in (await RssProvider(fake.client()).news_pool(None))["pool"]}
+    assert pool["TECHFEED"] == iso8601("2026-11-05T19:10:00+00:00") and pool["INDIAFEED"] == iso8601("2026-11-05T13:40:00+00:00")
+
+
+async def test_a_feed_that_moved_says_so(three_feeds, caplog):
+    fake = Fake({"https://t.invalid/rss": httpx.Response(301, headers={"location": "https://new.invalid/rss?x=1"})})
+    with pytest.raises(ProviderError):
+        await RssProvider(fake.client()).news_pool("tech")
+    assert "moved to https://new.invalid/rss" in caplog.text
+
+
+@pytest.mark.parametrize(("title", "name", "ticker", "expected"), [
+    ("Reliance Industries to list Jio", "Reliance Industries Limited", "RELIANCE", True),
+    ("TCS wins a large UK order", "Tata Consultancy Services Limited", "TCS", True),
+    ("Trent shares fall 3%", "Trent Limited", "TRENT", True),
+    ("Rains return to Stoke-on-trent", "Trent Limited", "TRENT", False),
+    ("Tata Steel cuts output", "Tata Consultancy Services Limited", "TCS", False),
+])
+def test_mentions_company(title, name, ticker, expected):
+    item = NewsItem(id="1", title=title, url="https://x.invalid/1", publisher="X", published=1.0, summary=None, source="rss")
+    assert mentions_company(item, name, ticker) is expected
 
 
 # --- the HTTP route (fixture mode: hand-made FIXTURE feeds for the new table entries) ----------
@@ -229,6 +307,7 @@ def test_route_unknown_filter_value_says_so(client):
     assert r.status_code == 400 and "UNKNOWN REGION" in r.text
 
 
-def test_plain_top_stories_still_use_only_the_original_feeds(client):
+def test_plain_top_stories_use_every_business_feed(client):
     d = client.get("/api/news").json()["data"]
-    assert d["kind"] == "top" and {i["publisher"] for i in d["items"]} <= CORE
+    assert d["kind"] == "top" and {i["publisher"] for i in d["items"]} == {f.name for f in FEEDS if f.top}
+    assert d["feeds_ok"] == d["feeds_total"] == sum(f.top for f in FEEDS)

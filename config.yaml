@@ -8,7 +8,7 @@ cache:
   intraday_ttl_s: 60
   daily_ttl_s: 3600
   search_ttl_s: 86400
-  news_ttl_s: 120
+  news_ttl_s: 60
   movers_ttl_s: 60
   crypto_ttl_s: 60
   # Fetch the shared boards (news, movers, macro, rates, calendar, crypto, company list) in the background at start, so the
@@ -37,8 +37,7 @@ providers:
   # news_top: [rss, marketaux]
   # Stooq is retired (bot check), see docs/DATA_LIMITS.md.
 news:
-  # Market top-stories feeds for N. Leave unset to use the built-in list
-  # (CNBC, MarketWatch, BBC Business, Economic Times markets, Mint markets). Example:
+  # Your own feeds for N instead of the built-in list (backend/openterm/providers/news_feeds.py). Example:
   # feeds:
   #   - {name: CNBC, url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"}
 # --- Phase 7: macro ---

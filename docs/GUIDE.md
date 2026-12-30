@@ -327,7 +327,7 @@ In a quote monitor, press `A` to add a ticker, `D` to delete one and `S` to sort
 
 | Type | You get |
 |---|---|
-| `N` | Top market news |
+| `N` | Top market news from 54 publisher feeds. The list updates every minute |
 | `AAPL N` | News about one company |
 | `N TECH` | News by section: `MARKETS`, `ECONOMY`, `COMPANIES`, `COMMODITIES`, `CRYPTO`, `TECH`, `INDIA`, `WORLD` |
 | `N COUNTRY IN` | News by country |

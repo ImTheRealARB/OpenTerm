@@ -167,27 +167,35 @@ Left, in order:
 
 None of the global free tiers beats Yahoo for charts, so none should be ranked above it.
 
-## News feeds (2026-11-05)
+## News feeds (2026-12-30)
 
-`NEWS` pools 45 keyless RSS / Atom feeds listed in one table, `backend/openterm/providers/news_feeds.py` (name, url, sections, region, sectors, fast). Each was checked once on 2026-11-05 with a polite request (a user-agent naming the app, no personal address) and kept only if it answered 200 with items. Tech, crypto and a few breaking-news feeds are marked fast (30 s cache); the rest cache 60 s. Feed addresses change: a feed that starts showing under NOT ANSWERING needs its URL re-checked.
+`NEWS` pools 83 keyless RSS / Atom feeds listed in one table, `backend/openterm/providers/news_feeds.py` (name, url, sections, region, sectors, fast). Each was checked on 2026-12-30 with one polite request and kept only if it answered with recent items. Feed addresses change: a feed that starts showing under NOT ANSWERING needs its URL re-checked. OpenTerm does not follow redirects, so the table holds the final address.
+
+- **Top stories** (`N`, `HOME`, the brief, news alerts) read the 54 feeds whose main subject, the first section in their row, is markets, economy, companies or commodities. Tech, crypto, world and general Indian news have their own sections.
+- **Pace.** A breaking feed is asked again after 25 s, the others after 50 s, and only while something reads the news. The lists are rebuilt every 30 to 60 s and hold up to 500 headlines.
+- **Slow and failed feeds.** An answer waits 2.5 s, then goes out with what has arrived and is marked STALE, and the screen asks again for the rest. A dropped connection is tried once more. A feed that fails keeps its last headlines on the list, each with its own time, and is named under NOT ANSWERING.
+- **Load.** At most 12 feeds are asked at the same moment. Feeds whose answer did not change are not read again.
 
 Dropped, with the reason:
 
 | Feed | Reason |
 |---|---|
 | Reuters (business) | `feeds.reuters.com` no longer resolves; Reuters has no open RSS now |
-| VentureBeat | HTTP 429 on the first request |
+| VentureBeat | HTTP 429 in November; answers now, but about 3 stories a day |
 | Yahoo Finance `news/rssindex` | 404 (per-symbol Yahoo headlines still work through `yahoo_rss`) |
-| Mining.com | 403 (blocks non-browser clients) |
-| Kitco | 404 on the feed address tried |
+| Kitco | the feed address answers with a web page |
 | IMF news | 403 (the older `external/rss` address returns an HTML page) |
 | World Bank | feed addresses tried return HTML or 404 |
 | US Treasury press releases | both addresses tried 404 |
 | Moneycontrol | answers, but the newest item is from April 2024 (stale) |
 | MarketWatch real-time and market pulse | answer, but the newest items are from mid 2025 (stale); the top-stories feed is kept |
 | hnrss.org front page | duplicate of the Hacker News feed that is kept |
+| Business Standard, Guardian, Nasdaq, Politico, Financial Express, Zee Business | 403 or 410: they refuse feed readers (Business Standard and Guardian were in the list until 2026-12-30) |
+| CoinDesk | 429 on every request (was in the list until 2026-12-30) |
+| Press release wires (PR Newswire, GlobeNewswire) | hundreds of company announcements a day would push the news off the list |
+| Tom's Hardware | the feed is 1 MB for each request |
 
-Details that matter: RBI sends dates without a zone (local time), so a date later than now is capped to now; SEBI dates have no weekday and need a second date format. The Fed press feed is slow-moving (days between items) by nature. Only titles, teasers and links are used; articles open on the publisher's site.
+Details that matter: RBI sends dates without a zone and means Indian time, so a date without a zone in an Indian feed is read as Indian time; SEBI dates have no weekday and need a second date format. The Fed press feed is slow-moving (days between items) by nature. Only titles, teasers and links are used; articles open on the publisher's site.
 
 ## Phase 27 sources (2026-11-24)
 

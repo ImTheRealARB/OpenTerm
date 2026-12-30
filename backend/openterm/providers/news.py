@@ -12,12 +12,13 @@ import logging
 import re
 import time
 import xml.etree.ElementTree as ET
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from email.utils import parsedate_to_datetime
-from typing import ClassVar
+from typing import ClassVar, NamedTuple
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
+import httpx
 import orjson
 
 from ..config import load_yaml
@@ -30,11 +31,18 @@ from .news_feeds import Feed
 
 log = logging.getLogger("openterm.news")
 
-# The built-in top-stories feeds as {name, url} dicts (the full curated table is news_feeds.FEEDS).
-FEEDS: list[dict[str, str]] = [{"name": f.name, "url": f.url} for f in FEED_TABLE if f.core]
-MAX_ITEMS = 200
+# About eight hours of top stories on a normal weekday. At the old 200, one busy afternoon pushed the morning off the list.
+MAX_ITEMS = 500
 FEED_TIMEOUT = 6.0  # seconds per feed: a slow feed is reported as not answering, it never holds the others up
-CACHE_S, FAST_CACHE_S = 60.0, 30.0  # per-feed cache; tech / breaking feeds (Feed.fast) refresh sooner
+# Feeds asked at the same moment. Opening 60 secure connections at once kept the server from answering anything else for up to 1 s
+# (measured 2026-12-30, about half of that at 12), and the feeds are in just as fast: about 4 s for all of them either way.
+MAX_AT_ONCE = 12
+# An answer waits this long for the feeds, then goes out with what has arrived. With 70 feeds one is nearly always slow, and waiting
+# for it would make every first open take FEED_TIMEOUT. The slow ones finish in the background and are in the next answer.
+ANSWER_WAIT_S = 2.5
+# How long one feed's answer is reused; breaking feeds (Feed.fast) are asked again sooner. Both are a little shorter than the 30 / 60 s
+# the finished lists are kept (service.py): with equal times a rebuild would find 59 s old feeds and show the same stories twice as long.
+CACHE_S, FAST_CACHE_S = 50.0, 25.0
 MAX_PER_FEED = 50
 SUMMARY_LEN = 300
 RSS_ACCEPT = "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.5"
@@ -56,7 +64,11 @@ def item_id(url: str) -> str:
     return hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
 
 
-def rfc822(s: str | None) -> float | None:
+INDIA = ZoneInfo("Asia/Kolkata")
+
+
+def rfc822(s: str | None, clock: tzinfo = UTC) -> float | None:
+    """`clock` is the publisher's own clock, for a date that names no zone."""
     if not s:
         return None
     try:
@@ -66,8 +78,8 @@ def rfc822(s: str | None) -> float | None:
             d = datetime.strptime(s.strip(), "%d %b %Y %H:%M:%S %z")
         except ValueError:
             return None
-    # A date with no zone is read as UTC; a feed that meant local time (RBI, IST) would land in the future, so cap at "now".
-    return min((d if d.tzinfo else d.replace(tzinfo=UTC)).timestamp(), time.time())
+    # No story is from the future: a feed that meant another clock is capped at "now".
+    return min((d if d.tzinfo else d.replace(tzinfo=clock)).timestamp(), time.time())
 
 
 def domain(url: str) -> str | None:
@@ -104,7 +116,7 @@ def _entries(root: ET.Element):
                en.findtext(ATOM + "summary"))
 
 
-def parse_rss(content: bytes, publisher: str | None, source: str) -> list[NewsItem]:
+def parse_rss(content: bytes, publisher: str | None, source: str, clock: tzinfo = UTC) -> list[NewsItem]:
     """RSS 2.0 items or Atom entries. `publisher` None means "use each link's domain" (aggregated feeds)."""
     try:
         root = ET.fromstring(content)
@@ -121,7 +133,7 @@ def parse_rss(content: bytes, publisher: str | None, source: str) -> list[NewsIt
             continue
         out.append(NewsItem(
             id=item_id(url), title=title, url=url, publisher=publisher or domain(url),
-            published=rfc822(date) or iso8601(date), summary=clean(summary) or None,
+            published=rfc822(date, clock) or iso8601(date), summary=clean(summary) or None,
             source=source,
         ))
         if len(out) >= MAX_PER_FEED:
@@ -150,6 +162,15 @@ def configured_feeds() -> list[Feed]:
     return [Feed(str(f["name"]).upper(), str(f["url"]), ("markets",), "WORLD", (), False) for f in custom if f.get("name") and f.get("url")]
 
 
+class _Answer(NamedTuple):
+    """What one feed said last."""
+
+    at: float  # when it was asked
+    items: list[NewsItem]  # its last good headlines
+    digest: bytes  # fingerprint of the bytes those came from
+    error: str | None  # why the last request failed (None = it worked)
+
+
 class RssProvider(Provider):
     name = "rss"
     label = "Publisher RSS feeds"
@@ -161,51 +182,94 @@ class RssProvider(Provider):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.feeds = configured_feeds()
-        # config.yaml feeds are all "top"; with the built-in table only the five original (core) feeds are.
-        custom = bool((load_yaml().get("news") or {}).get("feeds"))
-        self.top = self.feeds if custom else [f for f in self.feeds if f.core]
-        self.markets = f"{len(self.feeds)} curated feeds (tech, markets, India, official, commodities, crypto); top stories: " + ", ".join(f.name for f in self.top)
-        self._cache: dict[str, tuple[float, list[NewsItem]]] = {}  # url -> (fetched at, items)
+        self.top = [f for f in self.feeds if f.top]  # feeds from config.yaml are all "markets", so all of them count
+        self.markets = f"{len(self.feeds)} curated feeds (tech, markets, India, official, commodities, crypto), {len(self.top)} of them in the top stories"
+        self._answers: dict[str, _Answer] = {}  # url -> the feed's latest answer
+        self._slots = asyncio.Semaphore(MAX_AT_ONCE)
+        self._asking: dict[str, asyncio.Task[None]] = {}  # url -> the request under way, shared by every caller
 
-    async def _feed(self, feed: Feed) -> list[NewsItem]:
-        """One feed's items, through a short per-feed cache (30 s for fast feeds, 60 s otherwise)."""
-        hit = self._cache.get(feed.url)
-        if hit and time.time() - hit[0] < (FAST_CACHE_S if feed.fast else CACHE_S):
-            return hit[1]
-        items = parse_rss(await self.get_bytes(feed.url, timeout=FEED_TIMEOUT), feed.name, self.source)
-        self._cache[feed.url] = (time.time(), items)
-        return items
+    async def _ask(self, feed: Feed) -> None:
+        """Asks one feed and stores the outcome. Never raises: a failure is stored too, next to the last good headlines."""
+        old = self._answers.get(feed.url)
+        try:
+            try:
+                raw = await self._read(feed)
+            except ProviderError as e:
+                if not isinstance(e.__cause__, httpx.TransportError):
+                    raise  # the publisher answered and said no: asking again at once would only repeat that
+                raw = await self._read(feed)  # the line dropped (Wi-Fi can pause for seconds): once more on a new connection
+            digest = hashlib.sha1(raw).digest()
+            # Most answers are the same bytes as a minute ago. Reading the XML again would only burn processor time.
+            items = old.items if old and old.digest == digest else parse_rss(
+                raw, feed.name, self.source, INDIA if feed.region == "IN" else UTC)  # RBI writes Indian time and does not say so
+            answer = _Answer(time.time(), items, digest, None)
+        except Exception as e:  # noqa: BLE001 - any failure is this feed's alone: logged here and named in the answer
+            log.warning("feed %s failed: %s", feed.name, e)
+            answer = _Answer(time.time(), old.items if old else [], old.digest if old else b"", str(e) or type(e).__name__)
+        self._answers[feed.url] = answer
 
-    async def _fetch_all(self, feeds: list[Feed]) -> tuple[list[tuple[Feed, list[NewsItem]]], list[str]]:
-        """All feeds at once. A dead feed is recorded by name and never stops the others."""
-        results = await asyncio.gather(*(self._feed(f) for f in feeds), return_exceptions=True)
-        ok: list[tuple[Feed, list[NewsItem]]] = []
+    async def _read(self, feed: Feed) -> bytes:
+        async with self._slots:  # the time limit starts when the feed is asked, not while it waits for its turn
+            r = await self._request(feed.url, None, FEED_TIMEOUT)
+        if r.has_redirect_location:  # not followed. Without this the "moved" page itself was read as the feed ("not XML")
+            raise ProviderError("unavailable", f"moved to {r.headers['location'].split('?')[0]}")
+        return r.content
+
+    def _start(self, feed: Feed) -> asyncio.Task[None] | None:
+        """The request for this feed, or None when its stored answer is still young enough. HOME asks for five sections at once and
+        they share feeds: every caller waits for the same request, so a feed is asked once."""
+        if (task := self._asking.get(feed.url)) is not None:
+            return task
+        have = self._answers.get(feed.url)
+        if have and time.time() - have.at < (FAST_CACHE_S if feed.fast else CACHE_S):
+            return None
+        self._asking[feed.url] = task = asyncio.create_task(self._ask(feed))
+        task.add_done_callback(lambda _: self._asking.pop(feed.url, None))
+        return task
+
+    async def _fetch_all(self, feeds: list[Feed]) -> tuple[list[tuple[Feed, list[NewsItem]]], list[str], list[str]]:
+        """All feeds at once: (headlines per feed, names of the feeds whose last request failed, names of the feeds still missing).
+
+        A feed that fails keeps its last good headlines on the list (each shows its own time) and is named as not answering, so stories
+        do not vanish and return whenever a publisher drops one request. "Missing" is a feed that has not answered even once yet."""
+        if tasks := [t for f in feeds if (t := self._start(f)) is not None]:
+            await asyncio.wait(tasks, timeout=ANSWER_WAIT_S)
+        found: list[tuple[Feed, list[NewsItem]]] = []
         failed: list[str] = []
-        for feed, r in zip(feeds, results):
-            if isinstance(r, BaseException):
+        missing: list[str] = []
+        for feed in feeds:
+            answer = self._answers.get(feed.url)
+            if answer is None:
+                missing.append(feed.name)
+                continue
+            if answer.error:
                 failed.append(feed.name)
-                log.warning("feed %s failed: %s", feed.name, r)
-            else:
-                ok.append((feed, r))
-        return ok, failed
+            if answer.items or not answer.error:
+                found.append((feed, answer.items))
+        return found, failed, missing
+
+    async def _gather(self, feeds: list[Feed]) -> dict:
+        """{"pool": [(Feed, headlines)], "failed": [names], "missing": [names], "total": n}. An answer with missing feeds is incomplete:
+        the service marks it stale, so the screens ask again a moment later and get the rest."""
+        found, failed, missing = await self._fetch_all(feeds)
+        while missing and not any(items for _, items in found):
+            # Nothing at all within the short wait (a slow line, or the app has just started): wait on, but only until something is in.
+            # This ends: every request has its own time limit, and one that failed is no longer "missing".
+            found, failed, missing = await self._fetch_all(feeds)
+        if not any(items for _, items in found):
+            raise ProviderError("unavailable", f"no feed answered ({', '.join(failed) or 'none matched'})")
+        return {"pool": found, "failed": failed, "total": len(feeds), "missing": missing}
 
     async def news_top(self) -> dict:
-        ok, failed = await self._fetch_all(self.top)
-        items = [i for _, found in ok for i in found]
-        if not items:
-            raise ProviderError("unavailable", f"no feed answered ({', '.join(failed) or 'none configured'})")
-        return {"items": merge(items), "failed": failed}
+        out = await self._gather(self.top)
+        return {**out, "items": merge([i for _, items in out.pop("pool") for i in items])}
 
     async def news_pool(self, section: str | None) -> dict:
         """Every feed of the section (all feeds when None), kept with its feed so the caller can filter on feed tags."""
-        feeds = [f for f in self.feeds if feed_selected(f, section)]
-        ok, failed = await self._fetch_all(feeds)
-        if not any(found for _, found in ok):
-            raise ProviderError("unavailable", f"no feed answered ({', '.join(failed) or 'none matched'})")
-        return {"pool": ok, "failed": failed, "total": len(feeds)}
+        return await self._gather([f for f in self.feeds if feed_selected(f, section)])
 
     async def probe(self) -> None:
-        await self._feed(self.top[0])
+        parse_rss(await self.get_bytes(self.top[0].url, timeout=FEED_TIMEOUT), None, self.source)
 
 
 class YahooRssProvider(Provider):
@@ -264,6 +328,17 @@ def name_query(name: str) -> str:
     A one-word name can be an ordinary word (Trent, Eternal), so "shares" is added to keep the search on the stock market."""
     short = short_name(name).replace('"', "")
     return f'"{short}"' if " " in short else f'"{short}" shares'
+
+
+def mentions_company(item: NewsItem, name: str, ticker: str) -> bool:
+    """Is this headline (or its teaser) about the company? The name must be there as a phrase, or the ticker in capitals (TCS, ITC).
+    A one-word name can be an ordinary word (Trent, Eternal), so it counts only with its capital letter, and only in the headline."""
+    short = short_name(name)
+    text = f"{item.title} {item.summary or ''}"
+    one_word = " " not in short
+    if short and re.search(rf"\b{re.escape(short)}\b", item.title if one_word else text, 0 if one_word else re.IGNORECASE):
+        return True
+    return len(ticker) >= 3 and re.search(rf"\b{re.escape(ticker)}\b", item.title) is not None
 
 
 class BingNewsProvider(Provider):
