@@ -8,6 +8,7 @@ Format: newest first, one section per phase. Details for each release are in `do
 - Top stories refresh every minute, not every two. A slow feed no longer holds up the list, and a feed that fails keeps its last headlines and is named under NOT ANSWERING.
 - News about an Indian company includes the headlines about it in the Indian feeds, often hours before the search finds them.
 - The headlines next to the chart in GUI mode show five stories and refresh while you look at them. They could show days old stories before.
+- Fixed: OpenTerm used up the free Marketaux limit too fast. It asked again every minute for a company without headlines, and after a refusal. It now remembers both.
 - Fixed: the Financial Times and The Register feeds had moved and never answered. Fixed: RBI releases showed as new for 5.5 hours.
 
 ## GUI mode is easier to use (2026-12-30)

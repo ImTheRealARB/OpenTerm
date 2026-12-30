@@ -10,6 +10,7 @@ Fixture mode accepts only keys that start with "docshape" for the three keyed ho
 
 import base64
 import json
+import time
 from datetime import UTC, date, datetime
 
 import httpx
@@ -25,7 +26,7 @@ from openterm.providers.etherscan import EtherscanProvider
 from openterm.providers.fixtures import FIXTURES
 from openterm.providers.frankfurter import FrankfurterProvider
 from openterm.providers.hierarchy import order_for, rank_of
-from openterm.providers.marketaux import DAILY_BUDGET, MarketauxProvider
+from openterm.providers.marketaux import CACHE_S, DAILY_BUDGET, MarketauxProvider
 from openterm.router import AllFailed, Router
 
 KEY = "docshape_key_0123456789"
@@ -225,12 +226,47 @@ async def test_marketaux_symbol_news_asks_for_that_symbol_only_and_keeps_the_ans
 
 async def test_marketaux_stops_at_its_daily_budget():
     p = marketaux()
-    p.requests_today, p._day = DAILY_BUDGET, datetime.now(UTC).date().isoformat()
+    p.requests_today, p._day = DAILY_BUDGET, (datetime.now(UTC).date().isoformat(), KEY)
     with pytest.raises(ProviderError) as e:
         await p.news_top()
-    assert e.value.kind == "rate_limited" and "DAILY BUDGET" in str(e.value)
-    p._day = "1999-01-01"  # a new UTC day resets the counter
+    assert e.value.kind == "rate_limited" and "DAILY LIMIT USED" in str(e.value)
+    p._day = ("1999-01-01", KEY)  # a new UTC day resets the counter
     assert (await p.news_top())["items"] and p.requests_today == 1
+
+
+async def test_marketaux_keeps_no_headlines_for_15_minutes_too(monkeypatch):
+    seen = []
+    p = marketaux(lambda r: seen.append(r) or httpx.Response(200, json={"data": []}))
+    for _ in range(3):
+        with pytest.raises(ProviderError) as e:
+            await p.news_symbol("RELIANCE.NS")
+        assert e.value.kind == "not_found"
+    assert len(seen) == 1  # an open news panel refreshes every minute: only the first refresh may cost a request
+    later = time.time() + CACHE_S + 1
+    monkeypatch.setattr(time, "time", lambda: later)
+    with pytest.raises(ProviderError):
+        await p.news_symbol("RELIANCE.NS")
+    assert len(seen) == 2
+
+
+async def test_marketaux_is_left_alone_until_tomorrow_once_it_says_the_quota_is_gone():
+    seen = []
+
+    def handler(req):
+        seen.append(req)
+        if len(seen) == 2:
+            return httpx.Response(402, json={"error": {"code": "usage_limit_reached", "message": "x"}})
+        return httpx.Response(200, json=body("marketaux_news_aapl_docshape"))
+
+    p = marketaux(handler)
+    await p.news_symbol("AAPL")
+    for symbol in ("TSLA", "MSFT", "TSLA"):
+        with pytest.raises(ProviderError) as e:
+            await p.news_symbol(symbol)
+        assert e.value.kind == "rate_limited"
+    assert len(seen) == 2 and (await p.news_symbol("AAPL"))["items"]  # nothing sent after the refusal; kept answers still show
+    p.set_keys({"MARKETAUX_KEY": "another-key"})  # a new key has its own quota
+    assert (await p.news_symbol("TSLA"))["items"] and len(seen) == 3
 
 
 async def test_marketaux_rejected_key_and_quota_never_echo_the_key():

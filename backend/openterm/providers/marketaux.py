@@ -5,11 +5,12 @@ nothing. With a key it is merged into the symbol and top-story headlines the way
 asks every provider with `has_key` in parallel), and each headline carries the source's own sentiment score (-1 to +1) in
 `NewsItem.sentiment`. That number is Marketaux's, not OpenTerm's: the N panel labels it that way.
 
-Quota care. The free plan is about 100 requests a day (an unverified figure from one comparison page: confirm it on
-marketaux.com/pricing). N refreshes every two minutes, so this adapter protects the quota twice:
-  - it keeps each answer for 15 minutes (in memory), so repeated refreshes cost nothing;
-  - it stops at DAILY_BUDGET (90) requests per UTC day and answers `rate_limited` ("DAILY BUDGET USED") until midnight.
-Marketaux's own HTTP 402 `usage_limit_reached` is mapped the same way.
+Quota care. The free plan is 100 requests a day and an open news panel refreshes every minute, so this adapter protects the
+quota three ways:
+  - it keeps each answer for 15 minutes (in memory), "no headlines" included, so repeated refreshes cost nothing;
+  - it stops at DAILY_BUDGET (90) requests per UTC day and answers `rate_limited` until midnight;
+  - Marketaux's own HTTP 402 `usage_limit_reached` ends the day at once. The counter starts at 0 when OpenTerm restarts, so this
+    is how it learns that the quota was already spent.
 
 The key travels as the `api_token` query parameter: that is the only method the docs describe. It is registered with
 redact.py, and no error text here ever includes a URL. Checked live on 2026-11-05 with a real key (fixture `marketaux_real_news_aapl`): field names match, `published_at` is UTC text ending in Z,
@@ -52,8 +53,8 @@ class MarketauxProvider(KeyedProvider):
     def __init__(self, http: httpx.AsyncClient, source: str | None = None, fixture: bool = False):
         super().__init__(http, source, fixture)
         self.source = "marketaux (doc-shaped fixture, NOT A RECORDING)" if self.fixture else "marketaux"
-        self._cache: dict[str, tuple[float, list]] = {}
-        self._day = ""  # the UTC date the request counter belongs to
+        self._cache: dict[str, tuple[float, list]] = {}  # an empty list means "asked, no headlines"
+        self._day = ("", "")  # the UTC date and the key the request counter belongs to: a new key has its own quota
         self.requests_today = 0
 
     def auth_params(self) -> dict[str, str]:
@@ -67,11 +68,11 @@ class MarketauxProvider(KeyedProvider):
 
     def _spend(self) -> None:
         """Counts one request against today's budget, or refuses when the budget is used up."""
-        today = datetime.now(UTC).date().isoformat()
+        today = (datetime.now(UTC).date().isoformat(), self._key)
         if today != self._day:
             self._day, self.requests_today = today, 0
         if self.requests_today >= DAILY_BUDGET:
-            raise ProviderError("rate_limited", f"MARKETAUX DAILY BUDGET USED ({DAILY_BUDGET} REQUESTS, RESETS AT 00:00 UTC)")
+            raise ProviderError("rate_limited", "MARKETAUX DAILY LIMIT USED, ASKED AGAIN AFTER 00:00 UTC")
         self.requests_today += 1
 
     async def _api(self, params: dict[str, Any]) -> Any:
@@ -81,6 +82,8 @@ class MarketauxProvider(KeyedProvider):
         except orjson.JSONDecodeError:
             body = None
         err = mp.error_of(r.status_code, body)
+        if r.status_code == 402:  # the day's quota is gone, whatever our own counter says: `_spend` refuses from here on
+            self.requests_today = DAILY_BUDGET
         if err is not None:
             raise ProviderError(err.kind, redact(str(err), [self._key]))
         return body
@@ -88,11 +91,12 @@ class MarketauxProvider(KeyedProvider):
     async def _news(self, cache_key: str, params: dict[str, Any], symbol: str | None) -> dict:
         hit = self._cache.get(cache_key)
         if hit and time.time() - hit[0] < CACHE_S:
-            return {"items": hit[1], "failed": []}
-        items = mp.parse_news(await self._api(params), self.source, symbol)
+            items = hit[1]
+        else:
+            items = mp.parse_news(await self._api(params), self.source, symbol)
+            self._cache[cache_key] = (time.time(), items)  # before the check below: "no headlines" cost a request too
         if not items:
             raise ProviderError("not_found", "no headlines")
-        self._cache[cache_key] = (time.time(), items)
         return {"items": items, "failed": []}
 
     async def news_symbol(self, symbol: str) -> dict:
