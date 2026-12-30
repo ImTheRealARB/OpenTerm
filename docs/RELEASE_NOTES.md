@@ -52,16 +52,27 @@ table (adjusted close when available), and CSV export from every table panel (`E
   `Ctrl+1..9`) and the fixed `Esc` / panel-focus keys are refused with a reason. `SHORTCUTS` shows the effective keys.
 - **Packaging:** `Dockerfile`, `docker-compose.yml`, static frontend serving via `OPENTERM_STATIC_DIR`, Tauri scaffold in `desktop/`.
 
-## Phases 21-32 (2026-11-24, branch `claude/phases-21-32-build-resume-f09808`, not yet on `main`)
+## December 2026
+- **GUI mode is new, and the modes have new names.** GUI mode is built around one large chart and is the default for new users. The mode that was
+  called GUI is now Terminal mode. The old Terminal mode is now Keyboard only mode. Type `GUI`, `TERMINAL` or `KEYBOARD` to switch.
+- **News:** top stories read 54 business feeds, not 5, and refresh every minute. There are 83 feeds in all. Indian companies also get
+  headlines from the Indian feeds.
+- **India:** company accounts, a screener for about 3,250 NSE stocks, index and sector screens.
+- **Company page:** `DES` shows price, key figures, accounts, news and holders on one page, and saves it as a PDF.
+- **Faster data and clearer screens**, and more sentences in plain English.
+
+Details are in [CHANGELOG.md](../CHANGELOG.md).
+
+## Phases 21-32 (2026-11-24)
 Charts depth, linked panels and symbol math, volume and order flow, replay and practice, a strategy lab (paper only), scanners and
 smart alerts, options analytics, fundamentals and filings depth, macro / rates / commodities boards, the `QRY` query language with
 Python and Excel access, local notebooks, and AI inside functions (suggested questions, the earnings card, the `RES` research
-library). The list is in [CHANGELOG.md](../CHANGELOG.md); commands in [COMMANDS.md](COMMANDS.md). Phase 25 (script language) is deferred.
+library). The list is in [CHANGELOG.md](../CHANGELOG.md); commands in [COMMANDS.md](COMMANDS.md). OpenTerm Script (Phase 25) followed on 2026-11-28.
 
 ## New since 0.1.0 (2026-11-02 to 2026-11-03, on `main`)
-- **GUI mode:** one app, two shells. A new user starts in GUI mode (menu bar, sidebar with search, symbol picker, a toolbar on each panel,
+- **GUI mode** (called Terminal mode since December 2026)**:** one app, two shells. A new user starts in GUI mode (menu bar, sidebar with search, symbol picker, a toolbar on each panel,
   `Alt+H` help drawer, welcome card and a 2-minute tour). Switch with the `TERMINAL | GUI` status-bar control, `Alt+G` or `SETTINGS MODE`.
-  Terminal mode is unchanged. Eight panels (Q, GP, WL, N, WEI, FA, PORT, BT) got clearer loading, empty and error states.
+  Terminal mode (now Keyboard only mode) is unchanged. Eight panels (Q, GP, WL, N, WEI, FA, PORT, BT) got clearer loading, empty and error states.
 - **MCP server (Phase 17):** `POST /mcp` (loopback only) and a stdio bridge `python -m openterm.mcp`, 17 read-only tools, no order tools. See [MCP.md](MCP.md).
 - **Alert delivery (Phase 17):** email (SMTP, TLS always verified), Telegram or a webhook; all off by default; `DLVR` panel with test sends and a delivery log.
 - **Daily brief (Phase 17):** movers, alerts, earnings, economic events and headlines with sources; scheduled (off by default); `BRIEF` panel.
@@ -70,7 +81,7 @@ library). The list is in [CHANGELOG.md](../CHANGELOG.md); commands in [COMMANDS.
 - Gate: pytest 1708, e2e 226. Startup bundle 119.9 KB gzip (budget 400 KB).
 
 ## Known limits
-- Docker image and Tauri shell are written but not built or run (no Docker or Rust on the build machine).
+- The desktop app is built for Linux only and is unsigned. Windows and macOS builds are untested. See `docs/DESKTOP.md`.
 - Free sources throttle: GDELT answers slowly and rate-limits; Yahoo needs a cookie and crumb. See `docs/DATA_LIMITS.md`.
 - Settings sync merges per top-level field by change time (two devices editing different settings both keep their edit; the same field is last-write-wins). Each field is one unit, so `keys`, `poll`, `ai` and `chart` are replaced whole. It trusts each device's clock: the server refuses a time more than a day ahead of its own.
 - No auto-update, no signed installers.

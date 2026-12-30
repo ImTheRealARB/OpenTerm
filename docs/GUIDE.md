@@ -335,6 +335,9 @@ In a quote monitor, press `A` to add a ticker, `D` to delete one and `S` to sort
 
 Press `Enter` on a headline to read it.
 
+The feeds do not all answer at the same speed. If some are late, the panel shows `STALE` and adds their headlines a few
+seconds later. A feed that fails is named under `NOT ANSWERING`, and its last headlines stay on the list.
+
 ![N: top news](screenshots/guide/news.png)
 
 ### Find stocks
