@@ -15,6 +15,7 @@ export function Tips() {
     let el: HTMLElement | null = null;
     let text = "";
     let timer = 0;
+    let used: HTMLElement | null = null; // pressed or typed over: its name was read, so it stays quiet until the pointer has left it
     let closed = 0; // when the last one went away: moving along a toolbar shows the next name at once
     const hide = () => {
       clearTimeout(timer);
@@ -25,8 +26,14 @@ export function Tips() {
         return null;
       });
     };
+    const done = () => {
+      used = el ?? used;
+      hide();
+    };
     const over = (e: PointerEvent) => {
       const at = e.target as Element;
+      if (used?.contains(at)) return;
+      used = null;
       if (el?.contains(at)) return;
       hide();
       const to = at.closest?.<HTMLElement>("[title]");
@@ -36,14 +43,14 @@ export function Tips() {
       timer = window.setTimeout(() => setTip({ ...splitTip(text), el: to }), Date.now() - closed < 300 ? 0 : 350);
     };
     document.addEventListener("pointerover", over);
-    document.addEventListener("pointerdown", hide, true);
-    document.addEventListener("keydown", hide, true);
+    document.addEventListener("pointerdown", done, true);
+    document.addEventListener("keydown", done, true);
     document.addEventListener("wheel", hide, { capture: true, passive: true });
     return () => {
       hide();
       document.removeEventListener("pointerover", over);
-      document.removeEventListener("pointerdown", hide, true);
-      document.removeEventListener("keydown", hide, true);
+      document.removeEventListener("pointerdown", done, true);
+      document.removeEventListener("keydown", done, true);
       document.removeEventListener("wheel", hide, true);
     };
   }, []);

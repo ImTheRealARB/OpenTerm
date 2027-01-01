@@ -40,7 +40,7 @@ export function SettingsPage({ onKeys }: { onKeys: () => void }) {
       <section>
         <h2>Look</h2>
         <Row name="Theme"><Pick value={s.theme} of={THEMES.map((t) => [t, THEME_WORDS[t]] as const)} onPick={(theme) => set({ theme })} /></Row>
-        <Row name="Font for numbers and codes"><Pick value={s.font} of={FONT_PRESETS.map((f) => [f.name, f.label] as const)} onPick={(font) => set({ font })} /></Row>
+        <Row name="Font for numbers and codes"><Pick value={s.font} of={FONT_PRESETS.map((f) => [f.name, f.name ? f.label : "Standard (default)"] as const)} onPick={(font) => set({ font })} /></Row>
         <Row name="Number style"><Pick value={numberStyle(s.numberFormat)} of={NUMBER_STYLES.map((n) => [n.id, n.id] as const)} onPick={(id) => { const n = NUMBER_STYLES.find((x) => x.id === id); if (n) set({ numberFormat: n.format }); }} /></Row>
         <Row name="Interface" note="Terminal mode has windows and menus. Keyboard only has no buttons at all."><Pick value={s.shell} of={SHELLS.map((m) => [m, MODES[m]] as const)} onPick={(shell) => set({ shell })} /></Row>
       </section>

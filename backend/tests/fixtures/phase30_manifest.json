@@ -18,7 +18,7 @@
  "quickstats.nass.usda.gov/api/api_GET/?agg_level_desc=NATIONAL&commodity_desc=SOYBEANS&format=JSON&sector_desc=CROPS&source_desc=SURVEY&statisticcat_desc=CONDITION&year=2026": "nass_docshape_condition_soybeans_2026",
  "quickstats.nass.usda.gov/api/api_GET/?agg_level_desc=NATIONAL&commodity_desc=WHEAT&format=JSON&sector_desc=CROPS&source_desc=SURVEY&statisticcat_desc=CONDITION&year=2026": "nass_docshape_condition_wheat_2026",
  "rss.arxiv.org/rss/q-fin?": "res_arxiv",
- "sdmx.oecd.org/public/rest/data/OECD.ECO.MAD,DSD_EO@DF_EO,/USA+IND+GBR+DEU+FRA+ITA+JPN+CHN+CAN+BRA.GDPV_ANNPCT+CPI_YTYPCT+UNR+IRL.A?format=csvfile&startPeriod=2024": "oecd_eo",
+ "sdmx.oecd.org/public/rest/data/OECD.ECO.MAD,DSD_EO@DF_EO,/USA+IND+GBR+DEU+FRA+ITA+JPN+CHN+CAN+BRA.GDPV_ANNPCT+CPI_YTYPCT+UNR+IRL.A?format=csvfile": "oecd_eo",
  "usda.library.cornell.edu/concern/publications/3t945q76s?locale=en": "wasde_page",
  "usda.library.cornell.edu/sites/default/release-files/796142/wasde1126.xml?": "wasde_xml_trimmed",
  "www.atlantafed.org/-/media/Project/Atlanta/FRBA/Documents/research-and-data/data/gdpnow/GDPTrackingModelDataAndForecasts.xlsx?": "atlfed_gdpnow_trimmed",

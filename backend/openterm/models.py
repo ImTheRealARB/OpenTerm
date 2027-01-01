@@ -21,6 +21,9 @@ class Quote(BaseModel):
     low_52w: float | None = None
     market_time: int | None = None
     """Epoch seconds (UTC) of the last trade."""
+    session: tuple[int, int] | None = None
+    """Start and end (epoch seconds, UTC) of the regular trading session the source reports: the one running, or else the last one.
+    On a holiday it is the last trading day's, so "open now" is simply "now is inside it". None = the source does not say."""
     source: str
     as_of: float
     """Epoch seconds (UTC) when we fetched it."""

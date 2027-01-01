@@ -4,7 +4,8 @@ import { Grid, type Column, type GridHandle } from "../components/Grid";
 import { fmtChg, fmtPct, fmtPrice, fmtRate, fmtTime } from "../format";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
-import { useGuiShell } from "../settings/runtime";
+import { plainName } from "../components/plainCell";
+import { useGuiShell, useStudio } from "../settings/runtime";
 import { navigate } from "../state/workspace";
 import type { BoardDef } from "./boards";
 import { chg, dirColor, guiTitle, high, low, lastColor, lastFlash, pct, price, quoteTime, srcColor, srcText, useLiveRows, useQuotes, type QRow } from "./quoteRows";
@@ -68,6 +69,7 @@ function columns(def: BoardDef, gui = false): Column<BRow>[] {
 export function Board({ panelId, def }: FunctionProps & { def: BoardDef }) {
   const inputs = useMemo(() => def.sections.flatMap((s) => s.items.map((i) => i.symbol)), [def]);
   const gui = useGuiShell();
+  const words = useStudio();
   const cols = useMemo(() => columns(def, gui), [def, gui]);
   const [reload, setReload] = useState(0);
   const { rows: quotes, loading } = useQuotes(inputs, reload);
@@ -77,12 +79,13 @@ export function Board({ panelId, def }: FunctionProps & { def: BoardDef }) {
   const rows = useMemo(() => {
     const by = new Map(quotes.map((q) => [q.input, q]));
     const out: BRow[] = [];
+    const name = words ? plainName : (t: string) => t;
     for (const s of def.sections) {
-      out.push({ input: "", symbol: "", label: "", section: s.title, fetchedAt: 0, ageAtFetch: 0 });
-      for (const it of s.items) out.push({ ...(by.get(it.symbol) ?? { input: it.symbol, symbol: it.symbol, fetchedAt: 0, ageAtFetch: 0 }), label: it.label, unit: it.unit, spark: sparks.by[it.symbol] });
+      out.push({ input: "", symbol: "", label: "", section: name(s.title), fetchedAt: 0, ageAtFetch: 0 });
+      for (const it of s.items) out.push({ ...(by.get(it.symbol) ?? { input: it.symbol, symbol: it.symbol, fetchedAt: 0, ageAtFetch: 0 }), label: name(it.label), unit: it.unit, spark: sparks.by[it.symbol] });
     }
     return out;
-  }, [quotes, def, sparks]);
+  }, [quotes, def, sparks, words]);
   const latest = useLatest(rows);
   useCsvExport(panelId, () => gridCsv(def.code, cols.filter((c) => !c.aux), rows.filter((r) => !r.section)));
 

@@ -44,6 +44,8 @@ export function plainLine(kind: NoteKind, text: string): string | null {
   const who = source ? source[0].toUpperCase() + source.slice(1).toLowerCase() : "The data source";
   const age = /(\d+\s*(?:s|sec|m|min|h|hr|d)\b)\s*OLD/i.exec(text)?.[1];
   if (kind === "stale") return `${who} is slow to answer. ${age ? `Data shown is ${age} old. ` : "Data shown is out of date. "}It retries on its own.`;
+  // "AAPL: THESE BARS CARRY NO OPEN INTEREST" or "USAGE: ..." is an answer, and waiting does not change it. Only a real failure gets this line.
+  if (!/DOWN|TIMED|TIMEOUT|UNAVAILABLE|FAILED|FAILURE|HTTP|CONNECT|NETWORK|BLOCKED|REACH|REFUSED|LIMIT|BUSY|\b(403|429|5\d\d)\b/.test(t)) return null;
   return `${who} isn't answering right now. ${age ? `Data shown is ${age} old. ` : ""}It retries on its own.`;
 }
 

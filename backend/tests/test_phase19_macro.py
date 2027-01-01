@@ -160,7 +160,11 @@ def test_fomc_events_are_eco_shaped_and_respect_since():
     assert e["ts"] == 1793210400.0  # 2026-10-28 14:00 EDT (UTC-4)
 
 
-def test_eco_route_includes_the_fomc_decision(client):
+def test_eco_route_includes_the_fomc_decision(client, monkeypatch):
+    # The route keeps 62 days before today, so the recorded October meeting would drop out of it at the end of December.
+    from openterm import service
+
+    monkeypatch.setattr(service._macro, "ny_today", lambda: date(2026, 10, 20))
     r = client.get("/api/eco", params={"start": "2026-10-20", "days": 14}).json()
     fomc = [e for e in r["data"]["events"] if e["agency"] == "FED" and e["name"] == "FOMC DECISION"]
     assert [e["date"] for e in fomc] == ["2026-10-28"]

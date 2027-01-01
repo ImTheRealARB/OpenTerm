@@ -7,6 +7,9 @@
  * (`Prim`) this file returns; tests supply identity functions. Nothing here touches the DOM.
  */
 
+/** The colour of a drawing that has none of its own, in the GUI shell. */
+export const DRAW_BLUE = "#2f86eb";
+
 /** Every tool, in the order the GP tool picker lists them (W key). New tools go at the END so picker keys keep their meaning. */
 export const DRAW_KINDS = [
   "TREND", "HLINE", "FIB",
@@ -18,6 +21,7 @@ export const DRAW_KINDS = [
   "LONG", "SHORT",
   "XABCD", "ELLIOTT5", "ELLIOTTABC",
   "BRUSH", "ICON",
+  "SEG",
 ] as const;
 export type DrawKind = (typeof DRAW_KINDS)[number];
 
@@ -87,6 +91,7 @@ export const TOOLS: Record<DrawKind, ToolSpec> = {
   ELLIOTTABC: { name: "ELLIOTT CORRECTION (A-C)", min: 4, max: 4 },
   BRUSH: { name: "BRUSH", min: 2, max: 200 },
   ICON: { name: "ICON", min: 1, max: 1, ask: "TEXT" },
+  SEG: { name: "LINE", min: 2, max: 2 }, // ends at its two points; TREND and RAY run on to the edge
 };
 /** Tools that end when the user says so (Shift+Enter), not at a fixed number of anchors. */
 export const isOpenEnded = (kind: DrawKind): boolean => TOOLS[kind].max > TOOLS[kind].min;
@@ -467,6 +472,8 @@ export function prims(d: Drawing, g: Geo, bars?: BarsCtx): Prim[] {
   if (!ps) return [];
   const [a, b, c] = ps;
   switch (d.kind) {
+    case "SEG":
+      return [seg(a, b)];
     case "BRUSH":
       return [{ k: "poly", xs: ps.map((q) => q.x), ys: ps.map((q) => q.y), closed: false, smooth: true }];
     case "RAY":

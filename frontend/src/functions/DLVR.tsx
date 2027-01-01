@@ -256,7 +256,7 @@ export default function DLVR({ panelId }: FunctionProps) {
     <div className="fn">
       <div className="line">
         <span className="acc">DELIVERY</span> · {view === "log" ? "LOG (NEWEST FIRST)" : "WHERE ALERTS AND THE DAILY BRIEF GO"}
-        <span className="dim"> · {view === "log" ? "L/ESC BACK · F5 RELOAD" : "UP/DOWN MOVE · SPACE ON/OFF · ENTER NEW VALUE · T TEST · P PAIR TELEGRAM · L LOG · F5 RELOAD"}</span>
+        <span className="dim legend"> · {view === "log" ? "L/ESC BACK · F5 RELOAD" : "UP/DOWN MOVE · SPACE ON/OFF · ENTER NEW VALUE · T TEST · P PAIR TELEGRAM · L LOG · F5 RELOAD"}</span>
       </div>
       {msg && <div className={msg.cls} data-testid="dlvr-msg">{msg.text}</div>}
       {pair && view === "settings" && (

@@ -71,7 +71,7 @@ export default function BRIEF({ panelId }: FunctionProps) {
         {brief?.watchlist && <span className="dim"> · WATCHLIST {brief.watchlist.toUpperCase()}</span>}
         {busy && <span className="dim"> · BUILDING…</span>}
         {note && <span className="up"> · {note}</span>}
-        <span className="dim"> · R BUILD NOW · S BUILD AND SEND</span>
+        <span className="dim legend"> · R BUILD NOW · S BUILD AND SEND</span>
       </div>
       {err && <PanelNote kind="error">ERR: {err}</PanelNote>}
       {brief === undefined && !err && <PanelNote kind="loading">LOADING LAST BRIEF…</PanelNote>}

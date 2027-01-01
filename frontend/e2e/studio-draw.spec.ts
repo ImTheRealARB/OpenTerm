@@ -24,11 +24,11 @@ test("undo and redo step through drawings, indicators and the range, with the bu
   const { errors, saved } = await setup(page);
   await expect(legend(page)).toContainText("SMA20");
   await expect(top(page, "Undo")).toBeDisabled();
-  await tool(page, "Trend line").click();
+  await tool(page, "Line").click();
   const b = await box(page);
   await page.mouse.click(b.x + 200, b.y + 200);
   await page.mouse.click(b.x + 400, b.y + 260);
-  await expect.poll(() => kinds(saved)).toEqual(["TREND"]);
+  await expect.poll(() => kinds(saved)).toEqual(["SEG"]);
   await page.getByTestId("studio-bottom").getByRole("button", { name: "5Y" }).click();
   await expect.poll(() => chartArgs(page)).toBe("5Y SMA20");
 
@@ -38,7 +38,7 @@ test("undo and redo step through drawings, indicators and the range, with the bu
   await expect.poll(() => kinds(saved)).toEqual([]);
   await expect(top(page, "Undo")).toBeDisabled();
   await top(page, "Redo").click();
-  await expect.poll(() => kinds(saved)).toEqual(["TREND"]);
+  await expect.poll(() => kinds(saved)).toEqual(["SEG"]);
   await page.keyboard.press("Control+y");
   await expect.poll(() => chartArgs(page)).toBe("5Y SMA20");
   await expect(top(page, "Redo")).toBeDisabled();

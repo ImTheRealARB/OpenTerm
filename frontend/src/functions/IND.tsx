@@ -8,6 +8,7 @@ import { presetsApi } from "../net/presetsApi";
 import "./ind.css";
 import { filterIndicators, parseQuery } from "./indFilter";
 import type { FunctionProps } from "./registry";
+import { useStudio } from "../settings/runtime";
 import { useLatest } from "../state/useLatest";
 
 /**
@@ -27,6 +28,7 @@ const FORMULA_ROW = { id: "FORMULA", name: "Custom formula", category: "other", 
 const itemLabel = (it: PresetItem) => it.label || (it.formula ? it.formula : `${it.id}${it.params.length ? `(${it.params.join(",")})` : ""}`);
 
 export default function IND({ panelId, args }: FunctionProps) {
+  const words = useStudio();
   const onChart = useSyncExternalStore(onChartIndicators, getChartIndicators);
   const [mode, setMode] = useState<Mode>("browse");
   const [query, setQuery] = useState(args.join(" "));
@@ -221,7 +223,7 @@ export default function IND({ panelId, args }: FunctionProps) {
           aria-label="Search indicators"
           spellCheck={false}
           autoComplete="off"
-          placeholder="SEARCH INDICATORS (name, id, trend, momentum, volume ...)"
+          placeholder={words ? "Search by name or kind, for example trend or volume" : "SEARCH INDICATORS (name, id, trend, momentum, volume ...)"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={inputKeys(
@@ -298,7 +300,7 @@ export default function IND({ panelId, args }: FunctionProps) {
             const on = r.kind === "ind" && onChart.some((k) => k === `LIB:${r.id}` || k.startsWith(`LIB:${r.id}:`));
             return (
               <div key={d.id} role="option" aria-selected={i === sel} className={`ind-row${i === sel ? " sel" : ""}`} data-id={d.id} onClick={() => setSel(i)} onDoubleClick={addSelected}>
-                <span className="acc ind-id">{d.id}</span> {on && <span className="up" data-testid="ind-on">ON </span>}<span>{d.name}</span> <span className="dim">[{d.category}]</span>
+                <span className="acc ind-id" data-raw>{d.id}</span> {on && <span className="up" data-testid="ind-on">ON </span>}<span>{d.name}</span> <span className="dim">[{d.category}]</span>
                 <div className="dim ind-plain">{d.plain}</div>
               </div>
             );

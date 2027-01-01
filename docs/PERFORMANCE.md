@@ -1122,3 +1122,44 @@ With the graphics card: 4 charts 13.9 ms and 8 charts 20.9 ms per frame with the
 | GUI mode, crosshair and drag, worst frame p95 (20 ms) | 16.8 | 16.8 | 16.8 |
 | Layout load p95 (100 ms) | 76.6 | 77.5 | 81.9 |
 | Startup bundle | 139.1 KB | 139.1 KB | 138.7 KB |
+
+### GUI mode chart under the mouse (2027-01-01, Windows)
+**48/48** on the first run. This run also covers the news change of 2026-12-30, which had none. Dragging, the preview line and the older candles cost no frame: nothing renders React while the mouse moves.
+
+| Metric (budget) | This step | Before (2026-12-30, run 2) |
+|---|---|---|
+| Cold start to GUI mode's frame p95 (1,500 ms) | 137.1 | 208.2 |
+| GUI mode, 1 chart, open to drawn p95 (500 ms) | 124.5 | 129.7 |
+| GUI mode, 4 charts, open to drawn p95 (700 ms) | 231.9 | 244.6 |
+| GUI mode, crosshair and drag, worst frame p95 (20 ms) | 16.8 | 16.8 |
+| Drawing hit test, 200 drawings p95 (1 ms) | 0.4 | not listed |
+| Startup bundle | 139.1 KB | 139.1 KB |
+
+Second run the same day, with the side panel alerts, the price change figures, the left price scale and the follow-up on old prices: **48/48** again.
+
+| Metric (budget) | Second run |
+|---|---|
+| Cold start to GUI mode's frame p95 (1,500 ms) | 188.1 |
+| GUI mode, 1 chart, open to drawn p95 (500 ms) | 122.7 |
+| GUI mode, 4 charts, open to drawn p95 (700 ms) | 189.2 |
+| GUI mode, crosshair and drag, worst frame p95 (20 ms) | 16.8 |
+| Startup bundle | 139.4 KB |
+
+Third run the same day, after the walk through GUI mode (whole headlines, screens that start at their top, new column widths): **48/48** again. Cold start to GUI mode's frame 146.0 ms, 1 chart 126.5 ms, 4 charts 202.6 ms, crosshair and drag 16.8 ms, startup bundle 139.4 KB.
+
+### GUI mode: new look, less work per mouse move, smaller start (2027-01-01, Windows)
+**50/50** on the first run of the final code. Two budgets are new: opening a screen and scrolling a table in GUI mode. This run also covers the merges #82 to #85, which had none.
+
+| Metric (budget) | This step | Before the redesign (same day) |
+|---|---|---|
+| Cold start to GUI mode's frame p95 (1,500 ms) | 136.5 | 137.1 |
+| GUI mode, 1 chart, open to drawn p95 (500 ms) | 124.0 | 124.5 |
+| GUI mode, 4 charts, open to drawn p95 (700 ms) | 184.0 | 231.9 |
+| GUI mode, crosshair and drag, worst frame p95 (20 ms) | 16.8 | 16.8 |
+| GUI mode, Enter to the screen on view p95 (150 ms) | 53.9 | not measured |
+| GUI mode, table scroll, frame p95 (20 ms) | 16.7 | not measured |
+| Startup bundle (400 KB) | 145.0 KB | 139.4 KB |
+
+- Empty browser, recorded data, both modes in turns (16 rounds, median): the Home page is readable after 148 ms in GUI mode (179 before) and 183 ms in Terminal mode.
+- Script time of 300 mouse moves over a chart: 275 ms before, 168 to 193 after. Terminal mode: 143 to 212.
+- The startup file grew because files below 4 KB are joined now. That cut the files from 341 to 165.

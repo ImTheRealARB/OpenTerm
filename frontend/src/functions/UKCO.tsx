@@ -105,7 +105,7 @@ function UkcoView({ panelId, query }: { panelId: number; query: string }) {
         <span className="acc">UKCO</span> UK COMPANIES HOUSE · {d ? d.mode : "…"}
         {company && ` · ${view}`}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · {search ? "ENTER OPEN · " : "V OFFICERS/FILINGS · "}E CSV · F5</span>
+        <span className="dim legend"> · {search ? "ENTER OPEN · " : "V OFFICERS/FILINGS · "}E CSV · F5</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage="UKCO <NAME|NUMBER>" />
       {p && (

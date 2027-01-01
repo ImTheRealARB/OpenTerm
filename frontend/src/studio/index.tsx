@@ -14,7 +14,7 @@ import { Dock } from "./Dock";
 import { gridOf } from "./grids";
 import { Icon } from "./icons";
 import { AlertDialog } from "./AlertDialog";
-import { IndicatorsDialog } from "./IndicatorsDialog";
+import { IndicatorsDialog } from "./LazyIndicators";
 import { Search } from "./Search";
 import { LeftTools } from "./LeftTools";
 import { NewTab } from "./NewTab";
@@ -60,7 +60,12 @@ function Main() {
 /** Any screen that is not the chart, beside it. The chart gets narrower instead of being covered: its newest prices are at its right edge. */
 function Drawer({ id }: { id: number }) {
   const fn = useStore(workspace, (s) => currentView(s.panels[id]).fn);
-  const back = useStore(workspace, (s) => s.panels[id].pos > 0);
+  // Only to a screen: a new panel starts with an empty view, and "back" to that showed a dead page.
+  const back = useStore(workspace, (s) => !!s.panels[id].views[s.panels[id].pos - 1]?.fn);
+  // The keyboard's Back (Alt+Left) can still get there: then there is nothing left to show, so the drawer closes.
+  useEffect(() => {
+    if (!fn) closeDrawer();
+  }, [fn]);
   const page = useOnPage(id);
   const main = useMainId();
   // The chart next to it shows this company's price already.

@@ -77,7 +77,7 @@ export default function FUND({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">FUND</span> PERPETUAL FUNDING · {d?.mode === "DETAIL" ? rows[0]?.sym : "MAJORS"}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · {d?.detail ? "BACKSPACE BOARD" : "ENTER COIN"} · E CSV · F5</span>
+        <span className="dim legend"> · {d?.detail ? "BACKSPACE BOARD" : "ENTER COIN"} · E CSV · F5</span>
       </div>
       <div className="dim">
         ANNUAL = RATE X PRINTS PER DAY X 365 (SIMPLE, NOT COMPOUNDED). PERP BASIS = MARK VS INDEX, NOT ANNUALISED; QUARTERLY ANNUAL = BASIS X 365 / DAYS TO EXPIRY.

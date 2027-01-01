@@ -8,6 +8,7 @@
  */
 import { useMemo } from "react";
 import { fmtNum } from "../format";
+import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
 import { EnvStatus, ErrorLine } from "./panelStatus";
 import { usePanelRefresh } from "./panelRefresh";
@@ -24,7 +25,7 @@ function dayKeys(t: Float64Array | number[], tz: string | null): string[] {
 export default function TPO({ panelId, security, args }: FunctionProps) {
   const p = useMemo(() => parseTpoArgs(args, security?.symbol), [args, security?.symbol]);
   const range = p.days <= 1 ? "1D" : p.days <= 5 ? "5D" : "1M";
-  const { env, error, loading, reload } = useEnvelope(`${p.symbol}:${range}`, (fresh) => marketApi.history(p.symbol, range, "5m", fresh));
+  const { env, error, loading, reload } = useEnvelope(`${p.symbol}:${range}`, (fresh) => (p.symbol ? marketApi.history(p.symbol, range, "5m", fresh) : Promise.reject(new ApiError(400, `USAGE: ${USAGE}`, "bad_request"))));
   usePanelRefresh(panelId, () => void reload(true));
 
   // Days -> profiles, all on one price grid (one row height) so the columns line up.

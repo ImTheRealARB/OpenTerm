@@ -1,6 +1,6 @@
 import { ACTION_LABELS } from "../keys/actionLabels";
 import { effectiveBindings, type Action } from "../keys/keys";
-import { settingsStore } from "../settings/runtime";
+import { settingsStore, useStudio } from "../settings/runtime";
 import { useStore } from "../state/store";
 
 export default function Shortcuts() {
@@ -9,6 +9,7 @@ export default function Shortcuts() {
   const vim = useStore(settingsStore, (st) => st.vim);
   const bindings = effectiveBindings();
   void keys;
+  const words = useStudio();
   return (
     <div>
       <h2>SHORTCUTS</h2>
@@ -21,7 +22,7 @@ export default function Shortcuts() {
           {(Object.keys(bindings) as Action[]).map((a) => (
             <tr key={a}>
               <td className="acc">{bindings[a].join("  ") || "(UNBOUND)"}</td>
-              <td>{ACTION_LABELS[a].toUpperCase()}</td>
+              <td>{words ? ACTION_LABELS[a] : ACTION_LABELS[a].toUpperCase()}</td>
             </tr>
           ))}
           <tr>

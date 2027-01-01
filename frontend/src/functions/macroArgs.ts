@@ -2,6 +2,7 @@
  * Pure helpers for the Phase 7 macro functions (FRED, MACRO, RATES, ERN, ECO): argument parsing, date math and the
  * curve spreads. No imports from net/core or perf/metrics, so vitest can run it in Node.
  */
+import { grouped } from "../format";
 
 export const FRED_RANGES = ["1Y", "2Y", "5Y", "10Y", "20Y", "MAX"] as const;
 export type FredRange = (typeof FRED_RANGES)[number];
@@ -138,7 +139,7 @@ export function fmtSeriesValue(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return "-";
   const a = Math.abs(v);
   const d = a >= 1e6 ? 0 : a >= 1000 ? 1 : a >= 0.01 ? 2 : 4;
-  return v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return grouped(v, d);
 }
 
 export const fmtSeriesChange = (v: number | null | undefined): string =>

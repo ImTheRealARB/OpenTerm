@@ -209,7 +209,7 @@ export default function SWARM({ panelId, args }: FunctionProps) {
     <div className="fn" data-testid="swarm-panel">
       <div className="line">
         <span className="acc">SWARM</span> {run?.title ? `${run.title} · ${run.subject}` : "MULTI-AGENT DESKS"}
-        <span className="dim"> · {run?.model || ai.model} · MODEL OUTPUT, NOT DATA · ESC CANCEL · T SAVE AS THESIS · X CLEAR</span>
+        <span className="dim"> · {run?.model || ai.model} · MODEL OUTPUT, NOT DATA<span className="legend"> · ESC CANCEL · T SAVE AS THESIS · X CLEAR</span></span>
       </div>
       {note && (
         <div className={note.cls} data-testid="swarm-note">

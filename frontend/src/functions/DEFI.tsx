@@ -56,7 +56,7 @@ export default function DEFI({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">DEFI</span> YIELD POOLS · {d ? (d.mode === "ALL" ? "ALL" : `${d.mode} ${(d.query ?? "").toUpperCase()}`) : q.toUpperCase() || "ALL"}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · E CSV · F5</span>
+        <span className="dim legend"> · E CSV · F5</span>
       </div>
       {d && (
         <div className="line" data-testid="defi-summary">

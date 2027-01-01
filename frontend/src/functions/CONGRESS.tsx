@@ -82,7 +82,7 @@ export default function CONGRESS({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">CONGRESS</span> US BILLS · {bill ? `${bill.type} ${bill.number}` : d?.mode === "LATEST" ? "LATEST UPDATED" : d?.mode === "TITLE FILTER" ? `TITLE FILTER "${d.query.toUpperCase()}"` : "…"}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · {list ? "ENTER OPEN BILL · " : ""}E CSV · F5</span>
+        <span className="dim legend"> · {list ? "ENTER OPEN BILL · " : ""}E CSV · F5</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage="CONGRESS [<WORDS> | HR 1234]" />
       {d && d.mode === "TITLE FILTER" && (

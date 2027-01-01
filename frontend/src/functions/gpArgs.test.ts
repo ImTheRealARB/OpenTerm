@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SCRIPTS, depthLimitFromError, intervalFits, intervalToken, limitText, longestRangeWithin, parseGpArgs, parseScriptToken, serializeGp, serializeScripts, withInterval } from "./gpArgs";
+import { INTERVAL_CHOICES, MAX_SCRIPTS, depthLimitFromError, intervalFits, intervalToken, limitText, longestRangeWithin, parseGpArgs, parseScriptToken, serializeGp, serializeScripts, withInterval } from "./gpArgs";
 
 describe("candle-length limits (reported by the backend per symbol)", () => {
   const yahoo = { "1m": 7, "5m": 60, "15m": 60, "60m": 730 };
@@ -101,7 +101,11 @@ describe("withInterval (GUI candle-length dropdown)", () => {
     expect(withInterval(["5D", "RSI"], "15m", d)).toEqual(["5D", "15m", "RSI"]);
   });
   it("replaces an existing interval", () => {
-    expect(withInterval(["5D", "5m"], "1d", d)).toEqual(["5D", "1d"]);
+    expect(withInterval(["5D", "5m"], "1d", d)).toEqual(["5D", "DAILY"]);
+    // Every length of the menus, and 1 minute, must come back as itself with the range untouched ("1d" once came back as the range 1D).
+    for (const t of [...INTERVAL_CHOICES.map((c) => c[1]).filter(Boolean), "1m", "90m"]) {
+      expect(parseGpArgs(withInterval(["6M"], t, d)), t).toMatchObject({ range: "6M", interval: t });
+    }
   });
   it("empty token goes back to Auto", () => {
     expect(withInterval(["5D", "5m"], "", d)).toEqual(["5D"]);

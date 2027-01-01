@@ -52,7 +52,7 @@ export default function LIQ({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">LIQ</span> LIQUIDATIONS · {d ? `${d.base}-USDT PERPETUAL · ${d.venue}` : sym}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · E CSV · F5</span>
+        <span className="dim legend"> · E CSV · F5</span>
       </div>
       {d && (
         <div className="line" data-testid="liq-summary">

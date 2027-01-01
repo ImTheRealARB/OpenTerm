@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { registerChartShot } from "../chart/shot";
-import { CHART_TYPES, INTERVAL_S, ChartView, toBarData, type BarData, type ChartHandle, type ChartMarkerEvent, type CustomItem } from "../chart/ChartView";
+import { CHART_TYPES, INTERVAL_S, ChartView, toBarData, type BarData, type ChartHandle, type ChartPlace, type ChartMarkerEvent, type CustomItem } from "../chart/ChartView";
 import { isBrickType } from "../chart/brickNote";
 import { onLink, publishLink } from "../chart/linkBus";
 import { REPLAY_QTY, useReplay } from "./useReplay";
-import { chartOverlay, iconPick, type BarRead } from "../chart/guiParts";
+import { chartOverlay, iconPick, magnet, typedLength, type BarRead } from "../chart/guiParts";
 import { chartLook } from "../chart/look";
 import { unrealized } from "../chart/replay";
 import { onIndicatorRequest, setChartIndicators, type IndicatorRequest } from "../chart/indicatorBus";
@@ -20,7 +20,7 @@ import { alerts as alertStore } from "../command/alerts";
 import { createPriceAlert } from "../command/priceAlert";
 import { fail, info } from "../command/status";
 import { registerPanelKeys } from "../keys/panelKeys";
-import { usePanelRefresh } from "./panelRefresh";
+import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { chartApi } from "../net/chartApi";
 import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
@@ -28,12 +28,12 @@ import type { ChartEvents, Envelope, FormulaInfo } from "../net/types";
 import { subscribe } from "../net/socket";
 import { symId } from "../state/symbols";
 import { getLive, onTicks, SRC_LABEL } from "../state/ticks";
-import { currentView, navigate, replaceView, workspace } from "../state/workspace";
+import { currentView, focusPanel, navigate, replaceView, workspace } from "../state/workspace";
 import { settingsStore } from "../settings/runtime";
 import { gridSync } from "../state/gridSync";
 import { useStore } from "../state/store";
-import { KEY_RANGES, MAX_CUSTOM, depthLimitFromError, formulaInd, libraryInd, limitText, longestRangeWithin, parseGpArgs, serializeGp, type GpParsed } from "./gpArgs";
-import { fallbackText } from "./fallbackText";
+import { KEY_RANGES, MAX_CUSTOM, RANGES, RANGE_DAYS, depthLimitFromError, formulaInd, libraryInd, limitText, longestRangeWithin, parseGpArgs, serializeGp, type GpParsed } from "./gpArgs";
+import { fallbackText, plainFallback } from "./fallbackText";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
 import type { ConePoint } from "../chart/cone";
@@ -190,11 +190,28 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
 
   // --- bars (and compare symbols) ---
   const compareKey = p.compare.join(",");
+  // GUI mode: scrolling past the oldest bar loads a longer history in front of it. The chosen range stays what the buttons show; `deep`
+  // is what is really loaded, and it counts only while the chart is of the same thing (`viewKey`).
+  const [again, setAgain] = useState(0); // counts "show the whole range again": a new key drops the older bars and the zoom
+  const viewKey = [symbol, p.range, p.interval ?? "", compareKey, again].join("|");
+  const [deep, setDeep] = useState<{ key: string; range: string; interval: string } | null>(null);
+  const wide = deep?.key === viewKey && !p.replay ? deep : null; // a replay plays the chosen range
+  const range = wide?.range ?? p.range;
+  const interval = wide?.interval ?? p.interval;
+  const mouseDraw = useStore(settingsStore, (st) => st.shell === "gui");
+  // An old copy is shown at once, and asked for again shortly after, like the tables do. Only in GUI mode, where a reload keeps the zoom.
+  const askFresh = useRef(false);
+  useStaleFollowUp(state.loaded, mouseDraw && !p.replay && !!state.loaded?.stale, () => {
+    askFresh.current = true;
+    setReload((r) => r + 1);
+  });
   useEffect(() => {
     let alive = true;
+    const fresh = askFresh.current; // past this tab's own cache, which holds the old copy
+    askFresh.current = false;
     setState((s) => ({ ...s, loading: true }));
-    const main = marketApi.history(symbol, p.range, p.interval, false, source);
-    const cmp = Promise.all(p.compare.map((c) => marketApi.history(c, p.range, p.interval, false, source).catch((e: ApiError) => e)));
+    const main = marketApi.history(symbol, range, interval, fresh, source);
+    const cmp = Promise.all(p.compare.map((c) => marketApi.history(c, range, interval, false, source).catch((e: ApiError) => e)));
     Promise.all([main, cmp])
       .then(([env, cs]) => {
         if (!alive) return;
@@ -204,17 +221,28 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
           if (c instanceof ApiError) compareErrors.push(`${p.compare[i]}: ${c.message}`);
           else compares.push({ symbol: c.data.symbol, ...pick(toBarData(c.data)) });
         });
-        setState({
+        const bars = toBarData(env.data);
+        setState((s) => (wide && s.loaded && !s.loaded.stale && !(bars.t[0] < s.loaded.bars.t[0]) ? { ...s, loading: false } : { // nothing older: keep what is there, so nobody asks again
           loading: false,
-          loaded: { bars: toBarData(env.data), source: env.source, asOf: env.as_of, stale: env.stale, fallback: env.fallback_from, fallbackNotes: env.fallback_notes, formula: env.formula, compares, compareErrors },
-        });
+          loaded: { bars, source: env.source, asOf: env.as_of, stale: env.stale, fallback: env.fallback_from, fallbackNotes: env.fallback_notes, formula: env.formula, compares, compareErrors },
+        }));
       })
-      .catch((e: ApiError) => alive && setState({ loading: false, error: e.message, keyError: isKeyRequired(e) ? e : undefined }));
+      // A longer history that this candle length does not have ("ONLY AVAILABLE FOR THE LAST 60 DAYS") is the end of the scroll, no error.
+      .catch((e: ApiError) => alive && setState((s) => wide && s.loaded ? { ...s, loading: false } : { loading: false, error: e.message, keyError: isKeyRequired(e) ? e : undefined }));
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- p.compare is tracked through compareKey (p changes identity every render); `reload` is the manual refetch trigger
-  }, [symbol, p.range, p.interval, compareKey, reload, source]);
+  }, [symbol, range, interval, compareKey, reload, source]);
+  const loadOlder = () => {
+    const at = state.loaded?.bars.interval;
+    // YTD can be any length, so it is no step. Candles under a day get one step more, because Yahoo keeps most of them for 60 days.
+    const days = (r: string) => (r === "60D" ? 60 : RANGE_DAYS[r]);
+    const steps = (INTERVAL_S[at ?? ""] ?? 86400) < 86400 ? ["1M", "60D", ...RANGES.slice(RANGES.indexOf("3M"))] : RANGES;
+    const next = [...RANGES.slice(0, 2), ...steps].find((r) => r !== "YTD" && days(r) > days(range));
+    if (at && next && !state.loading) setDeep({ key: viewKey, range: next, interval: at });
+  };
+  const [place, setPlace] = useState<ChartPlace>({ away: false, auto: true });
 
   // Live: extend the last bar from ticks.
   const resolved = state.loaded?.source === "formula" || p.replay ? undefined : state.loaded?.bars.symbol;
@@ -404,10 +432,10 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
   const brick = isBrickType(p.type);
   const [chartNote, setChartNote] = useState<string | null>(null);
   // GUI shell: its overlay (legend, menus, settings window) replaces the text line, and the chart takes the look chosen there.
-  const mouseDraw = useStore(settingsStore, (st) => st.shell === "gui");
   const overlayPart = useStore(chartOverlay, (c) => c);
   const Overlay = mouseDraw ? overlayPart : null;
   const lookNow = useStore(chartLook, (l) => l);
+  const magnetOn = useStore(magnet, (on) => on);
   const barSink = useRef<((b: BarRead) => void) | null>(null);
   const toBar = useRef((b: BarRead) => barSink.current?.(b)).current;
   const toggleStudy = (key: string) =>
@@ -455,7 +483,8 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
    */
   /** One more anchor of the drawing in progress; the last one finishes it. `last`: end a path here (it takes 2 to 10 anchors). */
   const placeAnchor = (at: DPoint, last: boolean) => {
-    const m = modeRef.current!;
+    const m = modeRef.current;
+    if (!m) return true;
     const pts = [...m.pts, at];
     const spec = TOOLS[m.kind];
     if (pts.length < spec.max && !(last && pts.length >= spec.min)) {
@@ -677,6 +706,10 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
             return true;
           }
         }
+        if (plain && /^[1-9]$/.test(k) && settingsStore.get().shell === "gui") {
+          typedLength.set(() => ({ panelId, text: k }));
+          return true;
+        }
         const n = Number(k);
         if (n >= 1 && n <= 8) {
           // Change only the range; keep the candle length the user picked (it used to snap back to Auto here).
@@ -736,7 +769,7 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
         {L?.formula && <FormulaNote f={L.formula} />}
         {rp.active && <ReplayLine r={rp} exits={p.exits} />}
         {cone && <span data-testid="gp-cone" className={"error" in cone ? "err" : "dim"}> · CONE: {"error" in cone ? cone.error : cone.label}</span>}
-        {L?.fallback.length ? <span className="warn"> · {fallbackText(L.fallback, L.fallbackNotes)}</span> : null}
+        {L?.fallback.length && !Overlay ? <span className="warn"> · {fallbackText(L.fallback, L.fallbackNotes)}</span> : null}
         {L?.compareErrors.map((m) => (
           <span className="err" key={m}> · {m}</span>
         ))}
@@ -769,6 +802,7 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
           stale={!!L?.stale}
           live={!!liveQ}
           loading={state.loading}
+          fallback={L ? plainFallback(L.fallback, L.fallbackNotes, L.source) : null}
           notices={<>{notesA}{notesB}</>}
           studies={treeItems.flatMap((t) => (t.type === "study" ? [{ key: t.key, label: t.label, hidden: hiddenStudies.has(t.key) }] : []))}
           drawings={drawings}
@@ -785,6 +819,8 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
           alertAt={placeAlert}
           placeStroke={placeStroke}
           step={step}
+          place={place}
+          showRange={() => { if (wide) setAgain((n) => n + 1); else chart.current?.fit(); }}
           steps={{ undo: steps.past.length, redo: steps.next.length }}
         />
       ) : (
@@ -906,6 +942,10 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
           sync={sync}
           look={Overlay ? lookNow : undefined}
           onBar={Overlay ? toBar : undefined}
+          // A replay adds its bars one by one and shows all of them, as before.
+          viewKey={Overlay && !p.replay ? viewKey : undefined}
+          onOlder={Overlay && !p.replay ? loadOlder : undefined}
+          onPlace={Overlay ? setPlace : undefined}
           // Everything only GP needs goes in one `gp` object (see chart/gpLayer.ts).
           gp={{
             indicators: brick ? [] : shownIndicators,
@@ -915,17 +955,30 @@ export default function GP({ panelId, security, args, source }: FunctionProps) {
             // Phase 25: scripts need a time-based chart (a brick chart has no bars to run on).
             scripts: brick
               ? undefined
-              : { items: p.scripts, symbol, range: p.range, synthetic: /^SYN\d+$/i.test(symbol) || /synthetic|fixture/i.test(L.source ?? ""), onReport: setScriptReport },
+              : { items: p.scripts, symbol, range, synthetic: /^SYN\d+$/i.test(symbol) || /synthetic|fixture/i.test(L.source ?? ""), onReport: setScriptReport },
             draw: brick ? undefined : drawState,
             events: brick ? undefined : markers,
             onPick: (id) => setSelected(id),
             // The GUI shell's drawing buttons are for the mouse: a click on a bar places the next anchor at that price.
             onPlace: mode && mouseDraw && L
-              ? (i, px) => {
-                  const t = L.bars.t[i];
-                  if (Number.isFinite(t)) placeAnchor({ t, p: px }, false);
+              ? (at, from) => {
+                  // A path ends where it is clicked twice: its second click lands on the point the first one made.
+                  const was = modeRef.current?.pts.at(-1);
+                  if (was && isOpenEnded(mode.kind) && was.t === at.t && was.p === at.p) {
+                    if (modeRef.current!.pts.length >= TOOLS[mode.kind].min) placeDrawing(modeRef.current!, modeRef.current!.pts);
+                    return;
+                  }
+                  // Pressed, pulled and let go: both ends of a line at once, when two points are still missing.
+                  if (from && NEEDED[mode.kind] - mode.pts.length >= 2) placeAnchor(from, false);
+                  placeAnchor(at, false);
                 }
               : undefined,
+            magnet: magnetOn,
+            onGrab: (id) => {
+              focusPanel(panelId);
+              setSelected(id);
+            },
+            onMove: (id, pts) => commit(drawingsRef.current.map((d) => (d.id === id ? { ...d, pts } : d))),
             alertLevels: Overlay && !lookNow.alerts ? NO_LEVELS : alertLevels,
             handles: !!Overlay,
             cone: cone && "points" in cone ? cone.points : undefined,

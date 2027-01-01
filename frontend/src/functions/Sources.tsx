@@ -54,11 +54,11 @@ export default function Sources({ panelId }: FunctionProps) {
         <colgroup>
           {/* `ch` = one character, so the columns fit their text in both type sizes. */}
           <col style={{ width: "20ch" }} />
-          <col style={{ width: "11ch" }} />
+          <col style={{ width: "13ch" }} />
           <col style={{ width: "8ch" }} />
           <col style={{ width: "8ch" }} />
-          <col style={{ width: "11ch" }} />
-          <col style={{ width: "11ch" }} />
+          <col style={{ width: "13ch" }} />
+          <col style={{ width: "13ch" }} />
           <col style={{ width: "9ch" }} />
           <col />
         </colgroup>

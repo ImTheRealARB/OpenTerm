@@ -13,6 +13,7 @@ import { useGuiShell } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { replaceView } from "../state/workspace";
 import { kiteArgs } from "./quantArgs";
+import { PanelNote } from "../components/PanelNote";
 import { KeyNeeded } from "./KeyRequiredLine";
 import type { FunctionProps } from "./registry";
 
@@ -116,7 +117,10 @@ export default function KITE({ panelId, args }: FunctionProps) {
           <div>
             STATE <span className={CLS[st.state] ?? "warn"}>{st.state}</span>
           </div>
-          {st.message && <div className={st.state === "OK" ? "dim" : "warn"}>{st.message}</div>}
+          {/* With a mouse: the reason and a button, instead of "run KITE LOGIN". */}
+          {gui && st.state !== "OK" && <PanelNote kind="empty" plain={st.state === "KITE LOGIN EXPIRED" ? "Your Kite login has expired. It lasts one trading day." : "You are not logged in to Kite."} actions={[{ label: "Log in to Kite", onClick: login }]}>{st.state}</PanelNote>}
+          {gui && st.state === "OK" && <div className="pnote-actions"><button type="button" onClick={() => void logout()}>Log out</button></div>}
+          {st.message && !(gui && st.state !== "OK") && <div className={st.state === "OK" ? "dim" : "warn"}>{st.message}</div>}
           <div>
             USER <span className="acc">{st.user || "-"}</span>
             {st.logged_in_at && <span className="dim"> · LOGGED IN {st.logged_in_at}</span>}

@@ -148,7 +148,7 @@ function MfView({ panelId, q }: { panelId: number; q: string }) {
       <div className="line">
         <span className="acc">MF</span> {fund ? fund.name.toUpperCase() : search ? `SEARCH "${q.toUpperCase()}"` : /^\d+$/.test(q) ? `SCHEME ${q}` : `SEARCH "${q.toUpperCase()}"`}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · {search ? "ENTER OPEN FUND · " : "C LINE/AREA · X CROSS · ←/→ PAN · +/- ZOOM · "}E CSV · F5</span>
+        <span className="dim legend"> · {search ? "ENTER OPEN FUND · " : "C LINE/AREA · X CROSS · ←/→ PAN · +/- ZOOM · "}E CSV · F5</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage={MF_USAGE} />
       {d && <div className="dim">{d.source_note}</div>}

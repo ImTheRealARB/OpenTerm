@@ -53,7 +53,7 @@ export const ASKS: Readonly<Record<string, Ask>> = {
   // Screeners
   SCAN: { fields: [{ label: "List", needed: true, from: "watchlists", picks: [...INDICES, ...INDIA], hint: "SPX" }, { label: "Rule", needed: true, wide: true, hint: "RSI14<30", picks: [["Oversold", "RSI14<30"], ["Above the 200-day average", "PX>SMA200"]] }] },
   OSCAN: { idle: true, fields: [{ label: "List", needed: true, from: "watchlists", picks: INDICES, hint: "WL:MAIN" }, { label: "IV rank over", key: "IVR>", hint: "50" }, { label: "Expected move over, %", key: "EM>", hint: "5" }] },
-  SECF: { go: "Search", fields: [{ label: "Name, ticker or identifier", needed: true, wide: true, hint: "Reliance, AAPL, US0378331005" }] },
+  SECF: { idle: true, go: "Search", fields: [{ label: "Name, ticker or identifier", needed: true, wide: true, hint: "Reliance, AAPL, US0378331005" }] },
   // Options
   OSA: { idle: true, fields: [{ label: "Strategy", key: "STRAT=", only: true, needed: true, picks: [["Bull call spread", "BULLCALL"], ["Bear put spread", "BEARPUT"], ["Straddle", "STRADDLE"], ["Strangle", "STRANGLE"], ["Iron condor", "CONDOR"]] }, { label: "Strikes, lowest first", glue: ",", needed: true, commas: true, hint: "340, 360" }, { label: "Expiry", key: "EXP=", hint: "Nearest" }] },
   OV: { fields: [{ label: "Type", key: "TYPE=", only: true, needed: true, picks: [["Call", "C"], ["Put", "P"]] }, need({ label: "Strike", key: "K=", hint: "350" }), need({ label: "Expiry", key: "EXP=", hint: "2027-01-15" }), { label: "Volatility, %", key: "IV=", hint: "25" }, { label: "Interest rate, %", key: "R=", hint: "4" }, { label: "Dividend yield, %", key: "Q=", hint: "0" }] },
@@ -81,7 +81,7 @@ export const ASKS: Readonly<Record<string, Ask>> = {
   TAS: PAIR,
   BIGT: { fields: [...PAIR.fields, { label: "Smallest trade, US$", key: "USD=", hint: "100000" }] },
   FOOT: { fields: [...PAIR.fields, { label: "Candle", only: true, def: "1M", picks: [["1 minute", "1M"], ["5 minutes", "5M"], ["15 minutes", "15M"], ["1 hour", "1H"]] }] },
-  TPO: { fields: [{ label: "Symbol", picks: PAIRS, hint: "AAPL" }, { label: "Days", hint: "5" }] },
+  TPO: { idle: true, fields: [{ label: "Symbol", needed: true, picks: PAIRS, hint: "AAPL" }, { label: "Days", hint: "5" }] },
   REC: { go: "Record", fields: [{ label: "Pair or Indian stock", needed: true, picks: PAIRS, hint: "BTCUSDT" }, { label: "Recording", only: true, needed: true, picks: [["On", "ON"], ["Off", "OFF"]] }] },
   // Currencies, commodities
   FXFA: { idle: true, fields: [{ label: "Pair", needed: true, picks: PAIRS_FX, hint: "EURUSD" }] },
@@ -123,14 +123,14 @@ export const ASKS: Readonly<Record<string, Ask>> = {
   USASP: { go: "Search", fields: [{ label: "Company or words", wide: true, hint: "Lockheed" }] },
   FEC: { idle: true, go: "Search", fields: [{ label: "Candidate or committee", needed: true, wide: true }] },
   UKCO: { idle: true, go: "Search", fields: [{ label: "Company name or number", needed: true, wide: true, hint: "Tesco" }] },
-  ESG: { fields: [{ label: "Company", needed: true, hint: "XOM" }, { label: "Year", key: "YEAR=", hint: "2023" }] },
-  ETS: { fields: [{ label: "Company", needed: true, hint: "SHEL" }, { label: "Year", key: "YEAR=", hint: "2024" }] },
+  ESG: { idle: true, fields: [{ label: "Company", needed: true, hint: "XOM" }, { label: "Year", key: "YEAR=", hint: "2023" }] },
+  ETS: { idle: true, fields: [{ label: "Company", needed: true, hint: "SHEL" }, { label: "Year", key: "YEAR=", hint: "2024" }] },
   // Statistics, data
   CORR: { idle: true, fields: [{ label: "Tickers, two or more", needed: true, wide: true, hint: "SPY QQQ GLD TLT" }] },
   REGIME: { idle: true, fields: [{ label: "Tickers, two or more", key: "LIST:", needed: true, wide: true, commas: true, hint: "SPY QQQ GLD TLT" }] },
-  TRA: { fields: [{ label: "Tickers", needed: true, wide: true, commas: true, hint: "AAPL MSFT" }] },
-  BETA: { fields: [{ label: "Ticker", needed: true, hint: "AAPL" }] },
-  FACT: { fields: [{ label: "Ticker or portfolio", needed: true, hint: "AAPL", from: "portfolios" }] },
+  TRA: { idle: true, fields: [{ label: "Tickers", needed: true, wide: true, commas: true, hint: "AAPL MSFT" }] },
+  BETA: { idle: true, fields: [{ label: "Ticker", needed: true, hint: "AAPL" }] },
+  FACT: { idle: true, fields: [{ label: "Ticker or portfolio", needed: true, hint: "AAPL", from: "portfolios" }] },
   QL: { idle: true, go: "Calculate", fields: [{ label: "Calculator", only: true, needed: true, picks: [["Volatility forecast (GARCH)", "GARCH"], ["Pull back to the average (OU)", "OU"], ["Do two prices move together (cointegration)", "COINT"], ["Hedge ratio", "HEDGE"], ["Tail dependence (copula)", "COPULA"], ["Spread from prices (Roll)", "ROLL"], ["Price impact (Amihud)", "AMIHUD"], ["Price impact (Kyle)", "KYLE"], ["Informed trading (VPIN)", "VPIN"], ["Event study", "EVENT"], ["Is a Sharpe ratio luck (DSR)", "DSR"], ["Trend or not (ADF)", "ADF"], ["Value at risk", "HVAR"]] }, { label: "Tickers and options", needed: true, wide: true, hint: "AAPL, or AAPL MSFT for a pair" }] },
   QRY: { idle: true, fields: [{ label: "Query", needed: true, wide: true, hint: "last, pe FOR SPX WHERE pe<15 SORT pe ASC", picks: [["Cheap S&P 500 stocks", "last, pe FOR SPX WHERE pe<15 SORT pe ASC"], ["Apple against the 10-year yield", "close FOR AAPL,FRED:DGS10 DATES -1Y..0 FREQ M"]] }] },
   IMPORT: { go: "Import", fields: [{ label: "Name for the prices", needed: true, hint: "MYFUND" }] },

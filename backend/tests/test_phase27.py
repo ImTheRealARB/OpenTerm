@@ -134,3 +134,40 @@ def test_api_indicator_alert_never_fires_in_fixture_mode(client):
         time.sleep(0.1)
     a = next(x for x in client.get("/api/smartalerts").json()["indicator"] if x["id"] == aid)
     assert a["status"] == "active" and "FIXTURE MODE: NOT FIRED" in a["note"]
+
+
+def test_a_cached_answer_still_clears_a_failed_check(monkeypatch):
+    """A source outage writes a note; the next check of the same bars is answered from the job cache and must replace it."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from openterm import api
+    from openterm import smart_alerts as sa
+
+    saved = {"id": "a1", "type": "ind", "symbol": "AAPL", "rule": "RSI14<30", "status": "active", "note": "NOT CHECKED: PROVIDER DOWN"}
+
+    async def get_all(db, prefix):
+        return [dict(saved)]
+
+    async def save(db, prefix, a):
+        saved.update(a)
+
+    async def history(sym, rng, interval):
+        return {"data": {"t": [1.0], "c": [1.0], "tz": "UTC"}, "source": "yahoo"}
+
+    async def submit(kind, params, internal):
+        return {"cached": True, "result": {"applied": True, "row": {"date": "2026-12-31", "matched": False, "values": {"RSI14": 55.0}, "note": ""}}}
+
+    monkeypatch.setattr(sa, "_all", get_all)
+    monkeypatch.setattr(sa, "_save", save)
+    monkeypatch.setattr(api, "bt_of", lambda req: SimpleNamespace(write_data=lambda p: ("sha", "path")))
+    app = SimpleNamespace(state=SimpleNamespace(
+        jobs=SimpleNamespace(on_done={}, submit=submit), service=SimpleNamespace(history=history),
+        userdata=SimpleNamespace(db=None), settings=SimpleNamespace(openterm_fixtures=True)))
+    asyncio.run(sa.check_one(app, dict(saved)))
+    assert saved["note"] == "" and saved["bar"] == "2026-12-31" and saved["status"] == "active"
+
+
+def test_a_drawing_alert_can_name_its_drawing(client):
+    r = client.post("/api/smartalerts/drawing", json={"symbol": "AAPL", "id": "no-such-drawing"})
+    assert r.status_code == 400 and "AN ALERT NEEDS" in r.text

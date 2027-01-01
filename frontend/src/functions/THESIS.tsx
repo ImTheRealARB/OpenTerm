@@ -129,7 +129,7 @@ export default function THESIS({ panelId, args }: FunctionProps) {
     <div className="fn" data-testid="thesis-panel">
       <div className="line">
         <span className="acc">THESIS</span> {filter ?? "ALL"}
-        <span className="dim"> · {rows.length} NOTES · UP/DOWN SELECT · S STATUS · D D DELETE · THESIS ADD SYM TEXT · THESIS INVALID ID RULE</span>
+        <span className="dim"> · {rows.length} NOTES<span className="legend"> · UP/DOWN SELECT · S STATUS · D D DELETE · THESIS ADD SYM TEXT · THESIS INVALID ID RULE</span></span>
       </div>
       {note && (
         <div className={note.cls} data-testid="thesis-note">

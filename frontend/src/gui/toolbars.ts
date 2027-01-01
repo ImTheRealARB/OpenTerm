@@ -191,6 +191,7 @@ export const TOOLBARS: Readonly<Record<string, readonly ToolbarButton[]>> = {
     { label: "Open", key: "Enter", when: "noargs", title: "Open the selected script (an example opens as a copy) (Enter)" },
     { label: "New", key: "n", when: "noargs", title: "Start a new script (N)" },
     { label: "Import", key: "i", when: "noargs", title: "Paste a script from common chart-script syntax and convert it (I)" },
+    { label: "Delete", key: "d", when: "noargs", title: "Delete the selected script. Press it twice (D)" },
     { label: "Convert", key: "Enter", firstArg: "IMPORT", title: "Convert the pasted text (Enter, after Esc)" },
     { label: "Add to chart", key: "g", when: "args", title: "Save the script and show it on a chart (G, or Ctrl+Enter in the box)" },
     { label: "Save", key: "s", when: "args", title: "Save the script (S, or Ctrl+S in the box)" },

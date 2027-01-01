@@ -83,7 +83,7 @@ export default function NB({ panelId }: FunctionProps) {
   return (
     <div className="fn">
       <div className="line">
-        <span className="acc">NB</span> LOCAL JUPYTERLAB WITH OPENTERM-SDK <span className="dim"> · S START · ENTER OPEN · X STOP · F5</span>
+        <span className="acc">NB</span> LOCAL JUPYTERLAB WITH OPENTERM-SDK <span className="dim legend"> · S START · ENTER OPEN · X STOP · F5</span>
       </div>
       {st && (
         <div className="line" data-testid="nb-state">

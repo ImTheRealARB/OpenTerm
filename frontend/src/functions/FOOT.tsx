@@ -151,7 +151,7 @@ export default function FOOT({ panelId, args, security }: FunctionProps) {
         <span className="acc">FOOT</span> FOOTPRINT · {d ? `${d.pair} · ${d.interval.toUpperCase()} · ${d.venue}` : `${a.sym} · ${a.interval}`}
         {d && <span className="dim"> · {d.basis}</span>}
         {d?.recorded ? loading && <span className="dim"> · LOADING…</span> : <EnvStatus env={env} loading={loading} />}
-        <span className="dim"> · {a.rec ? "" : "5S REFRESH · "}H L BARS · J K PRICES · + - WIDTH · F5</span>
+        <span className="dim legend"> · {a.rec ? "" : "5S REFRESH · "}H L BARS · J K PRICES · + - WIDTH · F5</span>
       </div>
       {d?.recorded && <RecordedLine rec={d.recorded} extra={partial ? "FIRST BAR (*) IS PARTIAL: THE RECORDING STARTED INSIDE IT" : undefined} />}
       {a.recError && <div className="line err">{a.recError}</div>}

@@ -24,6 +24,8 @@ export default defineConfig({
     // so it can fetch them in parallel. Keep only the CSS entries: the JS imports still load (the browser follows the
     // import graph, and idle preload warms the chunks anyway) but the startup file is ~2 KB gzip smaller.
     modulePreload: { resolveDependencies: (_file, deps) => deps.filter((d) => d.endsWith(".css")) },
+    // Join files below 4 KB with a neighbour. The browser fetches six at a time, and GUI mode's first screen waited for about 30 of them.
+    rollupOptions: { output: { experimentalMinChunkSize: 4_000 } },
   },
   test: { include: ["src/**/*.test.ts"], environment: "node", pool: "threads" }, // threads start faster than forks here
 });

@@ -124,7 +124,7 @@ export default function CORR({ panelId, args }: FunctionProps) {
         {result && <span className="dim"> · {adjAll ? "ADJUSTED CLOSES" : "RAW CLOSES (NO ADJ FROM SOME SOURCE)"}</span>}
         {age != null && <span className={stale ? "warn" : "dim"}> · {stale ? "STALE " : "AGE "}{fmtAge(age)}</span>}
         {loading && <span className="dim"> · LOADING…</span>}
-        <span className="dim"> · H/J/K/L MOVE · ENTER CHART PAIR · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · H/J/K/L MOVE · ENTER CHART PAIR · E CSV · F5 REFRESH</span>
       </div>
       {usage && <div className="err">{usage}</div>}
       {data?.failed.map((f) => (

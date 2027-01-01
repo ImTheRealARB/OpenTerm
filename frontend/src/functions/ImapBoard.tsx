@@ -21,7 +21,7 @@ import { neighbor, treemap, type Dir } from "./treemap";
 function themeColors(): PaintColors {
   const cs = getComputedStyle(document.documentElement);
   const v = (n: string) => cs.getPropertyValue(n).trim();
-  return { bg: v("--bg"), fg: v("--fg"), dim: v("--fg-dim"), up: v("--up"), down: v("--down"), sel: v("--sel"), line: v("--line"), font: v("--font") };
+  return { bg: v("--bg"), fg: v("--fg"), dim: v("--fg-dim"), up: v("--up"), down: v("--down"), sel: v("--heat-flat") || v("--sel"), line: v("--line"), font: v("--font") };
 }
 
 export interface ImapBoardProps {
@@ -178,7 +178,7 @@ export function ImapBoard(p: ImapBoardProps) {
         {view && ` · ${layout?.tiles.length ?? 0} TILES`}
         <span className="dim"> · SIZE = {p.sizeWord} · COLOUR = {p.colourWord ?? "% CHANGE ON THE DAY"}</span>
         {p.status}
-        <span className="dim"> · ARROWS MOVE · ENTER Q · Z ZOOM GROUP · BKSP OUT · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · ARROWS MOVE · ENTER Q · Z ZOOM GROUP · BKSP OUT · E CSV · F5 REFRESH</span>
       </div>
       {p.notes}
       {view && (view.noSize > 0 || view.cut > 0) && (
@@ -193,7 +193,7 @@ export function ImapBoard(p: ImapBoardProps) {
         {BAND_LABELS.map((lab, i) => {
           const band = i - 4;
           return (
-            <span key={lab} style={{ background: band === 0 ? "var(--sel)" : `var(${band > 0 ? "--up" : "--down"})`, opacity: band === 0 ? 1 : BAND_ALPHA[Math.abs(band)] + 0.15 }}>
+            <span key={lab} style={{ background: band === 0 ? "var(--heat-flat, var(--sel))" : `var(${band > 0 ? "--up" : "--down"})`, opacity: band === 0 ? 1 : BAND_ALPHA[Math.abs(band)] + 0.15 }}>
               {lab}
             </span>
           );

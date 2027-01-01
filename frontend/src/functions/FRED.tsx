@@ -140,7 +140,7 @@ export default function FRED({ panelId, args }: FunctionProps) {
           )}
           {d.missing > 0 && <span className="warn"> · {d.missing} MISSING OBS SKIPPED</span>}
           {d.meta_source === "none" && <span className="dim"> · NO TITLE OR UNITS FROM THE KEYLESS SOURCE (FRED_API_KEY ADDS THEM)</span>}
-          <span className="dim"> · 1-6 RANGE · C LINE/AREA · L LOG · ←/→ PAN · +/- ZOOM · X CROSS · M MACRO · E CSV · F5 · DATA: FRED, FEDERAL RESERVE BANK OF ST. LOUIS</span>
+          <span className="dim"><span className="legend"> · 1-6 RANGE · C LINE/AREA · L LOG · ←/→ PAN · +/- ZOOM · X CROSS · M MACRO · E CSV · F5</span> · DATA: FRED, FEDERAL RESERVE BANK OF ST. LOUIS</span>
         </div>
       )}
       {p.ignored.length > 0 && <div className="warn">IGNORED: {p.ignored.join(" ")}. ONE SERIES PER PANEL.</div>}

@@ -65,7 +65,7 @@ export default function TAS({ panelId, args, security }: FunctionProps) {
         <span className="acc">TAS</span> TIME AND SALES · {d ? `${d.pair} · ${d.venue}` : a.sym}
         {d && <span className="dim"> · {d.basis}</span>}
         {d?.recorded ? loading && <span className="dim"> · LOADING…</span> : <EnvStatus env={env} loading={loading} />}
-        <span className="dim"> · {a.rec ? "" : "3S REFRESH · "}E CSV · F5</span>
+        <span className="dim legend"> · {a.rec ? "" : "3S REFRESH · "}E CSV · F5</span>
       </div>
       {d?.recorded && <RecordedLine rec={d.recorded} />}
       {a.recError && <div className="line err">{a.recError}</div>}

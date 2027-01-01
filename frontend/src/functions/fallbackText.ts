@@ -15,6 +15,19 @@ export function fallbackText(names: readonly string[], notes?: Readonly<Record<s
   return parts.join(" · ");
 }
 
+const NICE: Readonly<Record<string, string>> = { nse: "NSE", bse: "BSE" };
+const nice = (name: string): string => NICE[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replace(/_/g, " ");
+
+/** The same for GUI mode, as a sentence: "Kite login expired. Prices are from Yahoo." `login`: a login to Kite would bring its prices back. */
+export function plainFallback(names: readonly string[], notes: Readonly<Record<string, string>> | undefined, source: string | null): { text: string; login: boolean } | null {
+  if (!names.length) return null;
+  const why = names.map((n) => {
+    const note = notes?.[n]?.split(":")[0].toLowerCase();
+    return note ? note.charAt(0).toUpperCase() + note.slice(1) : `${nice(n)} did not answer`;
+  });
+  return { text: `${why.join(". ")}. Prices are from ${source ? nice(source) : "another source"}.`, login: /KITE LOG/.test(notes?.kite ?? "") };
+}
+
 /** One warning for a table of quotes (Q): the sources every row fell back from, each with its reason when the backend gave one. */
 export function rowsFallbackText(rows: readonly { fallbackFrom?: readonly string[]; fallbackNotes?: Readonly<Record<string, string>> }[]): string {
   const names = new Set<string>();

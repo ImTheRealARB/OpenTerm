@@ -65,6 +65,17 @@ OpenTerm has three modes. All show the same data, in the same colours. To switch
   Every tab, screen and search result shows its code in orange. Type that code to open the screen again, in any mode.
   Right-click the chart (or press `Shift+F10`) for its menu. The gear at the bottom right of the chart opens its settings. Click a drawing to
   change its colour, width and style. Press `Ctrl+Z` to undo a change of the chart and `Ctrl+Y` to do it again. This works in every mode.
+  To draw a line, pick the line tool and click its two ends, or press the mouse button, pull and let go. The line follows the mouse while you place it.
+  Drag a line to move it. Drag one of its round ends to move only that end. `Esc` gives up a drag. The **Magnet** puts each point on the nearest open, high,
+  low or close. Hold `Ctrl` to turn the magnet round for one click.
+  Scroll the chart back to load older candles. The arrow button at the bottom right goes back to the newest candle. Pull the price scale to stretch it,
+  and press **Auto** to let it follow the candles again. Press the range that is on, such as **1Y**, to see all of it again.
+  Candles under a day go back about 60 days on Yahoo. To move the price scale to the left, open the chart settings and choose **Scales and lines**.
+  The **Alerts** button at the right edge lists every price, news, indicator and drawing alert. Press **New alert** and choose **Indicator on daily candles**
+  for a rule such as `RSI14<30`. To get an alert when the price crosses a line, click the line and press the alert button on its toolbar. This works for a
+  trend line, ray, extended line, horizontal line and channel. A plain line ends at its second point, so it cannot alert.
+  The details under the watchlist show whether the market is open, when Yahoo gives the hours, and how the price changed over the last year.
+  Type a number on the chart to change the candle length: `15` is 15 minutes, and `4h`, `1D`, `1W` and `1M` work too. `5Y` shows the last five years.
   With the **Brush** you hold the mouse button and draw. Press `Esc` when you are done. The **Icons** button puts a symbol on the chart.
   **Zoom in** lets you draw a box around what you want to see. **Zoom out** goes back.
   The square button next to **Save** puts up to eight charts in one tab. Click a chart to work with it, and drag the line between two charts to change
@@ -240,7 +251,7 @@ press `/` or `Ctrl+K` first.
 | `F5` | Refresh the data |
 | `Alt+P` | Copy a picture of the panel |
 
-In a chart, `1` to `8` change the date range. Each panel lists its own keys in its toolbar.
+In a chart, `1` to `8` change the date range (in GUI mode a number starts a candle length). Each panel lists its own keys in its toolbar.
 
 ## Common tasks
 
@@ -279,7 +290,7 @@ Keys in a chart:
 
 | Key | Effect |
 |---|---|
-| `1` to `8` | Change the date range |
+| `1` to `8` | Change the date range. In GUI mode a number starts a candle length |
 | `C` | Change the chart type |
 | `I` | Add or remove indicators |
 | `Left` / `Right` | Move back or forward in time |

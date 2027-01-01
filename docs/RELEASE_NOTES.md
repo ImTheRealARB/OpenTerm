@@ -52,6 +52,16 @@ table (adjusted close when available), and CSV export from every table panel (`E
   `Ctrl+1..9`) and the fixed `Esc` / panel-focus keys are refused with a reason. `SHORTCUTS` shows the effective keys.
 - **Packaging:** `Dockerfile`, `docker-compose.yml`, static frontend serving via `OPENTERM_STATIC_DIR`, Tauri scaffold in `desktop/`.
 
+## January 2027
+- **GUI mode has a new look** in the dark and the light themes: every toolbar, menu, window, table and the chart itself. Terminal mode and Keyboard only
+  mode look the same as before.
+- **The chart works with the mouse.** Drag a drawing or one of its points, place lines with a magnet, scroll back to older candles, and type a candle length.
+- **Alerts:** the side panel lists indicator and drawing alerts too. The toolbar of a line has an alert button.
+- **Plain words** in place of codes and capital letters in the screens of GUI mode.
+- **Faster:** a screen opens in about 54 ms beside a live chart. Two new speed limits keep it that way.
+
+Details are in [CHANGELOG.md](../CHANGELOG.md).
+
 ## December 2026
 - **GUI mode is new, and the modes have new names.** GUI mode is built around one large chart and is the default for new users. The mode that was
   called GUI is now Terminal mode. The old Terminal mode is now Keyboard only mode. Type `GUI`, `TERMINAL` or `KEYBOARD` to switch.

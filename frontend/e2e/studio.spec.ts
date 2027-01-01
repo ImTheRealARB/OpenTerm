@@ -163,6 +163,40 @@ test("closing the drawer's panel with the keyboard, and closing the only chart, 
   expect(errors).toEqual([]);
 });
 
+test("a new tab after the drawer was closed with the keyboard is a tab, not an empty drawer", async ({ page }) => {
+  const { errors } = await setup(page);
+  await page.getByTestId("rail-CAL").click();
+  await expect(drawer(page).locator(".panel")).toHaveAttribute("data-fn", "CAL");
+  await expect(drawer(page).getByRole("button", { name: "Back" })).toHaveCount(0); // nothing came before it
+  await page.keyboard.press("Alt+w");
+  await expect(drawer(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "New tab" }).click(); // it gets the number the drawer had
+  await expect(page.getByTestId("studio-new")).toBeVisible();
+  await expect(drawer(page)).toHaveCount(0);
+  await expect(page.getByTestId("studio-tabs").getByRole("tab")).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test("a screen opens at its top, not where the one before it was scrolled to", async ({ page }) => {
+  const { errors } = await setup(page);
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.getByRole("button", { name: "New tab" }).click();
+  const open = async (code: string) => {
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type(code);
+    await page.keyboard.press("Enter");
+    await expect(main(page)).toHaveAttribute("data-fn", code);
+  };
+  /** The furthest any part of the screen is scrolled. */
+  const scrolled = () => main(page).evaluate((el) => Math.max(0, ...[...el.querySelectorAll(".pb, .pb *")].map((x) => x.scrollTop)));
+  await open("SETTINGS");
+  await main(page).evaluate((el) => el.querySelectorAll(".pb, .pb *").forEach((x) => { x.scrollTop = 300; }));
+  expect(await scrolled()).toBeGreaterThan(0);
+  await open("HELP");
+  expect(await scrolled()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 // --- step 3: legend, right-click menu, settings window, drawing toolbar ---
 
 const canvas = async (page: Page) => (await main(page).locator("canvas").first().boundingBox())!;
@@ -254,7 +288,7 @@ test("chart settings: a change shows at once, Cancel takes it back, Ok keeps it 
   await open();
   await expect(dlg.getByLabel("Rising colour")).toHaveValue("#123456");
   await dlg.getByRole("button", { name: "Theme colour" }).click();
-  await expect(dlg.getByLabel("Rising colour")).toHaveValue("#36e42a");
+  await expect(dlg.getByLabel("Rising colour")).toHaveValue("#22b78a");
   expect(errors).toEqual([]);
 });
 

@@ -160,7 +160,7 @@ def management(symbol: str, result: dict, source: str, proxies: list[dict] | Non
         headline,
         [section("officers", "OFFICERS",
                  [col("name", "NAME", "text", 28), col("title", "TITLE", "text", 36), col("age", "AGE", "int"),
-                  col("born", "BORN", "int"), col("pay", "TOTAL PAY", "money"), col("fiscal_year", "FY", "int")], officers),
+                  col("born", "BORN", "text"), col("pay", "TOTAL PAY", "money"), col("fiscal_year", "FY", "text")], officers),
          section("proxy", "PROXY STATEMENTS (DEF 14A)",
                  [col("date", "FILED", "date", 10), col("form", "FORM", "text", 8), col("description", "DESCRIPTION", "text", 40)],
                  proxy_rows, None if proxy_rows else "NO PROXY STATEMENT IN THE RECENT FILINGS FEED")],

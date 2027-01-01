@@ -87,7 +87,7 @@ function FecView({ panelId, query }: { panelId: number; query: string }) {
       <div className="line">
         <span className="acc">FEC</span> US CAMPAIGN FINANCE · {entity ? `${entity.mode} ${entity.id}` : d ? "SEARCH" : "…"}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · {search ? "ENTER OPEN · " : ""}E CSV · F5</span>
+        <span className="dim legend"> · {search ? "ENTER OPEN · " : ""}E CSV · F5</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage="FEC <NAME|FEC ID>" />
       {d?.mode === "SEARCH" && d.notes.map((n) => (

@@ -128,7 +128,7 @@ export default function Layout({ panelId }: FunctionProps) {
           </tbody>
         </table>
       )}
-      <div className="dim">J K / ↑ ↓ SELECT · ENTER LOAD · DEL DELETE · S SAVE AS · F5 REFRESH · CTRL+S SAVE · CTRL+O OPEN</div>
+      <div className="dim legend">J K / ↑ ↓ SELECT · ENTER LOAD · DEL DELETE · S SAVE AS · F5 REFRESH · CTRL+S SAVE · CTRL+O OPEN</div>
     </div>
   );
 }

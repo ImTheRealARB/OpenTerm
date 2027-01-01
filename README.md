@@ -10,7 +10,7 @@ Quotes, charts, company filings, macro data, stock screens and backtests behind 
 No account, no subscription and no API key needed.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-FFB000?style=flat-square&labelColor=000000)](LICENSE)
-[![Benchmarks: 48 of 48 within budget](https://img.shields.io/badge/benchmarks-48%2F48_in_budget-FFB000?style=flat-square&labelColor=000000)](docs/PERFORMANCE.md)
+[![Benchmarks: 50 of 50 within budget](https://img.shields.io/badge/benchmarks-50%2F50_in_budget-FFB000?style=flat-square&labelColor=000000)](docs/PERFORMANCE.md)
 [![Works with zero API keys](https://img.shields.io/badge/API_keys-none_needed-FFB000?style=flat-square&labelColor=000000)](#api-keys)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-FFB000?style=flat-square&labelColor=000000)](backend/pyproject.toml)
 [![React 19](https://img.shields.io/badge/react-19-FFB000?style=flat-square&labelColor=000000)](frontend/package.json)
@@ -146,7 +146,7 @@ plain words.
 
 | Area | What you can do |
 |---|---|
-| **Charts and quotes** | Chart any ticker with 16 chart types, 109 indicators and 32 drawing tools. Replay old price bars to practise. Watch live boards for stocks, indices, currencies, commodities and crypto. |
+| **Charts and quotes** | Chart any ticker with 16 chart types, 109 indicators and 33 drawing tools. Replay old price bars to practise. Watch live boards for stocks, indices, currencies, commodities and crypto. |
 | **Companies** | Read company profiles, financial statements, SEC filings, insider trades, holders, analyst estimates and peer comparisons. Run a DCF valuation. |
 | **News** | Read top stories from 54 business news feeds, updated every minute. Choose from 83 feeds by section, country or sector. Read headlines about one company, including Indian companies. |
 | **Screens** | Filter the whole US stock universe. Scan indices and watchlists for indicator signals. Query data with `QRY` from OpenTerm, Python or Excel. |
@@ -181,21 +181,22 @@ plain words.
 ## Performance
 
 Each change must pass a benchmark (`node scripts/bench.mjs`) with fixed time budgets. These results are from a Windows
-PC. The rows for GUI mode, live prices, the backtest and the download are from 30 December 2026. The others are from
+PC. The rows for GUI mode, live prices, the backtest and the download are from 1 January 2027. The others are from
 5 November 2026. The full record is in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 | Action | Result | Budget |
 |---|---|---|
 | Open the app until the command line is usable | about 95 ms | 1,500 ms |
-| Open GUI mode until the price chart is drawn | about 150 ms | 500 ms |
+| Open GUI mode until the price chart is drawn | about 124 ms | 500 ms |
 | Press a key until it shows on screen | about 15 ms | 16.7 ms |
 | Run a cached command until the panel shows | about 18 ms | 100 ms |
-| Receive a live price until the screen updates (4,000 prices a second, 9 panels) | about 38 ms | 50 ms |
+| Receive a live price until the screen updates (4,000 prices a second, 9 panels) | about 36 ms | 50 ms |
 | Scroll a 10,000-row table or pan a 50,000-candle chart | 16.7 ms a frame | 20 ms |
-| Backtest 10 years of daily prices | about 0.21 s | 0.3 s |
-| Download the app (compressed) | about 140 KB | 400 KB |
+| Open a screen in GUI mode, beside a live chart | about 54 ms | 150 ms |
+| Backtest 10 years of daily prices | about 0.18 s | 0.3 s |
+| Download the app (compressed) | about 145 KB | 400 KB |
 
-OpenTerm has no animations, shadows or web fonts. It draws tables and charts on a canvas, applies live prices once
+OpenTerm has no animations and loads no web fonts at the start. It draws tables and charts on a canvas, applies live prices once
 per screen frame, and runs heavy calculations in separate processes, so typing never waits.
 
 ## Data sources

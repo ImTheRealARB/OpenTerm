@@ -2,6 +2,7 @@
  * Pure helpers for TRADE (UN Comtrade) and USMAC (BLS, BEA, Census): argument parsing and number formats. No DOM, no network, so
  * vitest can run them (anything importing net/core cannot be unit-tested).
  */
+import { grouped } from "../format";
 
 export interface TradeArgs {
   reporter: string;
@@ -60,7 +61,7 @@ export function parseUsmacArgs(args: string[]): UsmacArgs {
 export function fmtNum(v: number | null, digits?: number): string {
   if (v == null) return "";
   const d = digits ?? (Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 100 ? 1 : 2);
-  return v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return grouped(v, d);
 }
 
 export function fmtSigned(v: number | null, digits = 2): string {
@@ -68,7 +69,8 @@ export function fmtSigned(v: number | null, digits = 2): string {
 }
 
 /** The kind of a USMAC series (mirrors `UsSeries["kind"]` in net/types.ts; redeclared here because this file must stay free of
- *  `net/core`, which vitest cannot import; a type-only import from net/types would also do). */
+ *  `net/core`, which vitest cannot import; a type-only import { grouped } from "../format";
+import from net/types would also do). */
 export type SeriesKind = "level" | "rate" | "unknown";
 
 /**

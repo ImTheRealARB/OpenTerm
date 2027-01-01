@@ -95,7 +95,7 @@ async def calendar(svc: Any, userdata: Any) -> dict:
         got = await asyncio.gather(dates(), meetings(), economy(), return_exceptions=True)
     for label, g in zip(("RESULTS DATES", "INDIAN BOARD MEETINGS", "ECONOMIC RELEASES"), got, strict=True):
         if isinstance(g, DataError) and str(g) == OFF:
-            notes.append("INDIAN BOARD MEETINGS ARE OFF: TYPE SETTINGS NSE ON TO ADD THEM. RESULTS DATES OF INDIAN COMPANIES THEN COME FROM NSE ITSELF")
+            notes.append("INDIAN BOARD MEETINGS ARE OFF: SWITCH ON NSE DATA IN SETTINGS TO ADD THEM (SETTINGS NSE ON). RESULTS DATES OF INDIAN COMPANIES THEN COME FROM NSE ITSELF")
         elif isinstance(g, Exception) and not isinstance(g, DataError):
             raise g
         elif isinstance(g, DataError):
@@ -105,7 +105,7 @@ async def calendar(svc: Any, userdata: Any) -> dict:
     eco = [{"date": x["date"], "time": x.get("time"), "name": x["name"], "agency": x["agency"], "days": (date.fromisoformat(x["date"]) - today).days} for x in e if x.get("major")]
     week = sum(1 for r in rows if r["days"] <= 7)
     if not mine:
-        empty = "Add a company first: type WL MAIN ADD TCS.NS to watch one, or PORT MAIN ADD TCS.NS 10 2500 for shares you own."
+        empty = "Add a company to a watchlist (WL), or the shares you own to a portfolio (PORT). Their dates then show here."
     else:
         empty = f"Nothing is known for your companies in the next {AHEAD_DAYS} days."
     if len(mine) > len(symbols):

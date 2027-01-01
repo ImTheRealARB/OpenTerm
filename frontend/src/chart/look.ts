@@ -27,6 +27,8 @@ export interface ChartLook {
   lastLabel: boolean;
   highLow: boolean;
   textSize: number;
+  /** The price scale on the left side of the chart instead of the right. */
+  leftScale: boolean;
   /** Canvas. "" = the theme's ground. */
   background: string;
   gridV: boolean;
@@ -44,7 +46,7 @@ export interface ChartLook {
 export const DEFAULT_LOOK: ChartLook = {
   up: "", down: "", body: true, borders: true, wick: true, volume: true,
   title: true, ohlc: true, change: true, volumeValue: true, studies: true, trade: true,
-  lastLine: true, lastLabel: true, highLow: false, textSize: 12,
+  lastLine: true, lastLabel: true, highLow: false, textSize: 12, leftScale: false,
   background: "", gridV: true, gridH: true, cross: "dashed", watermark: false,
   top: 10, bottom: 8, right: 10, alerts: true,
 };

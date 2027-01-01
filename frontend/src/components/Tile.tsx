@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { execute } from "../command/execute";
 import { chromeKeyDown } from "../gui/chrome";
+import { useStudio } from "../settings/runtime";
 import { focusPanel } from "../state/workspace";
+import { plainHeading } from "./plainHeading";
 import "./tile.css";
 
 /**
@@ -39,6 +41,7 @@ export interface TileProps {
 }
 
 export function Tile({ title, code, run, security, panelId, meta, className, testId, children }: TileProps) {
+  const words = useStudio(); // GUI mode: "More" and normal letters; the code is in the tip
   const open = () => {
     focusPanel(panelId);
     const cmd = run ?? code!;
@@ -47,7 +50,7 @@ export function Tile({ title, code, run, security, panelId, meta, className, tes
   return (
     <section className={"tile" + (className ? ` ${className}` : "")} data-testid={testId}>
       <div className="tile-h">
-        <span className="tile-t">{title}</span>
+        <span className="tile-t">{words ? plainHeading(title) : title}</span>
         {meta}
         {code && (
           <button
@@ -59,7 +62,7 @@ export function Tile({ title, code, run, security, panelId, meta, className, tes
             onKeyDown={chromeKeyDown}
             onClick={open}
           >
-            {code} &gt;
+            {words ? "More" : <>{code} &gt;</>}
           </button>
         )}
       </div>

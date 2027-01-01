@@ -91,7 +91,7 @@ export default function WECO({ panelId }: FunctionProps) {
         <span className="acc">WECO</span> G20 · {rows.length} COUNTRIES
         {d && <span className="dim"> · {d.source.toUpperCase()}</span>}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · 1-5 SORT COLUMN · 0 NAME · ENTER ECST (INFLATION) · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · 1-5 SORT COLUMN · 0 NAME · ENTER ECST (INFLATION) · E CSV · F5 REFRESH</span>
       </div>
       {d && <div className="dim">{d.note}. YELLOW = DATA OLDER THAN TWO YEARS. EMPTY = NO VALUE IN THE SOURCE.</div>}
       {d && d.failed.length > 0 && <div className="warn">{d.failed.map((f) => SHORT[f] ?? f).join(", ")} COLUMN DID NOT ANSWER: EMPTY BELOW. F5 RETRIES.</div>}

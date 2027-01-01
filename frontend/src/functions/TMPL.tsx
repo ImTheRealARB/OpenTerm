@@ -85,7 +85,7 @@ export default function TMPL({ panelId, args }: FunctionProps) {
           ))}
         </tbody>
       </table>
-      <div className="dim">J/K MOVE · ENTER APPLIES · TMPL NAME APPLIES DIRECTLY</div>
+      <div className="dim legend">J/K MOVE · ENTER APPLIES · TMPL NAME APPLIES DIRECTLY</div>
     </div>
   );
 }

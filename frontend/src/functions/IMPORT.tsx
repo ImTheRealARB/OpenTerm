@@ -124,7 +124,7 @@ function Stored({ panelId, del }: { panelId: number; del?: string }) {
       <div className="line">
         <span className="acc">IMPORT</span>{" "}
         <span className="dim">
-          {rows ? `${rows.length} SYMBOLS STORED` : "LOADING…"} · IMPORT &lt;SYMBOL&gt; ADDS ONE (CSV: date,open,high,low,close[,volume]) · D TWICE REMOVES · A STORED SYMBOL SHADOWS A REAL TICKER OF THE SAME NAME
+          {rows ? `${rows.length} SYMBOLS STORED` : "LOADING…"}<span className="legend"> · IMPORT &lt;SYMBOL&gt; ADDS ONE (CSV: date,open,high,low,close[,volume]) · D TWICE REMOVES</span> · A STORED SYMBOL SHADOWS A REAL TICKER OF THE SAME NAME
         </span>
         {confirm && <span className="err"> · REMOVE {confirm}? PRESS D AGAIN</span>}
       </div>

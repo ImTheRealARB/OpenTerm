@@ -40,6 +40,13 @@ def spark_closes(response: dict[str, Any], cap: int = SPARK_POINTS) -> list[floa
     return [closes[round(i * step)] for i in range(cap)]
 
 
+def session_of(meta: dict[str, Any]) -> tuple[int, int] | None:
+    """Yahoo's regular trading hours of the current (or last) trading day."""
+    p = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
+    start, end = p.get("start"), p.get("end")
+    return (start, end) if isinstance(start, int) and isinstance(end, int) and start < end else None
+
+
 def quote_from_meta(meta: dict[str, Any], source: str, as_of: float, day_open: float | None = None) -> Quote:
     price = meta.get("regularMarketPrice")
     prev = meta.get("previousClose", meta.get("chartPreviousClose"))
@@ -63,6 +70,7 @@ def quote_from_meta(meta: dict[str, Any], source: str, as_of: float, day_open: f
         high_52w=meta.get("fiftyTwoWeekHigh"),
         low_52w=meta.get("fiftyTwoWeekLow"),
         market_time=meta.get("regularMarketTime"),
+        session=session_of(meta),
         source=source,
         as_of=as_of,
     )

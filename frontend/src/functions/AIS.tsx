@@ -116,7 +116,7 @@ export default function AIS({ panelId, args }: FunctionProps) {
           </span>
         )}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · N/P AREA · M MAP · E CSV · F5 LISTEN AGAIN</span>
+        <span className="dim legend"> · N/P AREA · M MAP · E CSV · F5 LISTEN AGAIN</span>
       </div>
       {d?.fixture && <div className="warn">REPLAY OF A REAL AISSTREAM RECORDING FROM 2026-11-05 (OLD POSITIONS, ONLY SHIPS INSIDE THIS BOX): NOT LIVE TRAFFIC</div>}
       {d && <div className="dim">{d.note}</div>}

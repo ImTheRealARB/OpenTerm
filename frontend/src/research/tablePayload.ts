@@ -2,6 +2,7 @@
  * Phase 13: the table payload every research function answers (backend research/table.py), and how a cell prints.
  * Pure (no window), so it is unit-tested. Cells never invent a value: null prints as a dash.
  */
+import { grouped } from "../format";
 import type { CellColor, Column } from "../components/Grid";
 import type { ChartPayload, HeatPayload } from "./chartMath";
 
@@ -51,10 +52,6 @@ export interface TablePayload {
 }
 
 const DASH = "—";
-
-function grouped(v: number, digits: number): string {
-  return v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-}
 
 function big(v: number): string {
   const a = Math.abs(v);

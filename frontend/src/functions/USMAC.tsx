@@ -140,7 +140,7 @@ export default function USMAC({ panelId, args }: FunctionProps) {
         <span className="acc">USMAC</span> {src}
         {d ? ` · ${open ? open.alias : `${series.length} SERIES`}` : ` ${q}`}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · {open ? (detail ? "BACKSPACE BOARD · " : "") : "ENTER HISTORY · "}E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · {open ? (detail ? "BACKSPACE BOARD · " : "") : "ENTER HISTORY · "}E CSV · F5 REFRESH</span>
       </div>
       {open && (
         <div className="line">

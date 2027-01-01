@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plainAlert } from "./alertPlain";
+import { plainAlert, plainSmart } from "./alertPlain";
 
 const base = { id: 1, status: "active" as const, created_at: 0, triggered_at: null, trigger_price: null, channels: null };
 describe("plainAlert", () => {
@@ -15,4 +15,11 @@ describe("plainAlert", () => {
     expect(plainAlert(null, n)).toBe('Alert when news mentions "recall" for AAPL');
     expect(plainAlert(null, { ...n, symbol: null })).toMatch(/top stories/);
   });
+});
+
+it("says an indicator and a drawing alert in plain words", () => {
+  const base = { id: "a", status: "active" as const, created: 0, note: "" };
+  expect(plainSmart({ ...base, type: "ind", symbol: "AAPL", rule: "RSI14<30" })).toBe("Alert when RSI14<30 on AAPL, daily candles");
+  expect(plainSmart({ ...base, type: "draw", symbol: "AAPL", kind: "TREND" })).toBe("Alert when AAPL crosses your trend line");
+  expect(plainSmart({ ...base, type: "draw", symbol: "AAPL", kind: "PCHAN" })).toBe("Alert when AAPL leaves your channel");
 });
