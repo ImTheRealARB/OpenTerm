@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
+import { plainSource } from "../components/plainSource";
 import { fmtAge, fmtBig, fmtChg, fmtPct, fmtTime, priceOf } from "../format";
 import { chg, high, low, pct, price, quoteTime, rowLive, vol, type QRow, useQuotes } from "../functions/quoteRows";
 import { subscribe } from "../net/socket";
+import { settingsStore } from "../settings/runtime";
 import { symId } from "../state/symbols";
 import { live, onTicks, srcLabel } from "../state/ticks";
 
@@ -69,8 +71,9 @@ export function QuoteStrip({ symbol }: { symbol: string }) {
       const t = fmtTime(quoteTime(row));
       if (isLive) text("src", `LIVE ${srcLabel(live.src[id])} ${t}`, live.src[id] === 115 /* "s" = SYNTHETIC */ ? "warn" : "up");
       else {
+        const from = settingsStore.get().shell === "gui" ? plainSource(q.source) : (q.source ?? "").toUpperCase();
         const age = row.ageAtFetch + (Date.now() - row.fetchedAt) / 1000;
-        text("src", row.stale ? `STALE ${fmtAge(age)} · ${(q.source ?? "").toUpperCase()}` : `${(q.source ?? "").toUpperCase()} ${t}`, row.stale ? "warn" : "dim");
+        text("src", row.stale ? `STALE ${fmtAge(age)} · ${from}` : `${from} ${t}`, row.stale ? "warn" : "dim");
       }
     };
     paint();

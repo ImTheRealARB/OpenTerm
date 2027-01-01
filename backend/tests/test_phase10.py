@@ -87,6 +87,7 @@ def test_settings_startup_and_tape_rejects(client, bad):
         ({"vim": "yes"}, "vim"),
         ({"font": 'Fira";color:red'}, "font"),
         ({"font": 5}, "font"),
+        ({"guiFont": 'x";y'}, "font"),
         ({"font": "x" * 61}, "font"),
         ({"colour": "red"}, "UNKNOWN FIELD"),
         ({"numberFormat": {"thousands": ",", "decimal": ","}}, "MUST DIFFER"),
@@ -121,6 +122,7 @@ def test_settings_validation_rejects(client, bad, needle):
 def test_settings_accept_font_names():
     for name in ("", "Fira Code", "Comic Sans MS", "MesloLGS NF", "游ゴシック"):
         assert validate({"font": name}) == {"font": name}
+        assert validate({"guiFont": name}) == {"guiFont": name}
 
 
 def test_settings_body_and_version_errors(client):

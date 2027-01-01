@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type GridHandle } from "../components/Grid";
 import { Notes } from "../components/Notes";
+import { labelWords } from "../components/plainCell";
 import { TabRow } from "../components/TabRow";
 import { HeatMap, type HeatHandle } from "../components/HeatMap";
 import { XYChart } from "../components/XYChart";
@@ -173,18 +174,21 @@ export function makeResearchPanel(opts: ResearchOptions) {
     const noPortfolio = words && !!d && [d.status, d.notes[0], ...d.headline.map((h) => h.value)].some((t) => t?.includes("NO PORTFOLIO YET"));
     return (
       <div className="fn">
-        <Header
-          title={d?.title ?? `${label}${props.security && (!FUNCTIONS.has(label) || showsSecurity({ fn: label, args: props.args })) ? ` ${props.security.symbol}` : ""}`}
-          env={env}
-          loading={loading}
-          keys={`J/K MOVE · ${d && d.sections.length > 1 ? "V SECTION · " : ""}${visuals.length > 1 ? "C CHART · " : ""}E CSV · ? ASK AI · F5 REFRESH${opts.keys ? ` · ${opts.keys}` : ""}`}
-        />
+        {/* With no portfolio there is no result, so no title, source or age of one either. */}
+        {!noPortfolio && (
+          <Header
+            title={d?.title ?? `${label}${props.security && (!FUNCTIONS.has(label) || showsSecurity({ fn: label, args: props.args })) ? ` ${props.security.symbol}` : ""}`}
+            env={env}
+            loading={loading}
+            keys={`J/K MOVE · ${d && d.sections.length > 1 ? "V SECTION · " : ""}${visuals.length > 1 ? "C CHART · " : ""}E CSV · ? ASK AI · F5 REFRESH${opts.keys ? ` · ${opts.keys}` : ""}`}
+          />
+        )}
         {d && d.headline.length > 0 && !noPortfolio && (
           <div className="line" data-testid="research-headline">
             {d.headline.map((h, i) => (
               <span key={h.label}>
                 {i > 0 && <span className="dim"> · </span>}
-                <span className="dim">{h.label} </span>
+                <span className="dim">{words ? labelWords(h.label) : h.label} </span>
                 {h.value.startsWith("NOT RUNNABLE") ? <span className="warn">{h.value}</span> : h.value}
               </span>
             ))}

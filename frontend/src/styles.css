@@ -221,7 +221,8 @@ h2 { font-size: inherit; font-weight: bold; color: var(--val); background: var(-
 /* --- Phase 8 --- */
 .alrt-flash { background: var(--warn); color: var(--bg); padding: 0 4px; }
 .blk { font-style: normal; }
-.import { flex: none; border-top: 1px solid var(--line); max-height: 60%; overflow: auto; }
+.import { flex: none; border-top: 1px solid var(--line); overflow: auto; }
+:where(.fn) > .import { max-height: 60%; } /* only straight in the panel: inside a box as tall as its content, 60% cuts the field itself */
 .ai-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 0; }
 .ai-turn { margin-bottom: 8px; }
 .ai-answer { white-space: pre-wrap; word-break: break-word; }
@@ -229,7 +230,7 @@ h2 { font-size: inherit; font-weight: bold; color: var(--val); background: var(-
 .ai-input { flex: 1; min-width: 0; background: var(--fg); color: var(--bg); font: inherit; padding: 0 4px; }
 .ai-input::placeholder { color: var(--bg); opacity: 0.6; }
 .runline { background: var(--fg); color: var(--bg); border: 0; padding: 0 4px; font: inherit; width: 40ch; }
-.import textarea { width: 100%; height: 8em; background: var(--bg); color: var(--fg); border: 1px solid var(--line); font: inherit; resize: none; }
+.import textarea { display: block; box-sizing: border-box; width: 100%; height: 12em; padding: 4px 6px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); font: inherit; resize: none; }
 
 /* --- Phase 9: CORR heat (colour carries the sign; strength steps with |r| 0.2 / 0.4 / 0.7) --- */
 .corr { position: relative; overflow: auto; flex: 1 1 auto; min-height: 0; }

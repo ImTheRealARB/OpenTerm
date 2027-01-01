@@ -8,6 +8,7 @@ import { run } from "./actions";
 import { familyOf, tabOf } from "./families";
 import { Icon } from "./icons";
 import { useMainId } from "./state";
+import { TabLine } from "./TabLine";
 
 /** Screens without data: there is nothing to download or to load again. */
 const NO_DATA = new Set(["HELP", "SETTINGS", "SHORTCUTS", "AI", "FUNC"]);
@@ -47,10 +48,11 @@ export function ScreenHead({ id, lead, children }: { id: number; lead?: ReactNod
         {children}
       </header>
       {family && !family.onePage && (
-        <div className="st-fam" role="tablist" aria-label={family.name}>
-          {family.tabs.map((t) => (
-            <button key={t.label} type="button" role="tab" aria-selected={t === tab} disabled={t.needsSymbol && !symbol} title={t.needsSymbol && !symbol ? "Open a chart of a company first" : undefined} onClick={() => run(t.run)}>{t.label}</button>
-          ))}
+        <div className="st-fam">
+          <TabLine label={family.name} tabs={family.tabs.map((t) => {
+            const off = t.needsSymbol && !symbol;
+            return { label: t.label, on: t === tab, disabled: off, title: off ? "Open a chart of a company first" : undefined, run: () => run(t.run) };
+          })} />
         </div>
       )}
     </>

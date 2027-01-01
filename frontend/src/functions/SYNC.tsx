@@ -9,6 +9,8 @@ import { registerPanelKeys } from "../keys/panelKeys";
 import type { ApiError } from "../net/core";
 import { syncApi, type Broker, type BrokerStatus, type SyncRecord, type SyncStatus } from "../net/syncApi";
 import { replaceView } from "../state/workspace";
+import { useStudio } from "../settings/runtime";
+import { KeyNeeded } from "./KeyRequiredLine";
 import { usePanelRefresh } from "./panelRefresh";
 import type { FunctionProps } from "./registry";
 import { countsLine, diffLines, headline, noDifference, parseSyncArgs, SYNC_USAGE, ageText, type SyncArgs } from "./syncModel";
@@ -16,6 +18,7 @@ import { countsLine, diffLines, headline, noDifference, parseSyncArgs, SYNC_USAG
 const NAME: Record<Broker, string> = { kite: "ZERODHA KITE", ibkr: "INTERACTIVE BROKERS" };
 
 export default function SYNC({ panelId, args }: FunctionProps) {
+  const studio = useStudio();
   const parsed = useMemo(() => parseSyncArgs(args), [args]);
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -107,10 +110,10 @@ export default function SYNC({ panelId, args }: FunctionProps) {
   const brokers: Broker[] = parsed.broker ? [parsed.broker] : ["kite", "ibkr"];
   return (
     <div className="fn" data-testid="sync-panel">
-      <div className="line">
+      {!studio && <div className="line">
         <span className="acc">SYNC</span> READ-ONLY BROKER SYNC INTO PORT
         <span className="dim legend"> · K KITE · I IBKR · S THIS BROKER · R RELOAD</span>
-      </div>
+      </div>}
       {hint && <div className="warn">{hint}</div>}
       {loadErr && <div className="err">ERR: SYNC STATUS UNAVAILABLE ({loadErr})</div>}
       {!status && !loadErr && <div className="dim">LOADING…</div>}
@@ -124,14 +127,16 @@ function BrokerBlock({ broker, st, fresh, failure, busy, now, target, fallback }
   const rec = fresh ?? st.last_ok;
   const h = headline(broker, rec, st.last_error, now);
   const extra = broker === "kite" ? st.login : null;
+  const studio = useStudio();
+  const needs = /KEY REQUIRED: set (\w+)/i.exec(extra?.message ?? "")?.[1]; // no key yet: say so with the button that leads to it
   return (
     <div className="sync-block">
-      <div>
-        <span className="acc">{NAME[broker]}</span> → PORT {target ?? fallback}
+      <div className="sync-h">
+        <span className="acc">{NAME[broker]}</span>{studio ? <span className="dim"> into the portfolio {target ?? fallback}</span> : <> → PORT {target ?? fallback}</>}
         {busy && <span className="warn"> · SYNCING…</span>}
       </div>
-      <div className={h.cls}>{h.text}</div>
-      {broker === "kite" && extra && extra.state !== "OK" && <div className="warn">{extra.message ?? extra.state}</div>}
+      <div className={h.cls}>{studio ? h.text.replace(/^(KITE|IBKR) /, "") : h.text}</div>
+      {broker === "kite" && extra && extra.state !== "OK" && (needs && studio ? <KeyNeeded text={extra.message!} keyName={needs} optional /> : <div className="warn">{extra.message ?? extra.state}</div>)}
       {broker === "ibkr" && st.gateway_url && <div className="dim">GATEWAY {st.gateway_url} (LOOPBACK ONLY)</div>}
       {failure && <div className="err">ERR: {failure}</div>}
       {!failure && st.last_error && (!rec || st.last_error.at > rec.at) && <div className="err">ERR {ageText(st.last_error.at, now)}: {st.last_error.error}</div>}

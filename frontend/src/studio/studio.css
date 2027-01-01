@@ -3,7 +3,7 @@
  * It sets its own values for the theme's tokens (styles.css, dataColors.css), so every screen, table and canvas chart follows: a screen's
  * own style sheet needs no rule for this mode. The green and white themes keep their colours and take only the shapes.
  * Drawing cost (owner, 2027-01-01): corners up to 10 px and one soft shadow (--st-shadow, only on what floats: menus, windows, messages).
- * Still none of: blur, gradients, transitions, animations, web fonts. css.test.ts checks this, and scripts/bench.mjs the frame times.
+ * Still none of: blur, gradients, transitions, animations. The one web font is the GUI font (fonts.css). css.test.ts checks this, and scripts/bench.mjs the frame times.
  * gui/gui.css styles every shell that has buttons, with long selectors: what this shell draws differently is in the nested block at the end.
  */
 html:root[data-shell="gui"] {
@@ -16,20 +16,21 @@ html:root[data-shell="gui"] {
   --st-float: var(--bar);  /* the ground of what floats: one step nearer than the panels */
   --st-shadow: 0 0 0 1px var(--st-edge), 0 12px 32px rgba(0, 0, 0, 0.55);
   --st-r: 6px; --st-rl: 10px;  /* corners: buttons and fields, then panels and windows */
-  --st-ui: var(--font-user, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif);
+  --font-gui: "Geist", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;  /* fonts.css; the choice in Settings > Look goes before it */
+  --st-ui: var(--font-gui-user, var(--font-gui));
   --st-mono: var(--font-user, var(--font-base));
   --font: var(--st-ui);  /* figures too: this face has digits of one width, so columns line up and a tick does not move them */
   --fs: 13px; --row: 22px;
-  --grid-pad: 10; --grid-cw: 1.06; --grid-band-bg: var(--bar); --grid-link: var(--val);  /* canvas tables (components/Grid.tsx) */
+  --grid-pad: 10; --grid-cw: 0.97; --grid-band-bg: var(--bar); --grid-link: var(--val); --grid-thumb: #4a4a4a;  /* canvas tables (components/Grid.tsx) */
 }
 /* The standard dark theme. */
 html:root[data-shell="gui"]:not([data-theme="green"]):not([data-theme="white"]):not([data-theme="light"]) {
   --st-frame: #050608; --bg: #101216; --bar: #191c22; --bar-hi: #262a32; --line: #20242b; --st-gap: #2a2e37; --st-edge: #353a45; --st-hover: #20242c;
   --fg: #cfd3da; --val: #f1f3f6; --hdr: #949aa6; --fg-dim: #8a909c; --st-text: #cfd3da; --st-key: #ffa028; --st-float: #171a20;
-  --up: #22b78a; --down: #f5495f; --accent: #5c9dff; --warn: #e9b44c; --err: #ff6b7a; --sel: #2c5fb3; --row-sel: #1b2a44;
+  --up: #22b78a; --down: #f5495f; --accent: #5c9dff; --warn: #e9b44c; --err: #ff6b7a; --sel: #2c5fb3; --row-sel: #1d2634;
   --menu: #191c22; --menu-fg: #cfd3da; --field: #191c22; --field-fg: #f1f3f6; --go: #22b78a;
-  --grid-hdr-bg: #101216; --grid-hdr-fg: #949aa6; --grid-row-rule: #1a1d23; --grid-col-rule: transparent; --grid-band-bg: #16191e; --grid-hover: #181b21;
-  --chart-grid: #191c22; --chart-up: #22b78a; --chart-down: #f5495f; --chart-line: #5c9dff; --heat-flat: #2b303a;
+  --grid-hdr-bg: #101216; --grid-hdr-fg: #949aa6; --grid-row-rule: #1a1d23; --grid-col-rule: transparent; --grid-band-bg: #16191e; --grid-hover: #181b21; --grid-thumb: #343944;
+  --chart-grid: #191c22; --chart-up: #22b78a; --chart-down: #f5495f; --chart-line: #5c9dff; --chart-compare: #ffa028; --heat-flat: #2b303a;
 }
 /* The light theme. Bright amber cannot be read on white: text in the brand colour is darker, fills stay bright. */
 html:root[data-shell="gui"][data-theme="light"] {
@@ -37,8 +38,8 @@ html:root[data-shell="gui"][data-theme="light"] {
   --fg: #2b303a; --val: #0e1116; --hdr: #646a76; --fg-dim: #646a76; --st-text: #2b303a; --st-key: #9a5200; --st-inv: #ffa028; --st-float: #ffffff;
   --up: #08805f; --down: #cf2540; --accent: #1f62d8; --warn: #8a5a00; --err: #c4161c; --sel: #d5e3fb; --row-sel: #e4edfc;
   --menu: #f3f4f7; --menu-fg: #2b303a; --field: #ffffff; --field-fg: #0e1116;
-  --grid-hdr-bg: #ffffff; --grid-hdr-fg: #646a76; --grid-row-rule: #f0f1f4; --grid-col-rule: transparent; --grid-band-bg: #f6f7f9; --grid-hover: #f6f7f9;
-  --chart-grid: #f0f2f5; --chart-up: #12a37c; --chart-down: #ec3f55; --chart-line: #1f62d8; --heat-flat: #dfe2e8;
+  --grid-hdr-bg: #ffffff; --grid-hdr-fg: #646a76; --grid-row-rule: #f0f1f4; --grid-col-rule: transparent; --grid-band-bg: #f6f7f9; --grid-hover: #f6f7f9; --grid-thumb: #c3c8d1;
+  --chart-grid: #f0f2f5; --chart-up: #12a37c; --chart-down: #ec3f55; --chart-line: #1f62d8; --chart-compare: #c46a00; --heat-flat: #dfe2e8;
   --st-pill: #fff1de; --st-shadow: 0 0 0 1px rgba(20, 25, 40, 0.10), 0 12px 32px rgba(20, 25, 40, 0.18);
 }
 /* Code is the one thing that needs letters of one width. */
@@ -55,10 +56,12 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 
 /* --- Frame --- */
 .st { display: grid; height: 100%; column-gap: 4px; background: var(--st-frame); color: var(--st-text); font-size: 13px; line-height: normal;
-  grid-template: "tabs tabs tabs" 38px "top top top" 42px "main side rail" minmax(0, 1fr) "bottom side rail" 38px "dock side rail" auto / minmax(0, 1fr) auto 66px; }
-.st.has-left { grid-template: "tabs tabs tabs tabs" 38px "top top top top" 42px "left main side rail" minmax(0, 1fr) "left bottom side rail" 38px "left dock side rail" auto / 48px minmax(0, 1fr) auto 66px; }
+  grid-template: "tabs tabs tabs" 38px "top top top" 42px "main side rail" minmax(0, 1fr) "bottom side rail" 38px "dock side rail" auto / minmax(0, 1fr) auto minmax(66px, max-content); }
+.st.has-left { grid-template: "tabs tabs tabs tabs" 38px "top top top top" 42px "left main side rail" minmax(0, 1fr) "left bottom side rail" 38px "left dock side rail" auto / 48px minmax(0, 1fr) auto minmax(66px, max-content); }
 .st button { cursor: pointer; color: inherit; font: inherit; }
 .st button:disabled { opacity: 0.35; cursor: default; }
+/* A button answers the moment it is pressed, not when it is let go. At once, so it costs no drawing time. */
+:is(.st, .st-menu, .st-dlg) button:active:not(:disabled) { opacity: 0.7; }
 .st svg { flex: none; display: block; }
 .st :focus-visible, .st-menu :focus-visible, .st-dlg :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .st-fill { flex: 1 1 auto; }
@@ -111,42 +114,42 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st-watch { flex: 1 1 55%; min-height: 0; display: flex; flex-direction: column; border-radius: var(--st-rl); background: var(--bg); overflow: hidden; }
 .st-watch.none { flex: none; }
 .st-ph { display: flex; align-items: center; flex: none; height: 46px; padding: 0 8px; gap: 2px; }
-.st-name { display: flex; align-items: center; height: 32px; padding: 0 6px 0 8px; font-size: 15px; font-weight: 600; color: var(--st-hi); border-radius: var(--st-r); }
+.st-name { display: flex; align-items: center; height: 32px; padding: 0 6px 0 8px; font-size: 14px; font-weight: 600; color: var(--st-hi); border-radius: var(--st-r); }
 .st-i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--st-r); }
 .st-wl-h, .st-wl-r { display: grid; grid-template-columns: minmax(0, 1fr) 62px 48px 50px; column-gap: 4px; align-items: center; width: 100%; padding: 0 12px 0 14px; /* RELIANCE.NS and 49,336.52 both fit at the first width */ text-align: right; }
-.st-wl-h { flex: none; height: 26px; color: var(--fg-dim); font-size: 11.5px; border-bottom: 1px solid var(--line); }
+.st-wl-h { flex: none; height: 28px; color: var(--fg-dim); font-size: 12px; border-bottom: 1px solid var(--line); }
 .st-wl-h > :first-child, .st-wl-n { text-align: left; }
 .st-wl { overflow-y: auto; min-height: 0; }
 .st .st-wl-r { height: 32px; font-size: 13px; }
 .st-wl-r:hover { background: var(--st-hover); } .st-wl-r.on { background: var(--row-sel); }
 .st-wl-r span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-wl-n { color: var(--st-hi); font-weight: 500; }
-.st-wl-n i { font-size: 10px; font-style: normal; }
+.st-wl-n i { font-size: 11px; font-style: normal; }
 .st-wl-e { grid-column: 2 / -1; font-size: 11px; }
-.st-wl-s { padding: 12px 12px 4px; color: var(--fg-dim); font-size: 11.5px; font-weight: 600; }
+.st-wl-s { padding: 12px 12px 4px; color: var(--fg-dim); font-size: 12px; font-weight: 600; }
 .st-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 20px 24px; text-align: center; line-height: 1.45; }
 .st-empty > span:first-child { margin-bottom: 4px; }
 .st-det { flex: 1 1 45%; min-height: 0; padding: 16px; border-radius: var(--st-rl) var(--st-rl) 0 0; background: var(--bg); overflow-y: auto; }
 .st-det-h { display: flex; align-items: center; gap: 8px; }
-.st-det-h .st-det-s { color: var(--st-hi); font-size: 18px; font-weight: 600; }
+.st-det-h .st-det-s { color: var(--st-hi); font-size: 16px; font-weight: 600; }
 .st-det-n { margin-top: 2px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-chip { padding: 2px 7px; border-radius: 4px; background: var(--bar); color: var(--fg-dim); font-size: 11.5px; }
+.st-chip { padding: 2px 7px; border-radius: 4px; background: var(--bar); color: var(--fg-dim); font-size: 12px; }
 .st-det-p { margin-top: 8px; }
 .st-det-p > b { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--st-hi); }
 .st-src { margin-top: 4px; font-size: 12px; color: var(--fg-dim); }
 .st-about { margin-bottom: 20px; } .st-about p { display: -webkit-box; margin: 0 0 4px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; font-size: 13px; line-height: 1.5; }
 .st-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
-.st-det h3 { margin-bottom: 6px; font-size: 15px; font-weight: 600; color: var(--st-hi); }
+.st-det h3 { margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--st-hi); }
 .st-stats { margin-bottom: 18px; }
 .st-mkt { margin-top: 6px; font-size: 12px; } .st-mkt i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 4px; background: currentColor; }
 .st-stats div { display: flex; justify-content: space-between; padding: 7px 0; font-size: 13px; }
-.st-stats span { font-family: var(--st-ui); color: var(--fg-dim); }
+.st-stats span { font-family: var(--st-ui); color: var(--fg-dim); } .st-stats b { font-weight: 500; }
 
 .st-rz { position: absolute; z-index: 2; left: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; touch-action: none; }
 .st-rz:hover, .st-rz:focus-visible { background: var(--accent); }
 .st-wl-h button { text-align: right; } .st-wl-h button:first-child { text-align: left; }
 .st-wl-h button:hover { color: var(--st-hi); }
-.st .st-wl-s { display: flex; align-items: center; gap: 4px; width: 100%; padding: 12px 12px 4px 8px; color: var(--fg-dim); font-size: 11.5px; font-weight: 600; }
+.st .st-wl-s { display: flex; align-items: center; gap: 4px; width: 100%; padding: 12px 12px 4px 8px; color: var(--fg-dim); font-size: 12px; font-weight: 600; }
 .st-wl-s[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .st-wl-n .st-flag { display: inline-block; width: 4px; height: 14px; margin-right: 6px; border-radius: var(--st-r); vertical-align: -2px; }
 .st-news { margin-bottom: 16px; font-size: 13px; }
@@ -172,18 +175,23 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st-data { margin: 10px; overflow-y: auto; }
 .st-form { display: grid; gap: 10px; margin: 0 12px 12px; padding: 12px; border: 1px solid var(--st-edge); border-radius: var(--st-r); }
 .st-form label { display: grid; grid-template-columns: 70px 1fr; align-items: center; }
-.st-form :is(input, select) { width: 100%; height: 34px; padding: 0 8px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: inherit; }
+.st-form :is(input, select) { width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: inherit; }
 .st-form > div { display: flex; justify-content: flex-end; gap: 8px; }
-/* The other screens of the app a screen belongs to. The same underlined tabs as on a company page. */
-.st-fam { display: flex; flex: none; flex-wrap: wrap; gap: 0 2px; padding: 0 8px; border-bottom: 1px solid var(--line); }
-.st-fam button { height: 36px; padding: 0 10px; border-bottom: 2px solid transparent; color: var(--fg-dim); font-size: 13px; font-weight: 500; white-space: nowrap; }
-.st-drawer .st-fam button { height: 32px; padding: 0 8px; } /* less room there, so the tabs take fewer and lower rows */
-.st-fam button:hover:not(:disabled) { color: var(--st-hi); }
-.st-fam [aria-selected="true"] { border-color: var(--st-key); color: var(--st-hi); }
+/* One line of underlined tabs (TabLine.tsx): over the chart, on a company page, in an app. What does not fit is in a More menu. */
+.st-tl { display: flex; align-items: center; min-width: 0; margin: 0 -10px; } /* the room inside the first tab hangs out, so its word stands on the line of the title */
+.st-tl-t { position: relative; display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.st-tl-t button { flex: none; height: 38px; padding: 0 10px; border-bottom: 2px solid transparent; color: var(--fg-dim); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.st-tl-t button:hover:not(:disabled), .st-tl-t [aria-selected="true"] { color: var(--st-hi); }
+.st-tl-t [aria-selected="true"] { border-color: var(--st-key); }
+.st-tl-t [data-out] { position: absolute; visibility: hidden; }
+.st .st-tl-m { flex: none; display: flex; align-items: center; gap: 4px; height: 28px; margin: 0 8px; padding: 0 6px 0 10px; border-radius: var(--st-r); color: var(--fg-dim); font-size: 13px; font-weight: 500; }
+.st .st-tl-m:hover, .st .st-tl-m.open { background: var(--st-hover); color: var(--st-hi); }
+.st-fam { flex: none; padding: 0 18px; border-bottom: 1px solid var(--line); }
 
 /* --- Right rail --- */
-.st-rail { grid-area: rail; display: flex; flex-direction: column; align-items: center; margin-top: 4px; padding: 6px 0; border-radius: var(--st-rl) 0 0 0; background: var(--bg); overflow-y: auto; scrollbar-width: none; }
-.st-r { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; flex: none; width: 58px; height: 48px; margin: 1px 0; border-radius: 8px; color: var(--fg-dim); font-size: 11px; }
+.st-rail { grid-area: rail; display: flex; flex-direction: column; margin-top: 4px; padding: 6px 4px; border-radius: var(--st-rl) 0 0 0; background: var(--bg); overflow-y: auto; scrollbar-width: none; }
+.st-r { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; flex: none; min-width: 58px; height: 48px; margin: 1px 0; border-radius: 8px; color: var(--fg-dim); font-size: 11px; }
+.st-r span { white-space: nowrap; } /* a wide font makes the rail wider, it never cuts a word */
 .st-r:hover, .st-r.open { background: var(--st-hover); color: var(--st-hi); } .st-r.on { background: var(--st-pill); color: var(--st-key); }
 @media (max-height: 640px) { .st-r { height: 32px; } .st-r span { display: none; } }
 
@@ -195,7 +203,7 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 @container bar (max-width: 900px) { .st-dkb svg { display: none; } }
 @container bar (max-width: 840px) { .st-clock { display: none; } }
 @container bar (max-width: 660px) { .st-dkb svg { display: block; } .st-dkb span { display: none; } }
-.st-offer { display: flex; flex: none; } .st-offer ~ .st-note { display: none; } @container bar (max-width: 760px) { .st-offer { display: none; } }
+.st-offer { display: flex; flex: none; } .st-offer ~ .st-note { display: none; } @container bar (max-width: 1140px) { .st-sep ~ .st-offer ~ .st-clock { display: none; } } @container bar (max-width: 960px) { .st-offer { display: none; } }
 @container bar (max-width: 540px) { .st-rng { padding: 0 3px; } .st-bottom > .st-sep { display: none; } } /* beside a drawer: Log and Auto stay in view */
 .st-rng.on { color: var(--st-key); background: var(--st-pill); }
 .st-rng.up { color: var(--up); } .st-rng.warn { color: var(--warn); } .st-rng.err { color: var(--err); }
@@ -219,7 +227,7 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st-tiles, .st-tr-h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 8px 4px 12px; }
 :is(.st-tiles, .st-tr-h) > div { display: flex; flex-direction: column; gap: 3px; }
 :is(.st-tiles, .st-tr-h) > div > span { color: var(--fg-dim); font-size: 12px; }
-.st-tiles b { font-size: 18px; font-weight: 600; color: var(--st-hi); } .st-tr-h b { font-weight: normal; color: var(--st-hi); }
+.st-tiles b { font-size: 20px; font-weight: 600; color: var(--st-hi); } .st-tr-h b { font-weight: normal; color: var(--st-hi); }
 :is(.st-tiles, .st-tr) b.up { color: var(--up); } :is(.st-tiles, .st-tr) b.down { color: var(--down); }
 .st-tr { display: flex; flex-direction: column; height: 100%; font-size: 13px; }
 .st-tr-b { flex: 1 1 auto; min-height: 0; overflow: auto; }
@@ -269,19 +277,16 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st-ask .st-chip:hover { background: var(--st-hover); color: var(--st-hi); } .st-ask .st-chip[aria-pressed="true"] { background: var(--st-on); color: var(--st-on-fg); }
 .st-ask .err { flex: 1 0 100%; font-size: 12px; }
 .st-scr { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
-.st-page { flex: none; padding: 20px 18px 0; border-bottom: 1px solid var(--line); }
-.st-page-h { display: flex; align-items: center; gap: 12px; }
-.st-page-n { min-width: 0; } .st-page-n .st-chip { margin-right: 6px; }
-.st-page h1 { margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; color: var(--st-hi); }
-.st-page-p { margin-top: 10px; font-size: 16px; } .st-page-p > b { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; color: var(--st-hi); }
-.st-page-w { display: flex; align-items: center; margin: 10px -12px 0; }
-.st-page-t { display: flex; flex: 0 1 auto; min-width: 0; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-.st .st-page-m { flex: none; display: flex; align-items: center; gap: 4px; height: 28px; margin: 0 8px 0 auto; padding: 0 8px 0 10px; border: 1px solid var(--st-gap); border-radius: var(--st-r); color: var(--st-hi); font-size: 13px; }
-.st .st-page-m:hover, .st .st-page-m.open { background: var(--st-hover); }
-.st-ctabs { flex: none; padding: 0 12px; border-bottom: 1px solid var(--line); } .st-ctabs .st-page-w { margin-top: 0; } .st-ctabs .st-page-t button { height: 36px; padding: 0 10px; font-size: 13px; }
-.st-page-t button { flex: none; height: 40px; padding: 0 12px; border-bottom: 2px solid transparent; color: var(--fg-dim); font-size: 14px; font-weight: 500; }
-.st-page-t button:hover, .st-page-t [aria-selected="true"] { color: var(--st-hi); }
-.st-page-t [aria-selected="true"] { border-color: var(--st-key); }
+/* Who it is, then what it costs: two lines, so the page itself starts high up. */
+.st-page { flex: none; padding: 14px 18px 0; border-bottom: 1px solid var(--line); }
+.st-page-h { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.st-page-n { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.st-page h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--st-hi); }
+.st-page-n > :not(h1) { flex: none; }
+.st-page-p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-height: 36px; margin: 2px 0 4px; font-size: 14px; }
+.st-page-p > b { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; color: var(--st-hi); } .st-page-p > small { margin-left: -2px; color: var(--fg-dim); font-size: 12px; }
+.st-page-p > .st-src { margin: 0 0 0 8px; }
+.st-page .st-sub { margin: 0 -18px; padding: 6px 12px; border-top: 1px solid var(--line); }
 .st-sch { margin-bottom: 14px; }
 .st-sch-c { display: flex; flex-direction: column; height: 300px; margin: 6px 0; }
 .st-rgs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
@@ -291,11 +296,10 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 /* --- Screener page --- */
 .st-sc { flex: none; padding: 4px 0; }
 .st-sc-h, .st-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.st-sc-h .st-name b { font-size: 20px; font-weight: 600; color: var(--st-hi); } .st-sc-h .st-src { margin: 0; }
+.st-sc-h .st-name b { font-size: 20px; font-weight: 600; color: var(--st-hi); } .st-sc-h .st-src { margin: 0 0 0 auto; } .st-sc-h .st-name { margin-left: -8px; }
 .st-seg { display: flex; padding: 2px; border-radius: 8px; background: var(--bar); }
-.st-seg button { height: 26px; padding: 0 12px; border-radius: var(--st-r); font-size: 13px; } .st-seg [aria-pressed="true"] { background: var(--st-on); color: var(--st-on-fg); font-weight: 500; }
-.st-chips { margin-top: 8px; }
-.st-fchip { display: flex; align-items: center; height: 30px; border: 1px solid var(--st-gap); border-radius: var(--st-r); font-size: 13px; }
+.st-seg button { height: 28px; padding: 0 12px; border-radius: var(--st-r); font-size: 13px; } .st-seg [aria-pressed="true"] { background: var(--st-on); color: var(--st-on-fg); font-weight: 500; }
+.st-fchip { display: flex; align-items: center; height: 32px; border: 1px solid var(--st-gap); border-radius: var(--st-r); font-size: 13px; }
 .st-fchip:hover { background: var(--st-hover); color: var(--st-hi); }
 .st-fchip-n { height: 100%; padding: 0 2px 0 12px; } .st-fchip > :last-child { display: grid; place-items: center; width: 26px; height: 100%; }
 .st-ff { width: 300px; margin: 6px 12px; padding: 0; border: 0; }
@@ -318,7 +322,7 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st-iv:hover { background: var(--st-hover); color: var(--st-hi); } .st-iv.on { background: var(--st-pill); color: var(--st-key); }
 /* The apps window */
 /* One height for its three views: the window is put in place once, so it must not grow when the view changes. */
-.st-all { display: flex; flex-direction: column; width: min(900px, calc(100vw - 70px)); height: min(560px, calc(100vh - 20px)); padding: 10px 2px 8px 14px; }
+.st-all { display: flex; flex-direction: column; width: min(900px, calc(100vw - 70px)); height: min(510px, calc(100vh - 20px)); padding: 10px 2px 8px 14px; }
 .st-all > div { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 12px; }
 .st-all header { display: flex; flex: none; align-items: center; padding: 0 12px 6px 4px; }
 .st-app-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
@@ -334,13 +338,13 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st.has-drawer .st-side { display: none; }
 .st-dh { display: flex; align-items: center; gap: 6px; flex: none; height: 48px; padding: 0 8px 0 18px; color: var(--st-hi); }
 .st-dh > .st-i:first-child { margin-left: -8px; }
-.st-dh > b { font-size: 17px; font-weight: 600; white-space: nowrap; }
+.st-dh > b { font-size: 16px; font-weight: 600; white-space: nowrap; }
 
 /* --- Pages of text and controls: Help and Settings --- */
 .st-tk-v span { font-family: var(--st-ui); }
 .st-pill.st-back { align-self: flex-start; margin: 8px 12px; }
 .st-doc { display: grid; gap: 28px; max-width: 720px; margin: 0 auto; padding: 16px 14px 40px; font: 14px/1.45 var(--st-ui); }
-.st-doc h2 { margin: 0 0 4px; padding: 0 0 6px; border-bottom: 0; background: none; color: var(--st-hi); font: 600 17px var(--st-ui); text-transform: none; }
+.st-doc h2 { margin: 0 0 4px; padding: 0 0 6px; border-bottom: 0; background: none; color: var(--st-hi); font: 600 16px var(--st-ui); text-transform: none; }
 .st-row { display: flex; align-items: center; gap: 16px; min-height: 54px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .st-row > svg { flex: none; color: var(--st-key); }
 .st-row > div { flex: 1 1 auto; min-width: 0; }
@@ -409,7 +413,7 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st-ind:hover { background: var(--st-hover); }
 .st-ind.on { background: var(--st-pill); } .st-ind.on b { color: var(--st-key); }
 .st-ind-p { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: 1 0 100%; padding: 8px 10px 12px; }
-.st-ind-p input, .st-in { height: 34px; width: 80px; padding: 0 8px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: inherit; }
+.st-ind-p input, .st-in { height: 32px; width: 80px; padding: 0 8px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: inherit; }
 .st-in { width: 100%; } .st-dlg-p p { margin: 10px 0; }
 .st-dlg-t { overflow-y: auto; }
 .st-dlg header { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px 20px; font-size: 20px; font-weight: 600; color: var(--st-hi); }
@@ -423,12 +427,12 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st-set-r label { display: flex; align-items: center; gap: 8px; }
 .st-set-r input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--st-key); }
 .st-set-r input[type="color"] { width: 34px; height: 34px; padding: 3px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: transparent; cursor: pointer; }
-.st-set-r :is(input[type="number"], select) { height: 34px; padding: 0 8px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: inherit; }
+.st-set-r :is(input[type="number"], select) { height: 32px; padding: 0 8px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: inherit; }
 .st-set-r input[type="number"] { width: 76px; }
 .st-set-c { display: flex; align-items: center; gap: 6px; }
 .st-link { color: var(--accent); font-size: 12px; }
 .st-dlg footer { display: flex; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--line); }
-.st-btn { height: 34px; padding: 0 16px; font-weight: 500; border: 1px solid var(--st-edge); border-radius: var(--st-r); }
+.st-btn { height: 32px; padding: 0 16px; font-weight: 500; border: 1px solid var(--st-edge); border-radius: var(--st-r); }
 .st-btn:hover { background: var(--st-hover); }
 .st-btn.pri { background: var(--st-inv); color: var(--st-inv-fg); border-color: var(--st-inv); }
 
@@ -439,7 +443,7 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 
 .st-search-i { display: flex; align-items: center; gap: 8px; height: 56px; }
 .st-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
-.st-kinds button { height: 30px; padding: 0 14px; border-radius: 15px; background: var(--bar-hi); font-size: 13px; }
+.st-kinds button { height: 32px; padding: 0 14px; border-radius: 16px; background: var(--bar-hi); font-size: 13px; }
 .st-kinds button:hover { color: var(--st-hi); }
 .st-kinds [aria-pressed="true"], .st-kinds [aria-pressed="true"]:hover { background: var(--st-on); color: var(--st-on-fg); font-weight: 500; }
 .st-search-b:has(.ac) { border-radius: var(--st-rl) var(--st-rl) 0 0; } /* one box with the list below it */
@@ -463,7 +467,7 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st-new-in { display: grid; gap: 22px; width: min(1000px, 100%); margin: 0 auto; padding: 36px 24px; }
 .st-new .st-sec-t { padding: 0 4px 8px; }
 .st-find { display: flex; align-items: center; gap: 8px; width: min(400px, 40%); height: 38px; padding: 0 14px; border: 1px solid transparent; border-radius: 19px; background: var(--bar); }
-.st-new .st-find { width: 100%; height: 50px; padding: 0 18px; border-radius: 25px; color: var(--fg-dim); font-size: 15px; text-align: left; } .st-find > span { flex: 1 1 auto; }
+.st-new .st-find { width: 100%; height: 50px; padding: 0 18px; border-radius: 25px; color: var(--fg-dim); font-size: 14px; text-align: left; } .st-find > span { flex: 1 1 auto; }
 .st-find:hover { background: var(--bar-hi); } .st-find:focus-within { border-color: var(--accent); }
 .st-find input { flex: 1 1 auto; min-width: 0; font-size: 14px; } .st .st-find input:focus-visible, .st-menu .st-find input:focus-visible { outline: 0; }
 .st-recent { display: flex; flex-wrap: wrap; gap: 6px; } .st-recent button { font-family: var(--font); }
@@ -495,7 +499,7 @@ html:root[data-shell="gui"] :is(.cm-editor, pre, textarea, kbd) { --font: var(--
 .st-ov > .st-measure { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --c: var(--up); } .st-measure.down { --c: var(--down); } .st-measure[hidden] { display: none; }
 .st-measure svg { width: 100%; height: 100%; } .st-measure rect { fill: var(--c); fill-opacity: 0.1; } .st-measure polyline { fill: none; stroke: var(--c); stroke-width: 1.5; }
 .st-measure output { position: absolute; display: grid; gap: 2px; padding: 8px 12px; border-radius: var(--st-r); background: var(--st-float); box-shadow: var(--st-shadow); white-space: nowrap; text-align: center; }
-.st-measure b { color: var(--c); font-size: 15px; font-weight: 600; } .st-measure span { color: var(--fg-dim); font-size: 12px; }
+.st-measure b { color: var(--c); font-size: 14px; font-weight: 600; } .st-measure span { color: var(--fg-dim); font-size: 12px; }
 .st-grab { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
 .st-grab svg { width: 100%; height: 100%; }
 .st-grab .brush { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -546,7 +550,7 @@ html:root[data-shell="gui"] {
   .st .pt-k { display: none; }
   .st .pt-ask { height: 28px; border: 1px solid var(--st-edge); border-radius: var(--st-r); font-weight: normal; }
   /* The first line of a screen (counts, source, age) is small print here: the head above it has the name. It wraps, so nothing is cut off. */
-  .st .fn > .line:first-child:not(.err):not(.warn) { margin: 0; padding: 4px 0; background: transparent; color: var(--fg-dim); font-size: 11.5px; line-height: 18px; white-space: normal; }
+  .st .fn > .line:first-child:not(.err):not(.warn) { margin: 0; padding: 4px 0; background: transparent; color: var(--fg-dim); font-size: 12px; line-height: 18px; white-space: normal; }
   .st .fn > .line:first-child > :is(.acc, .pv, b) { color: var(--st-text); font-weight: normal; }
   /* A headline gets two whole lines, then who wrote it and when. */
   .st .hn { flex-wrap: wrap; gap: 0 8px; padding-top: 3px; padding-bottom: 3px; white-space: normal; }
@@ -559,7 +563,7 @@ html:root[data-shell="gui"] {
   .st .tile-go { font-family: var(--st-ui); font-weight: normal; }
   .st .pnote-actions button { padding: 3px 14px; border-radius: var(--st-r); }
   .st .cmd, .st .cmd.focus { position: static; margin: 0; height: 100%; border: 0; background: transparent; }
-  .st .cmd input { font-size: 18px; font-weight: normal; color: var(--st-hi); }
+  .st .cmd input { font-size: 16px; font-weight: normal; color: var(--st-hi); }
   .st .cmd :is(.cmd-pr, .cmd-go) { display: none; }
   .st .cmd { flex: 1 1 auto; }
   .st .ac { left: 0; right: 0; top: 100%; max-width: none; max-height: calc(88vh - 118px); overflow-y: auto; min-width: 0; padding: 6px; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--st-rl) var(--st-rl); background: var(--st-float); box-shadow: 0 1px 0 var(--st-edge), 1px 0 0 var(--st-edge), -1px 0 0 var(--st-edge); }
@@ -567,7 +571,7 @@ html:root[data-shell="gui"] {
   .st .ac div.on { background: var(--st-hover); }
   .st .ac .ac-fn .st-ac-c, .st .ac .ac-sec .st-ac-c { color: var(--st-key); } /* the shared list colours by position, which is black in the light theme */
   .st .ac .ac-more { padding: 8px 16px; color: var(--accent); font-style: normal; font-size: 13px; }
-  .st .ac .ac-h { min-height: 0; padding-top: 8px; border: 0; }
+  .st .ac .ac-h { min-height: 0; padding-top: 8px; border: 0; font-size: 12px; letter-spacing: normal; }
   .st > .msg { position: fixed; z-index: 95; left: 64px; bottom: 54px; max-width: 60vw; padding: 12px 18px; border-radius: 8px; font-size: 13px; background: var(--st-float); box-shadow: var(--st-shadow); }
   .st > .msg:empty { display: none; }
   .st .pt-close, .st .fn > .line .legend { display: none; }
@@ -577,9 +581,10 @@ html:root[data-shell="gui"] {
   /* Cards (HOME, the company page): a quiet title on the card's own ground. */
   .st .tile { border: 1px solid var(--line); border-radius: var(--st-rl); background: var(--bg); overflow: hidden; }
   .st .tile-h, .st .hb.on .tile-h { height: 38px; padding: 0 14px; background: transparent; border: 0; color: var(--st-hi); font-size: 14px; font-weight: 600; text-transform: none; align-items: center; }
-  .st .tile-b { padding: 0 6px 10px; }
+  .st .tile-b { padding: 0 14px 12px; }
   .st :is(.home-grid, .des-grid) { gap: 10px; }
-  .st .tile .hr { padding-left: 8px; padding-right: 8px; border-radius: var(--st-r); }
+  .st .tile .hr { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: var(--st-r); } /* the words stand under the title, the ground of a chosen row is wider */
+  .st .des-rows .tile-b { padding: 0 14px 12px; } .st .des-rows .des-note { padding: 0; }
   .st h2 { margin: 14px 0 4px; padding: 0; background: none; color: var(--st-hi); font-size: 14px; font-weight: 600; text-transform: none; }
   .st .t th { background: transparent; color: var(--hdr); font-size: 12px; border-bottom: 1px solid var(--line); }
   .st .t :is(td, th) { padding: 3px 10px 3px 0; }
@@ -591,20 +596,71 @@ html:root[data-shell="gui"] {
   .st .qs { height: 34px; padding: 0 18px; }
   .st .fn > :is(.dim, .warn, .acc) { font-size: 12px; line-height: 18px; }
   .st .panel .grid { --row: 30px; --grid-hdr-bg: var(--bg); }
-  .st .fn:is(.fa, .port) .summary { padding: 6px 0; }
+  .st .fn:is(.fa, .port) .summary { padding: 6px 0; } .st .fn .summary:empty { display: none; }
   .st .blk { display: block; width: calc(var(--n) * 9px); height: 8px; overflow: hidden; background: currentColor; text-indent: -999px; } /* ███ as one bar */
   .st .ind-input { height: 32px; margin: 8px 0; padding: 0 12px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-text); }
   .st .ind-input::placeholder { color: var(--fg-dim); opacity: 1; }
   .st .ind-row { padding: 5px 10px; border-radius: var(--st-r); }
   .st .import { border: 0; max-height: none; padding: 8px 0; }
   .st .import textarea { height: 180px; padding: 10px 12px; border-color: var(--st-edge); border-radius: var(--st-r); background: var(--st-field); }
+  /* Journal: the import as a form, the statistics as figures under each other. */
+  .st .jrnl-f { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 10px 0 4px; }
+  .st .jrnl-f label { display: flex; flex-direction: column; gap: 4px; color: var(--fg-dim); font-size: 12px; }
+  .st :is(.jrnl-f, .bt-starter, .bt-rule) :is(button, select, input) { height: 32px; padding: 0 12px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-text); font-size: 13px; }
+  .st :is(.jrnl-f, .bt-starter, .bt-rule) button { background: transparent; font-weight: 500; }
+  .st :is(.jrnl-f, .bt-starter, .bt-rule) button:hover:not(:disabled) { background: var(--st-hover); color: var(--st-hi); border-color: var(--st-edge); }
+  .st .jrnl-s { overflow: auto; } .st .jrnl-s .t { max-width: 560px; margin-top: 16px; }
+  /* Strategy tester: pick one of three, then the stock, then run. */
+  .st :is(.bt-starter-h) { margin: 0 0 8px; color: var(--st-hi); font-size: 14px; font-weight: 600; }
+  .st .bt-starter-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; align-items: stretch; }
+  .st .bt-starter .bt-template { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; height: auto; padding: 12px 14px; border-color: var(--line); border-radius: var(--st-rl); line-height: 1.4; white-space: normal; text-align: left; font-weight: normal; }
+  .st .bt-starter .bt-template .dim { color: var(--st-hi); font-weight: 600; } .st .bt-starter .bt-template.on { border-color: var(--st-key); background: var(--st-pill); }
+  .st .bt-starter-run label { display: inline-flex; align-items: center; gap: 8px; } .st .bt-starter-run { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; color: var(--fg-dim); font-size: 12px; }
+  .st .bt-starter-run button:not(:disabled) { background: var(--st-inv); border-color: transparent; color: var(--st-inv-fg); font-weight: 600; }
+  .st .bt-starter-run button:hover:not(:disabled) { background: var(--st-inv); color: var(--st-inv-fg); border-color: transparent; }
+  .st .bt-rule { margin: 24px 0 8px; } .st .bt-rule-group { gap: 8px; margin-bottom: 8px; } .st .bt-rule-n { width: 72px; } .st .bt-rule-text { color: var(--fg-dim); font-size: 12px; }
+  /* Broker sync and the ready-made layouts: a card each. */
+  .st .sync-block, .st .st-tpl { border: 1px solid var(--line); border-radius: var(--st-rl); }
+  .st .sync-block { max-width: 720px; margin: 10px 0; padding: 14px 16px; line-height: 20px; } .st .sync-h .acc { color: var(--st-hi); font-size: 14px; font-weight: 600; }
+  .st .st-tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 8px; }
+  .st .st-tpl { display: flex; flex-direction: column; gap: 4px; padding: 12px; text-align: left; line-height: 18px; white-space: normal; }
+  .st .st-tpl b { margin-top: 8px; color: var(--st-hi); font-size: 14px; font-weight: 600; } .st .st-tpl .dim { font-size: 12px; }
+  .st .st-tpl:hover { background: var(--st-hover); } .st .st-tpl.on { border-color: var(--st-edge); }
+  .st .st-tpl-p { display: flex; gap: 4px; height: 112px; } .st .st-tpl-p > span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .st .st-tpl-p i { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0 6px; border-radius: 4px; background: var(--bar); color: var(--fg-dim); font-style: normal; font-size: 11px; line-height: 13px; text-align: center; }
+  /* A heat map: the ground carries the strength, the figure stays readable on it. */
+  .st .corr { margin-top: 8px; } .st .corr-t { border-collapse: separate; border-spacing: 3px; }
+  .st .corr-t :is(td, th) { min-width: 68px; height: 36px; padding: 0 12px; border: 0; border-radius: 4px; text-align: center; font-size: 13px; }
+  .st .corr-t tbody th { text-align: right; font-weight: 500; color: var(--st-text); } .st .corr-t td:is(.h-p1, .h-p2, .h-p3, .h-m1, .h-m2, .h-m3) { opacity: 1; color: var(--st-hi); font-weight: normal; }
+  .st .corr-t td:is(.h-z, .h-na) { background: var(--bar); } .st .corr-t td.cur { outline: 2px solid var(--st-hi); outline-offset: -2px; } .st .corr-t tr.on { background: transparent; }
+  .st .corr-t .h-p1 { background: color-mix(in srgb, var(--up) 18%, var(--bg)); } .st .corr-t .h-p2 { background: color-mix(in srgb, var(--up) 36%, var(--bg)); } .st .corr-t .h-p3 { background: color-mix(in srgb, var(--up) 58%, var(--bg)); }
+  .st .corr-t .h-m1 { background: color-mix(in srgb, var(--down) 18%, var(--bg)); } .st .corr-t .h-m2 { background: color-mix(in srgb, var(--down) 36%, var(--bg)); } .st .corr-t .h-m3 { background: color-mix(in srgb, var(--down) 58%, var(--bg)); }
+  /* The yield curve. */
+  .st-curve { flex: none; margin: 10px 0 14px; } .st-curve figcaption { display: flex; gap: 18px; margin-bottom: 12px; font-size: 12px; color: var(--fg-dim); }
+  .st-curve figcaption span::before { content: ""; display: inline-block; width: 16px; margin-right: 6px; border-top: 2px solid var(--chart-line); vertical-align: middle; } .st-curve figcaption .then::before { border-top: 2px dashed var(--fg-dim); }
+  .st-curve-b { position: relative; height: 200px; margin: 0 44px 24px 12px; } .st-curve svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .st-curve :is(line, polyline) { fill: none; vector-effect: non-scaling-stroke; } .st-curve .rule { stroke: var(--chart-grid); }
+  .st-curve polyline.now { stroke: var(--chart-line); stroke-width: 2; stroke-linejoin: round; } .st-curve polyline.then { stroke: var(--fg-dim); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .st-curve-b > span { position: absolute; color: var(--fg-dim); font-size: 11px; line-height: 14px; } .st-curve-b .y { left: 100%; margin: -7px 0 0 18px; } .st-curve-b .x { top: 100%; margin-top: 8px; transform: translateX(-50%); }
   .st .map-side { padding: 0 14px; }
   .st .map-side .mhd { margin-top: 12px; padding-bottom: 6px; color: var(--st-hi); font-weight: 600; }
   .st .map-side .row { padding: 4px 8px; margin: 0 -8px; border-radius: var(--st-r); }
+  .st .map-side .row { display: flex; align-items: center; gap: 8px; cursor: pointer; } .st .map-side .row:hover { background: var(--st-hover); } .st .map-side .row > span:last-child { margin-left: auto; font-size: 12px; text-align: right; }
+  .st .map-tick { flex: none; width: 16px; height: 16px; border: 1px solid var(--st-edge); border-radius: 4px; color: var(--st-key); font-size: 11px; line-height: 14px; text-align: center; }
   .st .map-side .note { margin-top: 10px; font-size: 12px; line-height: 17px; }
-  .st .fa-which { padding: 2px 0 6px; font-size: 14px; font-weight: 600; }
-  .st .pnote { margin: 8px 0; padding: 20px; border: 1px solid var(--line); border-radius: var(--st-rl); color: var(--fg-dim); font-size: 13px; }
-  .st .pnote-msg { font-size: 14px; }
+  /* The statements: the tabs and the years share one line, and the button band that did the same is not drawn. */
+  .st .panel[data-fn="FA"] > .pt { display: none; } .st .panel .fn.fa > .tabs { display: flex; }
+  .st .fa-bar { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding: 2px 0 10px; } .st .fa-bar .st-src { margin: 0 0 0 auto; } .st .fa-bar .st-link:disabled { opacity: 0.4; }
+  /* What went wrong in plain words first, then the exact message with its source and age in small print, then the way out. */
+  .st .panel .fn .pnote, .st .panel .pnote { display: flex; flex-direction: column; margin: 8px 0; padding: 20px; border: 1px solid var(--line); border-radius: var(--st-rl); color: var(--fg-dim); font-size: 13px; line-height: 1.5; }
+  .st .pnote-msg, .st .pnote-plain { font-size: 14px; }
+  .st .panel .fn.gp > .pnote { width: min(520px, calc(100% - 32px)); margin: 72px auto 0; } /* in the middle of the empty chart, clear of its legend */
+  .st .pnote-plain { order: -1; margin: 0; color: var(--st-hi); font-weight: 500; }
+  .st .pnote:has(.pnote-plain) .pnote-msg { margin-top: 4px; font-size: 12px; }
+  .st .panel .fn .pnote.pnote-row { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; padding: 4px 0 8px; border: 0; }
+  .st .pnote-row :is(.pnote-plain, .pnote-msg) { margin: 0; font-size: 12px; font-weight: normal; } .st .pnote-row .pnote-plain { color: var(--warn); }
+  .st .pnote-row .pnote-actions { margin: 0; } .st .panel .pnote-row .pnote-actions button { height: auto; padding: 0; border: 0; color: var(--accent); font-size: 12px; }
+  .st .keyline { color: var(--fg-dim); font-size: 12px; } /* the table below is complete: a key only adds to it */
   .st .pnote-actions { margin-top: 12px; gap: 8px; }
   .st .pnote-actions button { height: 32px; border-color: var(--st-edge); background: transparent; color: var(--st-text); font-weight: 500; }
   .st .pnote-actions button:is(:hover, :focus-visible) { background: var(--st-hover); color: var(--st-hi); border-color: var(--st-edge); }

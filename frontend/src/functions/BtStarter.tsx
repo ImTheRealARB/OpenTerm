@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { btApi } from "../net/btApi";
 import type { BtTemplate } from "../net/types";
-import { useGuiShell } from "../settings/runtime";
+import { plainHeading } from "../components/plainHeading";
+import { useGuiShell, useStudio } from "../settings/runtime";
 
 /**
  * Terminal mode only: the empty BT panel lists the starter strategies (GET /api/bt/templates) as plain-language buttons.
@@ -12,6 +13,7 @@ import { useGuiShell } from "../settings/runtime";
  */
 export function BtStarter({ onRun, start = "AAPL" }: { onRun: (code: string, symbol: string) => void; /** The stock already filled in. */ start?: string }) {
   const gui = useGuiShell();
+  const studio = useStudio();
   const [templates, setTemplates] = useState<BtTemplate[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<BtTemplate | null>(null);
@@ -47,7 +49,7 @@ export function BtStarter({ onRun, start = "AAPL" }: { onRun: (code: string, sym
             onClick={() => setPicked(t)}
           >
             {/* The summary is already plain English ("Buy when ..."); the upper-case title is the technical name. */}
-            {t.summary} <span className="dim">{t.title}</span>
+            {t.summary} <span className="dim">{studio ? plainHeading(t.title) : t.title}</span>
           </button>
         ))}
       </div>

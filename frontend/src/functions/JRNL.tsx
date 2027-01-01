@@ -6,17 +6,20 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
+import { PanelNote } from "../components/PanelNote";
 import { navKey } from "../keys/gridNav";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { errText } from "../net/errText";
 import { journalApi } from "../net/journalApi";
 import { adoptJob, useJob } from "../net/jobs";
+import { useStudio } from "../settings/runtime";
 import { useLatest } from "../state/useLatest";
 import { navigate } from "../state/workspace";
 import {
   BROKERS, VIEWS, fmtDur, fmtMoney, fmtPct, fmtRatio, importBody, mappingToText, nextOf, parseArgs,
   type JrnlAnalysis, type JrnlFinding, type JrnlPreview, type JrnlTrip, type JrnlView,
 } from "./journalModel";
+import { sentence } from "../studio/labels";
 import JournalTax from "./journalTax";
 import type { FunctionProps } from "./registry";
 
@@ -41,6 +44,7 @@ export default function JRNL(props: FunctionProps) {
 }
 
 function Journal({ panelId, args }: FunctionProps) {
+  const studio = useStudio();
   const parsed = useMemo(() => parseArgs(args), [args]);
   const [view, setView] = useState<JrnlView>(parsed.view);
   const [currency, setCurrency] = useState<string | undefined>(parsed.currency);
@@ -121,13 +125,14 @@ function Journal({ panelId, args }: FunctionProps) {
   const tabs = (
     <div className="line">
       <span className="acc">JRNL</span>{" "}
-      {VIEWS.map((v, i) => (
+      {/* GUI mode has a button for each view over this line. */}
+      {!studio && VIEWS.map((v, i) => (
         <span key={v} className={v === view ? "acc" : "dim"}>
           {i + 1} {v}{" "}
         </span>
       ))}
       <span className="dim legend">
-        · {data && !data.empty ? `${data.currency} (${data.currencies.map((c) => `${c.currency} ${c.round_trips}`).join(", ")})` : ""} · T CAPITAL GAINS (INDIA) · C CURRENCY · R RELOAD
+        {data && !data.empty ? ` · ${data.currency} (${data.currencies.map((c) => `${c.currency} ${c.round_trips}`).join(", ")})` : ""} · T CAPITAL GAINS (INDIA) · C CURRENCY · R RELOAD
         · X TWICE CLEARS
       </span>
       {confirm && <span className="err"> · CLEAR THE WHOLE JOURNAL? PRESS X AGAIN</span>}
@@ -141,7 +146,9 @@ function Journal({ panelId, args }: FunctionProps) {
       {msg && <div className={msg.startsWith("ERR") ? "err" : "dim"}>{msg}</div>}
       {view === "IMPORT" && <ImportView panelId={panelId} onDone={() => load(undefined)} />}
       {view !== "IMPORT" && !data && !msg && <div className="dim">LOADING…</div>}
-      {view !== "IMPORT" && data?.empty && <div className="dim">NO TRADES IMPORTED YET: PRESS I</div>}
+      {view !== "IMPORT" && data?.empty && (studio
+        ? <PanelNote kind="empty" hint="Import the trades file of your broker to see what worked and what did not. Everything stays on this computer." actions={[{ label: "Import trades", onClick: () => setView("IMPORT") }]}>You have no trades in the journal yet.</PanelNote>
+        : <div className="dim">NO TRADES IMPORTED YET: PRESS I</div>)}
       {view !== "IMPORT" && data && !data.empty && (
         <>
           {data.labels && <div className="dim">{data.labels.note} {data.labels.times}</div>}
@@ -175,6 +182,7 @@ function Trips({ data, grid }: { data: JrnlAnalysis; grid: React.RefObject<GridH
 }
 
 function Stats({ data }: { data: JrnlAnalysis }) {
+  const studio = useStudio();
   const s = data.stats;
   if (!s || !s.n) return <div className="dim">NO CLOSED ROUND TRIPS IN {data.currency} YET</div>;
   const ccy = data.currency ?? "";
@@ -204,6 +212,22 @@ function Stats({ data }: { data: JrnlAnalysis }) {
         ))}
       </div>
     );
+  if (studio) {
+    const groups: [string, { key: string; n: number; pnl: number; win_rate: number }[] | undefined][] = [
+      ["By symbol, worst first", s.by_symbol], ["By weekday of entry", s.by_weekday], ["By hour of entry, in the file's own clock", s.by_hour],
+    ];
+    return (
+      <div className="jrnl-s">
+        <div className="kv">{rows.map(([k, v]) => <div key={k}><span>{k}</span><span>{v}</span></div>)}</div>
+        {groups.map(([title, g]) => !!g?.length && (
+          <table key={title} className="t">
+            <thead><tr><th>{title}</th><th className="n">Trades</th><th className="n">Won</th><th className="n">Profit, {ccy}</th></tr></thead>
+            <tbody>{g.slice(0, 12).map((x) => <tr key={x.key}><td>{x.key}</td><td className="n">{x.n}</td><td className="n">{fmtPct(x.win_rate, 0)}</td><td className={"n " + sign(x.pnl)}>{fmtMoney(x.pnl)}</td></tr>)}</tbody>
+          </table>
+        ))}
+      </div>
+    );
+  }
   return (
     <div>
       {rows.map(([k, v]) => (
@@ -258,6 +282,7 @@ const METRICS: [string, string, (x: number | null | undefined) => string][] = [
 ];
 
 function Shadow({ id, onRun }: { id: string | null; onRun: () => void }) {
+  const studio = useStudio();
   const job = useJob(id);
   const res = job?.state === "done" ? (job.result as ShadowResult | undefined) : undefined;
   return (
@@ -268,7 +293,7 @@ function Shadow({ id, onRun }: { id: string | null; onRun: () => void }) {
           YOUR REAL ENTRIES, ONE FIXED EXIT RULE (HOLD N DAYS, OR YOUR MEDIAN LOSS AS STOP AND TWICE THAT AS TARGET), BOTH REPLAYED THROUGH THE BACKTESTER ON DAILY BARS. S RUNS IT.
         </span>
       </div>
-      {!id && <div className="dim">PRESS S TO RUN (A JOB; SEE JOBS)</div>}
+      {!id && <div className="dim">{studio ? "It runs in the background and takes a moment." : "PRESS S TO RUN (A JOB; SEE JOBS)"}</div>}
       {job && (job.state === "queued" || job.state === "running") && (
         <div className="dim">
           RUNNING {Math.round((job.progress ?? 0) * 100)}% {job.msg}
@@ -282,10 +307,16 @@ function Shadow({ id, onRun }: { id: string | null; onRun: () => void }) {
       {res && (
         <div data-testid="shadow-result">
           <div className="line warn">{res.labels.headline} · {res.labels.rule} · PRICES {res.labels.prices}{res.labels.fixtures ? " · FIXTURE DATA" : ""}</div>
-          <div className="line">
+          {studio && (
+            <table className="t">
+              <thead><tr><th /><th className="n">Your exits</th><th className="n">Rule exits</th></tr></thead>
+              <tbody>{METRICS.map(([k, title, f]) => <tr key={k}><td>{sentence(title)}</td><td className="n">{f(res.you.metrics[k])}</td><td className="n">{f(res.alt.metrics[k])}</td></tr>)}</tbody>
+            </table>
+          )}
+          {!studio && <div className="line">
             <span className="dim">{"METRIC".padEnd(20)}</span> {"YOUR EXITS".padStart(12)} {"RULE EXITS".padStart(12)}
-          </div>
-          {METRICS.map(([k, title, f]) => (
+          </div>}
+          {!studio && METRICS.map(([k, title, f]) => (
             <div key={k} className="line">
               <span className="dim">{title.padEnd(20)}</span> {f(res.you.metrics[k]).padStart(12)} {f(res.alt.metrics[k]).padStart(12)}
             </div>
@@ -304,13 +335,16 @@ function Shadow({ id, onRun }: { id: string | null; onRun: () => void }) {
       )}
       {!job && id && <div className="dim">WAITING FOR THE JOB…</div>}
       <button type="button" onClick={onRun}>
-        [S] RUN AGAIN
+        {studio ? (id ? "Run again" : "Run") : "[S] RUN AGAIN"}
       </button>
     </div>
   );
 }
 
+const BROKER_NAMES: Record<(typeof BROKERS)[number], string> = { auto: "Recognise it", zerodha: "Zerodha", ibkr: "Interactive Brokers", alpaca: "Alpaca", generic: "Other (match the columns)" };
+
 function ImportView({ panelId, onDone }: { panelId: number; onDone: () => void }) {
+  const studio = useStudio();
   const [form, setForm] = useState({ text: "", name: "", broker: "auto", mapping: "", dateOrder: "", currency: "USD" });
   const [preview, setPreview] = useState<JrnlPreview | null>(null);
   const [out, setOut] = useState<string | null>(null);
@@ -393,22 +427,44 @@ function ImportView({ panelId, onDone }: { panelId: number; onDone: () => void }
     if (f) void f.text().then((text) => setForm((x) => ({ ...x, text, name: f.name })));
   };
   const generic = form.broker === "generic";
+  // GUI mode: what the letter keys choose in the terminal is a list here, and the import has a button.
+  const choices = studio && (
+    <div className="jrnl-f">
+      <button type="button" onClick={() => file.current?.click()}>Choose a file…</button>
+      <label>Broker
+        <select value={form.broker} onChange={(e) => setForm((f) => ({ ...f, broker: e.target.value }))}>
+          {BROKERS.map((b) => <option key={b} value={b}>{BROKER_NAMES[b]}</option>)}
+        </select>
+      </label>
+      <label>Dates like 03/04/2026
+        <select value={form.dateOrder} onChange={(e) => setForm((f) => ({ ...f, dateOrder: e.target.value }))}>
+          <option value="">Not used in the file</option><option value="DMY">Day first</option><option value="MDY">Month first</option>
+        </select>
+      </label>
+      <label title="Used when the file names none. Nothing is converted.">Currency
+        <input aria-label="Default currency" size={4} maxLength={3} value={form.currency} onKeyDown={onKey} onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value.toUpperCase() }))} />
+      </label>
+      <button type="button" className="main" disabled={!form.text.trim()} onClick={store}>Import</button>
+    </div>
+  );
   return (
     <div>
-      <div className="line">
+      {studio && <div className="dim">A Zerodha tradebook, an IBKR Flex trades file, an Alpaca activities file, or your own CSV. Importing the same file again adds nothing.</div>}
+      {choices}
+      {!studio && <div className="line">
         <span className="acc">IMPORT</span>{" "}
         <span className="dim">
           PASTE A ZERODHA TRADEBOOK, IBKR FLEX TRADES CSV, ALPACA ACTIVITIES CSV OR YOUR OWN CSV<span className="legend"> · CTRL+ENTER IMPORTS · CTRL+O CHOOSE FILE · ESC LEAVES THE BOX · B BROKER · D DATE ORDER</span> ·
           RE-IMPORTING THE SAME FILE ADDS NOTHING
         </span>
-      </div>
-      <div className="line">
+      </div>}
+      {!studio && <div className="line">
         BROKER <span className="acc">{form.broker.toUpperCase()}</span> · SLASH DATES <span className="acc">{form.dateOrder || "NOT SET"}</span> · CURRENCY{" "}
         <input aria-label="Default currency" size={4} maxLength={3} value={form.currency} onKeyDown={onKey} onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value }))} />
         <span className="dim"> (USED WHEN THE FILE HAS NONE; NOTHING IS CONVERTED)</span>
-      </div>
+      </div>}
       <div className="import">
-        <textarea ref={box} spellCheck={false} aria-label="Broker file text" value={form.text} onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))} onKeyDown={onKey} placeholder="paste the file here" />
+        <textarea ref={box} spellCheck={false} aria-label="Broker file text" value={form.text} onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))} onKeyDown={onKey} placeholder={studio ? "Or paste the text of the file here" : "paste the file here"} />
       </div>
       <input ref={file} type="file" accept=".csv,text/csv,text/plain" style={{ display: "none" }} onChange={onFile} data-testid="jrnl-file" />
       {preview && (

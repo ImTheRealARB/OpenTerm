@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { execute } from "../command/execute";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
+import { useStudio } from "../settings/runtime";
 import { PanelNote } from "../components/PanelNote";
 import { fmtNum, fmtPrice } from "../format";
 import { navKey } from "../keys/gridNav";
@@ -47,6 +48,7 @@ function scanBody(p: Extract<ScanArgs, { act: "scan" }>) {
 }
 
 export default function SCAN({ panelId, args }: FunctionProps) {
+  const studio = useStudio();
   const parsed = useMemo(() => parseScanArgs(args), [args]);
   const [saved, setSaved] = useState<ScanSaved[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -122,7 +124,7 @@ export default function SCAN({ panelId, args }: FunctionProps) {
         </>
       )}
       {parsed.ok && parsed.act !== "scan" && saved && (
-        saved.length ? <Grid columns={SAVED_COLS} rows={saved} /> : <PanelNote kind="empty" hint="SCAN SAVE OVERSOLD SPX RSI14<30 DAILY=22:15">NO SAVED SCANS</PanelNote>
+        saved.length ? <Grid columns={SAVED_COLS} rows={saved} /> : <PanelNote kind="empty" hint={studio ? "Pick a list and a rule above, for example every company in the S&P 500 (SPX) with an RSI below 30 (RSI14<30)." : "SCAN SAVE OVERSOLD SPX RSI14<30 DAILY=22:15"}>NO SAVED SCANS</PanelNote>
       )}
     </div>
   );

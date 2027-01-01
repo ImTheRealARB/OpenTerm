@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import type { ColumnSet, ScreenerBarProps } from "../chart/guiParts";
+import { plainSource } from "../components/plainSource";
 import { fmtAge } from "../format";
 import { chipForm, chipText, FIELD, fieldsOf, isText, PRESETS, presetOf, termValue, toArgs, toMarket, withTerm, without } from "../functions/eqsEdit";
 import { compileFilter, type Clause } from "../functions/eqsFilter";
 import { replaceView } from "../state/workspace";
 import { keepKeys } from "./actions";
 import { Icon } from "./icons";
-import { calm } from "./labels";
 import { MenuButton } from "./Menu";
 
 const COLS: [ColumnSet, string][] = [["overview", "Overview"], ["ratios", "Ratios"]];
@@ -54,24 +54,23 @@ export function ScreenerBar(bar: ScreenerBarProps) {
         <div className="st-seg" role="group" aria-label="Market">
           {(["US", "IN"] as const).map((m) => <button key={m} type="button" aria-pressed={filter.market === m} onClick={() => set(toMarket(filter, m))}>{m === "US" ? "US" : "India"}</button>)}
         </div>
+        <div className="st-chips">
+          {filter.clauses.map((c, i) => (
+            <span key={i} className="st-fchip" data-term={c.text}>
+              <MenuButton label={`Change ${chipText(c)}`} className="st-fchip-n" body={(close) => <FilterForm bar={bar} clause={c} done={(t) => { close(); set(withTerm(filter, t, i)); }} />}>{chipText(c)}</MenuButton>
+              <button type="button" aria-label={`Remove ${chipText(c)}`} onClick={() => set(without(filter, i))}><Icon name="close" size={16} /></button>
+            </span>
+          ))}
+          <MenuButton label="Add a filter" className="st-pill" testid="screener-add" body={(close) => <FilterForm bar={bar} done={(t) => { close(); set(withTerm(filter, t)); }} />}>+ Filter</MenuButton>
+          {filter.clauses.length > 0 && <button type="button" className="st-link" onClick={() => set(toArgs({ market: filter.market, clauses: [], sort: null }))}>Clear</button>}
+        </div>
         <span className="st-src">
-          {bar.loading && !env ? "Loading…" : env && <><b>{matches.toLocaleString("en-US")}</b> of {env.data.count.toLocaleString("en-US")} stocks · {calm(env.source ?? "")} · <span className={env.stale ? "warn" : ""}>{env.stale ? "old data, " : ""}{fmtAge(env.age_s).toLowerCase()} ago</span></>}
+          {bar.loading && !env ? "Loading…" : env && <><b>{matches.toLocaleString("en-US")}</b> of {env.data.count.toLocaleString("en-US")} stocks · {plainSource(env.source)} · <span className={env.stale ? "warn" : ""}>{env.stale ? "old data, " : ""}{fmtAge(env.age_s)} ago</span></>}
           {bar.note && ` · ${bar.note}`}
         </span>
       </div>
-      <div className="st-chips">
-        {filter.clauses.map((c, i) => (
-          <span key={i} className="st-fchip" data-term={c.text}>
-            <MenuButton label={`Change ${chipText(c)}`} className="st-fchip-n" body={(close) => <FilterForm bar={bar} clause={c} done={(t) => { close(); set(withTerm(filter, t, i)); }} />}>{chipText(c)}</MenuButton>
-            <button type="button" aria-label={`Remove ${chipText(c)}`} onClick={() => set(without(filter, i))}><Icon name="close" size={16} /></button>
-          </span>
-        ))}
-        <MenuButton label="Add a filter" className="st-pill" testid="screener-add" body={(close) => <FilterForm bar={bar} done={(t) => { close(); set(withTerm(filter, t)); }} />}>+ Filter</MenuButton>
-        {filter.clauses.length > 0 && <button type="button" className="st-link" onClick={() => set(toArgs({ market: filter.market, clauses: [], sort: null }))}>Clear</button>}
-      </div>
       <div className="st-sub" role="tablist" aria-label="Columns">
         {COLS.map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={bar.cols === id} onClick={() => bar.onCols(id)}>{name}</button>)}
-        <span className="st-fill" /><span className="st-src">Click a name for its page, right-click for more. Click a column title to sort.</span>
       </div>
     </div>
   );

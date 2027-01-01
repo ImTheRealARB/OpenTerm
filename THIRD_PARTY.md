@@ -127,12 +127,17 @@ Python environment.
 
 Font files live in `frontend/public/fonts/` and are declared in `frontend/src/fonts.css`; each licence text is kept in
 `frontend/public/fonts/licenses/`. Fonts are downloaded only when selected (`local()` first, so an installed copy is used).
-Latin subsets, taken unmodified from the sources below.
+Latin subsets, taken unmodified from the sources below, except Geist and Inter: `scripts/tabular_digits.py` makes their
+equally wide digits (the `tnum` glyphs) the default, so figures line up in tables. Geist, Inter and DM Sans are the fonts of GUI
+mode and always load from our files, never from an installed copy. Geist is the default there.
 
 | Font | Source | Licence |
 |---|---|---|
 | JetBrains Mono | npm `@fontsource/jetbrains-mono` 5.3.0 (JetBrains/JetBrainsMono) | SIL OFL 1.1 |
 | Geist Mono | npm `@fontsource/geist-mono` 5.3.0 (vercel/geist-font) | SIL OFL 1.1 |
+| Geist (digits changed, see above) | npm `@fontsource-variable/geist` 6.0.2 (vercel/geist-font) | SIL OFL 1.1 |
+| Inter (digits changed, see above) | npm `@fontsource-variable/inter` 6.0.3 (rsms/inter) | SIL OFL 1.1 |
+| DM Sans | npm `@fontsource-variable/dm-sans` 6.0.2 (googlefonts/dm-fonts) | SIL OFL 1.1 |
 | Fira Code | npm `@fontsource/fira-code` 5.3.0 (tonsky/FiraCode) | SIL OFL 1.1 |
 | Mononoki | npm `@fontsource/mononoki` 5.3.0 (madmalik/mononoki) | SIL OFL 1.1 |
 | Hack | npm `hack-font` 3.3.0 (source-foundry/Hack) | MIT, with the Bitstream Vera licence for its base glyphs |

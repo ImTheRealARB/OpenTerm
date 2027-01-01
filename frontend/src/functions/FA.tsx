@@ -6,7 +6,7 @@ import { PanelNote } from "../components/PanelNote";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
 import { secApi } from "../net/secApi";
-import { useGuiShell } from "../settings/runtime";
+import { useGuiShell, useStudio } from "../settings/runtime";
 import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
@@ -30,6 +30,7 @@ export default function FA({ panelId, security, args, source }: FunctionProps) {
   const [sel, setSel] = useState(0);
   const grid = useRef<GridHandle>(null);
   const gui = useGuiShell();
+  const studio = useStudio();
 
   const { env, error, loading, reload } = useEnvelope<FaPayload>(`${symbol}|${period}|${source ?? ""}`, (fresh) => secApi.fa(symbol, period, fresh, source));
   const shaped = useMemo(() => (env ? faRows(env.data, tab, offset, MAX_COLS) : null), [env, tab, offset]);
@@ -107,17 +108,32 @@ export default function FA({ panelId, security, args, source }: FunctionProps) {
         title={`FA ${symbol}${d?.name ? ` · ${d.name.toUpperCase()}` : ""}`}
         env={env}
         loading={loading}
-        extra={d && ` · ${d.period === "A" ? "ANNUAL" : "QUARTERLY"} · ${unitNote(cur?.unit ?? d.currency)} · ${d.currency}`}
+        extra={d && !studio && ` · ${d.period === "A" ? "ANNUAL" : "QUARTERLY"} · ${unitNote(cur?.unit ?? d.currency)} · ${d.currency}`}
         keys="1-3/TAB STATEMENT · A/Q PERIOD · H/L SCROLL · J/K MOVE · E CSV · F5 REFRESH"
       />
       {/* GUI: the toolbar buttons already switch statements, so the numbered strip (a duplicate) is hidden by CSS and
           this line says which statement and which unit the numbers are in. */}
-      {gui && d && (
+      {gui && !studio && d && (
         <div className="fa-which" data-testid="fa-which">
-          {STATEMENT_TABS.find(([k]) => k === tab)?.[1]} · figures in {unitNote(cur?.unit ?? d.currency).toLowerCase()}
+          {STATEMENT_TABS.find(([k]) => k === tab)?.[1]} · FIGURES IN {unitNote(cur?.unit ?? d.currency)}
         </div>
       )}
       <TabRow tabs={STATEMENT_TABS} active={tab} onPick={setTab} />
+      {/* GUI mode: which years and how far back stand beside the statement, and each choice shows what is on (the button band of Terminal mode cannot). */}
+      {studio && (
+        <div className="fa-bar">
+          <div className="st-seg" role="group" aria-label="Period">
+            {(["A", "Q"] as const).map((k) => <button key={k} type="button" aria-pressed={period === k} title={k === "A" ? "Key A" : "Key Q"} onClick={() => { setPeriod(k); setOffset(0); }}>{k === "A" ? "Annual" : "Quarterly"}</button>)}
+          </div>
+          {d && d.periods.length > 1 && (
+            <>
+              <button type="button" className="st-link" title="Key L" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 1))}>Newer</button>
+              <button type="button" className="st-link" title="Key H" disabled={offset >= d.periods.length - 1} onClick={() => setOffset(Math.min(offset + 1, d.periods.length - 1))}>Older</button>
+            </>
+          )}
+          {d && <span className="st-src">Figures in {unitNote(cur?.unit ?? d.currency).replace("CRORE", "crore").replace("MILLIONS", "millions").replace("PER SHARE", "per share").replace(" OF SHARES", " of shares")}</span>}
+        </div>
+      )}
       <ErrorLine error={failedNote ? null : error} hasData={!!env} />
       {d?.notes?.map((n) => <div key={n} className="warn" data-testid="fa-note">{n}</div>)}
       {failedNote && (
@@ -132,9 +148,10 @@ export default function FA({ panelId, security, args, source }: FunctionProps) {
           NO {tab} DATA REPORTED FOR {symbol}
         </PanelNote>
       )}
-      <Grid ref={grid} columns={columns} rows={rows} onSelect={setSel} />
+      {/* GUI mode: no empty table under a card that says why there is nothing. */}
+      {!(studio && (failedNote || (!env && !rows.length))) && <Grid ref={grid} columns={columns} rows={rows} onSelect={setSel} />}
       <div className="summary dim fa-sum">
-        {cur && newest ? `${cur.label} · ${newest.label} · ${cur.tags[0] ?? "—"}` : d && d.source !== "sec" ? d.source.toUpperCase() : "SEC EDGAR XBRL"}
+        {cur && newest ? `${cur.label} · ${newest.label} · ${cur.tags[0] ?? "—"}` : d && d.source !== "sec" ? d.source.toUpperCase() : studio && !d ? "" : "SEC EDGAR XBRL"}
         {newest?.filed && ` · FILED ${newest.filed}`}
         {newest?.form && ` · ${newest.form}`}
         {anyDerived && <span className="warn"> · * DERIVED (YTD MINUS SHORTER YTD)</span>}

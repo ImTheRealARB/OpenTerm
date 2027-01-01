@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { settingsArgs } from "./commands";
-import { applyFont, fontStack, isFontName } from "./font";
-import { FONT_PRESETS, cyclePreset, findPreset, fontLabel } from "./fontPresets";
+import { applyFont, applyGuiFont, fontStack, isFontName } from "./font";
+import { FONT_PRESETS, GUI_FONTS, cyclePreset, findPreset, fontLabel } from "./fontPresets";
 import { DEFAULTS, diffFromDefaults, normalize } from "./schema";
+
+const TERM = { ...DEFAULTS, shell: "terminal" as const }; // the terminal modes and GUI mode each have a font
 
 describe("font names", () => {
   it("accepts ordinary installed-font names and the empty default", () => {
@@ -79,21 +81,45 @@ describe("font setting", () => {
 
 describe("SETTINGS FONT", () => {
   it("a preset applies under its own name, however it is typed", () => {
-    expect(settingsArgs(["FONT", "Fira", "Code"], DEFAULTS)).toMatchObject({ ok: true, next: { font: "Fira Code" } });
-    expect(settingsArgs(["FONT", "menlo"], DEFAULTS)).toMatchObject({ ok: true, next: { font: "Menlo" } });
+    expect(settingsArgs(["FONT", "Fira", "Code"], TERM)).toMatchObject({ ok: true, next: { font: "Fira Code" } });
+    expect(settingsArgs(["FONT", "menlo"], TERM)).toMatchObject({ ok: true, next: { font: "Menlo" } });
   });
   it("any other name is treated as an installed font", () => {
-    expect(settingsArgs(["FONT", "Source", "Code", "Pro"], DEFAULTS)).toMatchObject({ ok: true, next: { font: "Source Code Pro" } });
+    expect(settingsArgs(["FONT", "Source", "Code", "Pro"], TERM)).toMatchObject({ ok: true, next: { font: "Source Code Pro" } });
   });
   it("NEXT and PREV step through the presets; DEFAULT resets", () => {
-    expect(settingsArgs(["FONT", "next"], DEFAULTS)).toMatchObject({ ok: true, next: { font: "GitHub Mono" } });
-    expect(settingsArgs(["FONT", "prev"], DEFAULTS)).toMatchObject({ ok: true, next: { font: "Comic Sans MS" } });
-    expect(settingsArgs(["FONT", "default"], { ...DEFAULTS, font: "Hack" })).toMatchObject({ ok: true, next: { font: "" } });
+    expect(settingsArgs(["FONT", "next"], TERM)).toMatchObject({ ok: true, next: { font: "GitHub Mono" } });
+    expect(settingsArgs(["FONT", "prev"], TERM)).toMatchObject({ ok: true, next: { font: "Comic Sans MS" } });
+    expect(settingsArgs(["FONT", "default"], { ...TERM, font: "Hack" })).toMatchObject({ ok: true, next: { font: "" } });
   });
   it("fails loudly on a missing or unsafe name and lists the presets", () => {
     const none = settingsArgs(["FONT"], DEFAULTS);
     expect(none).toMatchObject({ ok: false });
     expect(none && !none.ok && none.error).toContain("GEIST MONO");
     expect(settingsArgs(["FONT", 'a"b'], DEFAULTS)).toMatchObject({ ok: false });
+  });
+});
+
+describe("the font of GUI mode", () => {
+  it("is changed by the command in GUI mode, and the terminal font is left alone", () => {
+    expect(settingsArgs(["FONT", "inter"], DEFAULTS)).toMatchObject({ ok: true, next: { guiFont: "Inter", font: "" } });
+    expect(settingsArgs(["FONT", "Calibri"], DEFAULTS)).toMatchObject({ ok: true, next: { guiFont: "Calibri", font: "" } });
+    expect(settingsArgs(["FONT", "geist"], { ...DEFAULTS, guiFont: "Inter" })).toMatchObject({ ok: true, next: { guiFont: "" } });
+    expect(settingsArgs(["FONT", "inter"], TERM)).toMatchObject({ ok: true, next: { guiFont: "" } });
+  });
+  it("lists each name once, and every name can be stored and found again", () => {
+    expect(new Set(GUI_FONTS.map((f) => f.name)).size).toBe(GUI_FONTS.length);
+    for (const f of GUI_FONTS.slice(1)) {
+      expect(normalize({ guiFont: f.name }).settings.guiFont).toBe(f.name);
+      expect(findPreset(f.name, GUI_FONTS)).toBe(f);
+    }
+    expect(normalize({ guiFont: 'x";y' }).errors).toContain("guiFont");
+  });
+  it("sets its own variable, with the standard font behind an installed one", () => {
+    const seen: string[] = [];
+    const root = { style: { setProperty: (k: string, v: string) => seen.push(`${k} ${v}`), removeProperty: (k: string) => seen.push(`rm ${k}`) } };
+    applyGuiFont("Calibri", root);
+    applyGuiFont("", root);
+    expect(seen).toEqual(['--font-gui-user "Calibri", var(--font-gui)', "rm --font-gui-user"]);
   });
 });

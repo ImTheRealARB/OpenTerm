@@ -12,9 +12,9 @@ import { currentView, workspace } from "../state/workspace";
 import type { TipCtx } from "../gui/gridTips";
 import { bitClear, bitGrow, bitHas, bitSet } from "../state/bitset";
 import { wheelTop } from "../state/gridScroll";
-import { growColumns } from "./gridWidths";
+import { charWidth, fillColumns, fitHeadings, growColumns, tightenColumns } from "./gridWidths";
 import { drawBars } from "./gridBars";
-import { cellWords } from "./plainCell";
+import { bandWords, cellWords } from "./plainCell";
 import { plainHeading } from "./plainHeading";
 import { symbolLinks } from "./symbolLinks";
 import "./dataColors.css";
@@ -93,7 +93,7 @@ interface Theme {
   rowH: number;
   /** Room left and right of a cell's text, from `--grid-pad`. */
   pad: number;
-  /** Column width per character, as a part of a digit's width, from `--grid-cw`: above 1 where capitals are wider than digits. */
+  /** Spare width per character, from `--grid-cw` (see `charWidth` in gridWidths.ts). */
   cwx: number;
   /** Ground of a section title, and of the row under the mouse ("" = it does not change). */
   bandBg: string;
@@ -102,6 +102,8 @@ interface Theme {
   hover: string;
   /** Colour of a name that opens its company (GUI mode). */
   link: string;
+  /** Scroll bars: how thick, how far from the edge, and their colour. GUI mode has rounded ones in a quiet grey. */
+  scroll: { size: number; gap: number; color: string };
   colors: Record<CellColor, string>;
 }
 
@@ -126,6 +128,7 @@ function readTheme(el: Element): Theme {
     bandBg: v("--grid-band-bg") || v("--grid-hdr-bg") || v("--bar") || v("--sel"),
     hover: v("--grid-hover"),
     link: v("--accent"),
+    scroll: v("--grid-thumb") ? { size: 6, gap: 2, color: v("--grid-thumb") } : { size: 3, gap: 0, color: v("--fg-dim") },
     colors: { fg: v("--fg"), dim: v("--fg-dim"), up: v("--up"), down: v("--down"), warn: v("--warn"), err: v("--err"), acc: v("--grid-link") || v("--accent"), val: v("--val") || v("--fg") },
   };
 }
@@ -183,7 +186,10 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
     fl.end = 0;
   };
 
-  const visibleCount = () => Math.max(1, Math.floor((st.current.h - ROW_H_NOW()) / ROW_H_NOW()));
+  /** Room the scroll bars take at the right and bottom edge. */
+  const barRoom = () => { const b = st.current.theme?.scroll; return b ? b.size + b.gap : 3; };
+  // In GUI mode the sideways bar has a strip of its own, so it never lies on the last row. The thin one of the other modes may.
+  const visibleCount = () => Math.max(1, Math.floor((st.current.h - ROW_H_NOW() - (st.current.maxLeft > 0 && st.current.theme?.scroll.gap ? barRoom() : 0)) / ROW_H_NOW()));
 
   const layout = () => {
     const s = st.current;
@@ -198,18 +204,20 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
     const gc = s.rn ? gutterChars(s.nums) : 0;
     s.gutter = gc ? gc * s.cw + pad() * 2 : 0;
     box.current?.setAttribute("data-gutter", String(gc)); // characters the row-number gutter uses (0 = off): canvas is invisible to the DOM, so tests read this
-    // Free room on the right goes to the columns whose text is cut (see gridWidths.ts). The 3 px are the scroll bar.
-    const base = data.current.columns;
-    const used = base.reduce((w, c) => w + c.width * s.cw + pad() * 2, s.gutter);
-    s.cols = growColumns(base, rs, (s.w - 3 - used) / s.cw, isBand);
+    // Free room on the right goes to the columns whose text is cut (see gridWidths.ts), less the scroll bar.
+    const base = s.theme?.bars ? fitHeadings(data.current.columns) : data.current.columns;
+    const room = (cols: Column<R>[]) => (s.w - barRoom() - cols.reduce((w, c) => w + c.width * s.cw + pad() * 2, s.gutter)) / s.cw;
+    s.cols = growColumns(base, rs, room(base), isBand);
+    // GUI mode: a table that is nearly too wide is made to fit, and what is left over makes every column wider.
+    if (s.theme?.bars) s.cols = room(s.cols) < 0 ? tightenColumns(s.cols, rs, -room(s.cols), isBand) : fillColumns(s.cols, room(s.cols));
     let x = s.gutter;
     s.natural = s.cols.map((c) => {
       const at = x;
       x += c.width * s.cw + pad() * 2;
       return at;
     });
-    // Wider than the panel: the table scrolls sideways (see scrollX). 3 px again for the scroll bar.
-    s.maxLeft = Math.max(0, Math.ceil(x + 3 - s.w));
+    // Wider than the panel: the table scrolls sideways (see scrollX).
+    s.maxLeft = Math.max(0, Math.ceil(x + barRoom() - s.w));
     placeColumns();
   };
 
@@ -246,7 +254,8 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
       // A section band ("Economic and official data") is one title across the whole row: draw the first column's text
       // clipped to the row width, not to the first column (which cut it to "Economic a…"). Band users put text in column 0 only.
       ctx.fillStyle = th.colors.val;
-      ctx.fillText(clip(cols[0]?.text(row) ?? "", Math.max(1, Math.floor((s.w - pad() * 2) / s.cw))), (s.xs[0] ?? 0) + pad(), y + ROW_H_NOW() / 2 + 1);
+      const title = cols[0]?.text(row) ?? "";
+      ctx.fillText(clip(th.bars ? bandWords(title) : title, Math.max(1, Math.floor((s.w - pad() * 2) / s.cw))), (s.xs[0] ?? 0) + pad(), y + ROW_H_NOW() / 2 + 1);
       return;
     }
     // Right to left, so the first column is painted last: when the table is scrolled sideways it covers what slid under it.
@@ -291,7 +300,8 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
     const blue = !!link && !hl && color !== "err" && c === s.cols.findIndex((k) => k.link);
     // On the selected row the blue and grey text would sink into the blue bar: blue turns white, grey turns light grey.
     ctx.fillStyle = blue ? th.link : hl ? th.bg : i === s.sel && color === "acc" ? th.colors.val : i === s.sel && color === "dim" ? th.selDim : th.colors[color];
-    if (th.bars && drawBars(ctx, text, x + pad(), y + ROW_H_NOW() / 2, cwPx - pad() * 2, col.align === "right")) return;
+    // GUI mode draws every bar made of letters as a real bar. The other modes do it for "███" only: set as text, the blocks of all rows run together into one slab.
+    if ((th.bars || text.charCodeAt(0) === 0x2588) && drawBars(ctx, text, x + pad(), y + ROW_H_NOW() / 2, cwPx - pad() * 2, col.align === "right", col.width)) return;
     if (col.align === "right") textRight(ctx, text, x + cwPx - pad(), y + ROW_H_NOW() / 2 + 1);
     else if (link && linked.current.row === i && linked.current.col === c) {
       ctx.fillText(text, x + pad(), y + ROW_H_NOW() / 2 + 1, cwPx - pad());
@@ -308,28 +318,44 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
     if (el.textContent !== text) el.textContent = text; // identical text would still re-announce in the live region
   };
 
+  /** Where the two bars stand now: start and length of the thumb along its edge, null when everything fits. */
+  const thumbs = () => {
+    const s = st.current;
+    const n = data.current.rows.length;
+    const vc = visibleCount();
+    const track = s.h - ROW_H_NOW() - (s.maxLeft > 0 && s.theme?.scroll.gap ? barRoom() : 0);
+    const min = s.theme?.scroll.gap ? 28 : 8; // long enough to take hold of with the mouse
+    const tall = Math.max(min, (vc / n) * track);
+    const wide = Math.max(min, 24, (s.w / (s.w + s.maxLeft)) * s.w);
+    return {
+      v: n > vc ? { at: ROW_H_NOW() + (s.top / (n - vc)) * (track - tall), size: tall, free: track - tall } : null,
+      h: s.maxLeft > 0 ? { at: (s.left / s.maxLeft) * (s.w - wide), size: wide, free: s.w - wide } : null,
+    };
+  };
+
   const drawScrollbar = () => {
     const s = st.current;
     const ctx = s.ctx;
-    const n = data.current.rows.length;
-    const vc = visibleCount();
     if (!ctx || !s.theme) return;
-    if (s.maxLeft > 0) {
+    const { size, gap, color } = s.theme.scroll;
+    const { v, h } = thumbs();
+    const thumb = (x: number, y: number, w: number, t: number) => {
+      ctx.fillStyle = color;
+      if (!gap) return ctx.fillRect(x, y, w, t);
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, t, size / 2);
+      ctx.fill();
+    };
+    if (h) {
       // The sideways bar along the bottom edge: also the sign that there are more columns to the right.
-      const w = Math.max(24, (s.w / (s.w + s.maxLeft)) * s.w);
       ctx.fillStyle = s.theme.bg;
-      ctx.fillRect(0, s.h - 3, s.w, 3);
-      ctx.fillStyle = s.theme.colors.dim;
-      ctx.fillRect((s.left / s.maxLeft) * (s.w - w), s.h - 3, w, 3);
+      ctx.fillRect(0, s.h - size - gap, s.w, size + gap);
+      thumb(h.at, s.h - size - (gap ? 1 : 0), h.size, size);
     }
-    if (n <= vc) return;
-    const trackH = s.h - ROW_H_NOW();
-    const thumbH = Math.max(8, (vc / n) * trackH);
-    const y = ROW_H_NOW() + (s.top / (n - vc)) * (trackH - thumbH);
+    if (!v) return;
     ctx.fillStyle = s.theme.bg;
-    ctx.fillRect(s.w - 3, ROW_H_NOW(), 3, trackH);
-    ctx.fillStyle = s.theme.colors.dim;
-    ctx.fillRect(s.w - 3, y, 3, thumbH);
+    ctx.fillRect(s.w - size - gap, ROW_H_NOW(), size + gap, s.h - ROW_H_NOW() - (h && gap ? size + gap : 0));
+    thumb(s.w - size - (gap ? 1 : 0), v.at, size, v.size);
   };
 
   const redraw = () => {
@@ -456,7 +482,7 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.font = s.theme!.font;
       ctx.textBaseline = "middle";
-      s.cw = ctx.measureText("0").width * (s.theme?.cwx ?? 1); // once per resize, never per cell
+      s.cw = charWidth(ctx, !!s.theme?.bars) * (s.theme?.cwx ?? 1); // once per resize, never per cell
       layout();
       // A panel can mount tiny (one row tall) and grow a frame later. clampTop() then scrolled down to keep the
       // selection visible and nothing scrolled back, so a board starting on row 1 hid its first section band
@@ -477,8 +503,40 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
       s.top = top;
       redraw();
     };
+    /**
+     * A press on a scroll bar takes hold of it, and the table follows the mouse until the button is let go, also outside the panel.
+     * A press beside the thumb brings the thumb to the mouse first. False = the press was not on a bar.
+     */
+    const grabBar = (e: MouseEvent, r: DOMRect): boolean => {
+      const reach = barRoom() + 2; // a little more than what is drawn: a thin bar is hard to hit
+      const t = thumbs();
+      const [x, y] = [e.clientX - r.left, e.clientY - r.top];
+      const side = t.h && y > s.h - reach ? "h" : t.v && x > s.w - reach && y > ROW_H_NOW() ? "v" : null;
+      if (e.button !== 0 || !side) return false;
+      e.preventDefault(); // no text gets selected on the way
+      const bar = t[side]!;
+      const at = side === "h" ? x : y;
+      const grip = at >= bar.at && at <= bar.at + bar.size ? at - bar.at : bar.size / 2; // the thumb stays under the point where it was taken
+      const follow = (m: MouseEvent) => {
+        if (side === "h") return void sideways.current(((m.clientX - r.left - grip) / Math.max(1, bar.free)) * s.maxLeft - s.left);
+        const hidden = data.current.rows.length - visibleCount();
+        const top = Math.max(0, Math.min(hidden, Math.round(((m.clientY - r.top - ROW_H_NOW() - grip) / Math.max(1, bar.free)) * hidden)));
+        if (top === s.top) return;
+        s.top = top;
+        redraw();
+      };
+      const stop = () => {
+        window.removeEventListener("mousemove", follow);
+        window.removeEventListener("mouseup", stop);
+      };
+      window.addEventListener("mousemove", follow);
+      window.addEventListener("mouseup", stop);
+      follow(e);
+      return true;
+    };
     const onDown = (e: MouseEvent) => {
       const r = cv.getBoundingClientRect();
+      if (grabBar(e, r)) return;
       const i = s.top + Math.floor((e.clientY - r.top - ROW_H_NOW()) / ROW_H_NOW());
       if (e.clientY - r.top > ROW_H_NOW()) return moveTo(i);
       if (!extra.current.onHeader) return;
@@ -502,6 +560,15 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
       if (!symbol) return null;
       const end = s.xs[c] + pad() + s.ctx!.measureText(clip(s.cols[c].text(row), s.cols[c].width)).width;
       return x >= s.xs[c] + pad() - 2 && x <= end + 2 ? { row: i, col: c, symbol } : null;
+    };
+    // GUI mode: a text that ends in "…" can be read in full by resting the mouse on it.
+    const tipCut = (e: MouseEvent, vis: number) => {
+      const row = vis >= 0 && vis < visibleCount() ? data.current.rows[s.top + vis] : undefined;
+      const x = e.clientX - cv.getBoundingClientRect().left;
+      const c = s.cols.findIndex((k, n) => x >= s.xs[n] && x < s.xs[n] + k.width * s.cw + pad() * 2);
+      const text = row === undefined || c < 0 || data.current.band?.(row) ? "" : cellWords(s.cols[c].title, s.cols[c].text(row));
+      const full = c >= 0 && text.length > s.cols[c].width ? text : "";
+      if (cv.title !== full) cv.title = full;
     };
     const markLink = (at: { row: number; col: number } | null) => {
       const was = linked.current;
@@ -536,6 +603,7 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
       const at = Math.floor((e.clientY - cv.getBoundingClientRect().top) / ROW_H_NOW()) - 1;
       setHover(at >= 0 && at < visibleCount() ? at : -1);
       if (symbolLinks.get()) markLink(linkAt(e));
+      if (s.theme?.bars) tipCut(e, at);
       // Only the heading has tips. Over the rows there is nothing to ask for, unless a tip is still open and has to go.
       if ((at < 0 || tip.at >= 0) && document.documentElement.dataset.shell !== "keyboard") void import("../gui/gridTips").then((m) => m.headerMove(e, tipCtx()));
     };
@@ -600,7 +668,7 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
         if (!box.current || !s.ctx) return;
         s.theme = readTheme(box.current);
         s.ctx.font = s.theme.font;
-        s.cw = s.ctx.measureText("0").width * s.theme.cwx;
+        s.cw = charWidth(s.ctx, s.theme.bars) * s.theme.cwx;
         layout();
         clampTop();
         redraw();

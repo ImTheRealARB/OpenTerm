@@ -27,17 +27,22 @@ interface BRow extends QRow, SparkRow {
 const isHeader = (r: BRow | undefined) => !!r?.section;
 const liveOf = (r: BRow) => (r.section || r.error ? undefined : r.symbol);
 
-function columns(def: BoardDef, gui = false): Column<BRow>[] {
+function columns(def: BoardDef, gui = false, words = false): Column<BRow>[] {
   const num = def.rates ? fmtRate : fmtPrice;
-  const signed = (v: number | null) => (v == null ? fmtChg(v) : (v > 0 ? "+" : "") + num(v));
+  // A change has the decimals of its price, not of its own size: 1.0552 moves by +0.0012, and "+0.001200" did not fit its column.
+  // On a board of rates every row counts as a currency pair ("=X"), also the dollar index.
+  const signed = (r: BRow) => fmtChg(chg(r), price(r), def.rates ? "=X" : r.symbol);
   const col = {
     name: { title: "NAME", width: 20, link: (r) => (r.section ? undefined : r.symbol), text: (r) => r.section ?? r.label, color: () => "fg" },
     security: { title: "SECURITY", width: 11, link: (r) => (r.section ? undefined : r.symbol), text: (r) => r.symbol, color: (r) => (r.error ? "err" : "dim") },
-    src: { title: "SRC", width: 9, text: srcText, color: srcColor },
+    src: { title: "SRC", width: words ? 11 : 9, text: srcText, color: srcColor },
     last: { title: "LAST", width: 12, align: "right", text: (r) => num(price(r)), color: lastColor, flash: lastFlash },
     // One-letter data status after the last value: d = delayed, c = close, blank = real time or unknown (rules: components/microGraphics.ts).
-    flag: { title: "", width: 1, aux: true, text: flagText, color: flagColor },
-    chg: { title: "CHG", width: 10, align: "right", text: (r) => signed(chg(r)), color: (r) => dirColor(chg(r)) },
+    // GUI mode says it in a word, in the room of the change bar (which only repeats the percentage beside it).
+    flag: words
+      ? { title: "", width: 8, aux: true, text: (r) => ({ c: "closed", d: "delayed" })[flagText(r)] ?? "", color: flagColor }
+      : { title: "", width: 1, aux: true, text: flagText, color: flagColor },
+    chg: { title: "CHG", width: 10, align: "right", text: signed, color: (r) => dirColor(chg(r)) },
     pct: { title: "%CHG", width: 8, align: "right", text: (r) => fmtPct(pct(r)), color: (r) => dirColor(pct(r)) },
     // The change bar and the 2DAY sparkline are drawn on the canvas (Column.draw); their text is empty and `aux` keeps them out of .sr and CSV.
     bar: { title: "", width: 7, aux: true, text: () => "", draw: drawChangeBar },
@@ -52,7 +57,7 @@ function columns(def: BoardDef, gui = false): Column<BRow>[] {
   // Keyboard only order. Terminal mode: the numbers a beginner wants come first (NAME, LAST, CHG, %CHG) so %CHG is never clipped at the panel edge,
   // and SRC (the data source) moves to the far right. The error text rides in the SECURITY column there.
   const cols: Column<BRow>[] = gui
-    ? [col.name, col.last, col.flag, col.chg, col.pct, col.bar, col.spark, { ...col.security, width: 16 }, col.high, col.low, col.time, col.src, ...unit]
+    ? [col.name, col.last, col.flag, col.chg, col.pct, ...(words ? [] : [col.bar]), col.spark, { ...col.security, width: 16 }, col.high, col.low, col.time, col.src, ...unit]
     : [col.name, col.security, col.src, col.last, col.flag, col.chg, col.pct, col.bar, col.spark, col.high, col.low, col.time, ...unit];
   const errCol = gui ? "SECURITY" : "SRC";
   // Header rows show only their title; errors replace the numbers on their own row.
@@ -70,7 +75,7 @@ export function Board({ panelId, def }: FunctionProps & { def: BoardDef }) {
   const inputs = useMemo(() => def.sections.flatMap((s) => s.items.map((i) => i.symbol)), [def]);
   const gui = useGuiShell();
   const words = useStudio();
-  const cols = useMemo(() => columns(def, gui), [def, gui]);
+  const cols = useMemo(() => columns(def, gui, words), [def, gui, words]);
   const [reload, setReload] = useState(0);
   const { rows: quotes, loading } = useQuotes(inputs, reload);
   const sparks = useSparks(inputs, reload);

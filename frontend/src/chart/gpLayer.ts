@@ -308,7 +308,7 @@ export function useGpLayer(
     afterPanes(chart, firstPane) {
       (comparePanes ?? []).forEach((cp, k) => {
         const pane = firstPane + k;
-        const ls = chart.addSeries(LineSeries, { color: colors.current.acc, lineWidth: 1, priceLineVisible: false, title: cp.symbol }, pane);
+        const ls = chart.addSeries(LineSeries, { color: colors.current.cmp, lineWidth: 1, priceLineVisible: false, title: cp.symbol }, pane);
         const pts = [];
         for (let i = 0; i < cp.t.length; i++) if (Number.isFinite(cp.c[i])) pts.push({ time: toTime(cp.t[i]), value: cp.c[i] });
         ls.setData(pts);

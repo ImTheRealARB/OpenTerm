@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SymbolChartProps } from "../chart/guiParts";
 import { DEFAULT_LOOK, type ChartLook } from "../chart/look";
+import { plainSource } from "../components/plainSource";
 import { fmtAge, fmtPct, priceOf } from "../format";
 import { errMessage } from "../net/errText";
 import { marketApi } from "../net/marketApi";
@@ -65,7 +66,7 @@ export function SymbolChart({ symbol, quote, reload }: SymbolChartProps) {
     <section className="st-sch" aria-label={`Price of ${symbol}`} data-testid="symbol-chart">
       <div className="st-src">
         <span ref={at} />
-        {env && <> {env.source} · {env.stale ? <span className="warn">old data, {fmtAge(env.age_s).toLowerCase()}</span> : `${fmtAge(env.age_s).toLowerCase()} ago`} · price only, dividends not added</>}
+        {env && <> {plainSource(env.source)} · {env.stale ? <span className="warn">old data, {fmtAge(env.age_s)}</span> : `${fmtAge(env.age_s)} ago`} · price only, dividends not added</>}
       </div>
       <div className="st-sch-c">
         {chart && data && data.c.length > 1 ? (

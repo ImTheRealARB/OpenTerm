@@ -55,8 +55,15 @@ interface Profile {
 
 type Result<T> = { env?: Envelope<T>; error?: string; /** the 424 failure, when the cause is a missing API key */ keyError?: ApiError };
 
-function Range52({ symbol, lo, hi, px }: { symbol: string; lo: number | null; hi: number | null; px: number | null }) {
+function Range52({ symbol, lo, hi, px, gui }: { gui: boolean; symbol: string; lo: number | null; hi: number | null; px: number | null }) {
   if (lo == null || hi == null || px == null || hi <= lo) return <span>{priceOf(symbol)(lo)} - {priceOf(symbol)(hi)}</span>;
+  // GUI mode draws the range as a line with a mark on it; the terminal modes write it with letters.
+  if (gui)
+    return (
+      <span className="des-52">
+        {priceOf(symbol)(lo)} <i><b style={{ left: `${Math.max(0, Math.min(100, ((px - lo) / (hi - lo)) * 100))}%` }} /></i> {priceOf(symbol)(hi)}
+      </span>
+    );
   const width = 20;
   const pos = Math.max(0, Math.min(width - 1, Math.round(((px - lo) / (hi - lo)) * (width - 1))));
   const bar = "-".repeat(pos) + "|" + "-".repeat(width - 1 - pos);
@@ -272,6 +279,13 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
       ]
     : [];
 
+  const range52 = p && (
+    <div className="des-range52">
+      <span className="dim" {...termProps("52-WEEK RANGE", gui)}>{gui ? "52-week range " : "52W RANGE "}</span>
+      <Range52 symbol={symbol} lo={p.low_52w ?? q?.low_52w ?? null} hi={p.high_52w ?? q?.high_52w ?? null} px={q?.price ?? null} gui={!!BigChart} />
+    </div>
+  );
+  const delay = p && <div className="des-delay dim">Prices from the exchange are delayed {p.delay_min} min (per source).</div>;
   return (
     <div className="des" ref={root}>
       <h2>
@@ -290,7 +304,8 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
       {/* Pairs, left to right: price | key figures, accounts | news, holders | company. In a narrow panel they stack in that order.
           Each tile links to the full screen behind it. The forward P/E and EPS come from analyst estimates, so key figures link to EE. */}
       <div className="des-grid">
-        <Tile title={gui ? "Price" : "PRICE"} code="GP" security={symbol} panelId={panelId} testId="des-tile-price">
+        {/* GUI mode has the price in the head and the chart above, so this tile stands there only while there is something to say about it. */}
+        {(!BigChart || unknown || !q || quote.error || quote.env?.fallback_from.length) ? <Tile title={gui ? "Price" : "PRICE"} code="GP" security={symbol} panelId={panelId} testId="des-tile-price">
           {q && quote.env && <LivePrice quote={q} stale={quote.env.stale} ageS={quote.env.age_s} />}
           {quote.env?.fallback_from.length ? <div className="warn">QUOTE: {fallbackText(quote.env.fallback_from, quote.env.fallback_notes)}</div> : null}
           {quote.keyError && <KeyRequiredLine error={quote.keyError} />}
@@ -302,19 +317,15 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
           )}
           {!q && !quote.error && <div className="dim">LOADING QUOTE…</div>}
           {p?.delay_min ? (
-            gui ? <div className="des-delay dim">Prices from the exchange are delayed {p.delay_min} min (per source).</div> : <div className="warn">EXCHANGE DATA DELAYED {p.delay_min} MIN (PER SOURCE)</div>
+            gui ? delay : <div className="warn">EXCHANGE DATA DELAYED {p.delay_min} MIN (PER SOURCE)</div>
           ) : null}
-          {p && (
-            <div style={{ margin: "4px 0" }}>
-              <span className="dim" {...termProps("52-WEEK RANGE", gui)}>{gui ? "52-week range " : "52W RANGE "}</span>
-              <Range52 symbol={symbol} lo={p.low_52w ?? q?.low_52w ?? null} hi={p.high_52w ?? q?.high_52w ?? null} px={q?.price ?? null} />
-            </div>
-          )}
+          {range52}
           {!unknown && !BigChart && <YearChart symbol={symbol} gui={gui} reload={reload} />}
-        </Tile>
+        </Tile> : null}
 
         {p && (
           <Tile title={gui ? "Key figures" : "KEY FIGURES"} code="EE" security={symbol} panelId={panelId} testId="des-tile-figures">
+            {BigChart && range52}
             <div className="kv">
               {kv.map(([k, v]) => (
                 <div key={k}>
@@ -323,6 +334,7 @@ export default function DES({ panelId, security, args, source }: FunctionProps) 
                 </div>
               ))}
             </div>
+            {BigChart && !!p.delay_min && delay}
           </Tile>
         )}
         {isCompany && <AccountsTile {...tile} />}

@@ -4,7 +4,8 @@ import { chartLook, DEFAULT_LOOK, setLook, type ChartLook } from "../../chart/lo
 import { CHART_TYPE_LABELS } from "../../chart/chartTypes";
 import { kite, refreshKite } from "../../net/kite";
 import { kiteApi } from "../../net/kiteApi";
-import { FONT_PRESETS } from "../../settings/fontPresets";
+import { fontInstalled } from "../../settings/font";
+import { findPreset, GUI_FONTS } from "../../settings/fontPresets";
 import { CHART_RANGES, CHART_TYPES, DEFAULTS, MAX_CLOCKS, POLL_BOUNDS, REC_BOUNDS, ROW_NUMBERS, SHELLS, STARTUPS, type PollKey, type Settings } from "../../settings/schema";
 import { THEMES } from "../../settings/themes";
 import { useStore } from "../../state/store";
@@ -23,6 +24,36 @@ const themeColor = (name: string) => getComputedStyle(document.documentElement).
 const THEME_WORDS: Record<Settings["theme"], string> = { amber: "Dark", light: "Light", green: "Green on black", white: "High contrast" };
 const POLLS: [PollKey, string][] = [["news", "News"], ["movers", "Biggest movers"], ["crypto", "Crypto prices"]];
 const PLACES: [string, string][] = [["LOCAL", "My own time"], ["UTC", "UTC"], ["Asia/Kolkata", "India"], ["America/New_York", "New York"], ["Europe/London", "London"], ["Europe/Berlin", "Frankfurt"], ["Asia/Tokyo", "Tokyo"], ["Asia/Hong_Kong", "Hong Kong"], ["Asia/Singapore", "Singapore"], ["Asia/Dubai", "Dubai"], ["Australia/Sydney", "Sydney"]];
+
+/** GUI mode's font: a list, and a field for any other font on this computer. A name that is not there is refused, not silently replaced. */
+function FontRows() {
+  const { guiFont } = useSettings();
+  const known = findPreset(guiFont, GUI_FONTS);
+  const own = guiFont !== "" && !known;
+  const [asked, setAsked] = useState(false);
+  const [missing, setMissing] = useState("");
+  const use = (typed: string) => {
+    const name = typed.trim();
+    if (!name || name === guiFont) return setMissing("");
+    const listed = findPreset(name, GUI_FONTS);
+    if (!listed && !fontInstalled(name)) return setMissing(name);
+    setMissing("");
+    if (listed) setAsked(false);
+    change({ guiFont: listed ? listed.name : name });
+  };
+  const note = missing ? <span className="err" role="alert">There is no font called {missing} on this computer. Check the name, or install it and open OpenTerm again.</span> : "The name of any font installed on this computer, for example Calibri.";
+  return (
+    <>
+      <Row name="Font" words="text letters typeface" note={guiFont === "DM Sans" ? "Its digits are not equally wide, so figures in a column do not line up exactly." : undefined}>
+        <Pick value={own || asked ? "*" : (known?.name ?? "")} of={[...GUI_FONTS.map((f) => [f.name, f.label] as const), ["*", "Another font"] as const]}
+          onPick={(v) => { setMissing(""); setAsked(v === "*"); if (v !== "*") change({ guiFont: v }); }} />
+      </Row>
+      {(own || asked) && <Row name="Name of the font" words="font own custom installed" note={note}>
+        <input key={guiFont} type="text" defaultValue={own ? guiFont : ""} maxLength={60} spellCheck={false} data-testid="own-font" onBlur={(e) => use(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") use(e.currentTarget.value); }} />
+      </Row>}
+    </>
+  );
+}
 
 /** What is worth setting up, and how far it is. Each line leads to its part. */
 function Setup() {
@@ -46,7 +77,7 @@ function Setup() {
     <section>
       <h2>Everything here is optional</h2>
       <p>OpenTerm works as it is. These five things make it better, the most useful first.</p>
-      {step("Make it look the way you like", "Dark or light, and the font.", s.theme !== DEFAULTS.theme || s.font !== DEFAULTS.font, "look")}
+      {step("Make it look the way you like", "Dark or light, and the font.", s.theme !== DEFAULTS.theme || s.guiFont !== DEFAULTS.guiFont, "look")}
       {step("Indian prices from Zerodha", "Live prices and options with your normal Zerodha login.", zerodha, "logins")}
       {step("Ask the AI questions", "Choose which AI answers and paste its key. There are free ones.", ai, "ai")}
       {step("More data", "Free keys add analyst estimates, economic figures and more news.", more > 0, "keys")}
@@ -75,7 +106,7 @@ function Look() {
     <section>
       <h2>Look</h2>
       <Themes />
-      <Row name="Font" words="text letters"><Pick value={s.font} of={FONT_PRESETS.map((f) => [f.name, f.name ? f.label : "Standard"] as const)} onPick={(font) => change({ font })} /></Row>
+      <FontRows />
       <Line name="Size of everything" words="text zoom bigger smaller" note={<>Hold <kbd>Ctrl</kbd> and press <kbd>+</kbd> or <kbd>−</kbd>. <kbd>Ctrl</kbd> and <kbd>0</kbd> sets it back.</>} />
       <Row name="Number style" words="comma point decimal thousands"><Pick value={numberStyle(s.numberFormat)} of={NUMBER_STYLES.map((n) => [n.id, n.id] as const)} onPick={(id) => { const n = NUMBER_STYLES.find((x) => x.id === id); if (n) change({ numberFormat: n.format }); }} /></Row>
       <Row name="Open at the start" words="home startup"><Pick value={s.startup} of={STARTUPS.map((x) => [x, x === "home" ? "Home page" : "What was open last"] as const)} onPick={(startup) => change({ startup })} /></Row>

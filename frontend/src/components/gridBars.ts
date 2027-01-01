@@ -25,13 +25,16 @@ export function readBars(text: string): Bars | null {
   return { heights, solid: heights.every((h) => h === 1), rest: 0, tail };
 }
 
-/** Draws `text` as bars in the colour set on `ctx`. False = not a bar, nothing drawn. `mid` is the middle of the row, `w` the room. */
-export function drawBars(ctx: CanvasRenderingContext2D, text: string, x: number, mid: number, w: number, right: boolean): boolean {
+/**
+ * Draws `text` as bars in the colour set on `ctx`. False = not a bar, nothing drawn. `mid` is the middle of the row, `w` the room,
+ * `chars` the width of the column in letters: one letter is as wide in every row, or a short bar would be drawn too long beside a full one.
+ */
+export function drawBars(ctx: CanvasRenderingContext2D, text: string, x: number, mid: number, w: number, right: boolean, chars: number): boolean {
   const b = readBars(text);
   if (!b) return false;
   const tailW = b.tail ? ctx.measureText(b.tail).width + 8 : 0;
   const n = b.heights.length + b.rest;
-  const step = Math.min(9, (w - tailW) / n);
+  const step = Math.min(9, w / Math.max(1, chars), (w - tailW) / n);
   const from = right ? x + w - step * n - tailW : x;
   if (b.solid) {
     const full = step * b.heights.length;

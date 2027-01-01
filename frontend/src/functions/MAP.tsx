@@ -27,7 +27,8 @@ import { ApiError, keyRequiredOf } from "../net/core";
 import type { GeoChokepoint } from "../net/types";
 import { worldApi } from "../net/worldApi";
 import { gauges } from "../perf/metrics";
-import { displayVersion } from "../settings/runtime";
+import { displayVersion, useStudio } from "../settings/runtime";
+import { plainName } from "../components/plainCell";
 import { fmtAge, fmtLatLon } from "./aisArgs";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
@@ -106,6 +107,7 @@ function nearestChokepoint(rows: GeoChokepoint[], lat: number, lon: number): Geo
 }
 
 export default function MAP({ panelId, args }: FunctionProps) {
+  const studio = useStudio();
   const parsed = useMemo(() => parseMapArgs(args), [args]);
   const [states, setStates] = useState<States>(emptyStates);
   const [cursor, setCursor] = useState(0); // layer list cursor
@@ -144,7 +146,7 @@ export default function MAP({ panelId, args }: FunctionProps) {
   }, [states]);
 
   const selected = useMemo(() => (sel ? items.find((i) => i.layer === sel.layer && i.shape.id === sel.id) ?? null : null), [items, sel]);
-  const latest = useLatest({ items, selected, states, cursor, choke, parsed });
+  const latest = useLatest({ items, selected, states, cursor, choke, parsed, studio });
 
   // --- drawing: on demand, one frame at a time -------------------------------------------------------------------------------------
   const drawNow = useRef<() => void>(() => undefined);
@@ -231,7 +233,8 @@ export default function MAP({ panelId, args }: FunctionProps) {
         s.pts.forEach(([lon, lat], i) => {
           const x = nx(lon) * W + ox;
           const y = ny(lat) * W + oy;
-          if (i === 0) ctx.moveTo(x, y);
+          // A path over the date line (icebergs, Pacific storms) jumps from +180 to -180: lift the pen, or it is a line across the whole map.
+          if (i === 0 || Math.abs(lon - s.pts[i - 1][0]) > 180) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
         ctx.stroke();
@@ -256,7 +259,7 @@ export default function MAP({ panelId, args }: FunctionProps) {
         ctx.strokeStyle = color;
         ctx.strokeRect(Math.round(x0) + 0.5, Math.round(y0) + 0.5, Math.round(x1 - x0), Math.round(y1 - y0));
         ctx.fillStyle = color;
-        ctx.fillText(s.label, x0 + 2, y0 - 7);
+        ctx.fillText(latest.current.studio ? plainName(s.label) : s.label, x0 + 2, y0 - 7);
       }
     }
 
@@ -634,18 +637,18 @@ export default function MAP({ panelId, args }: FunctionProps) {
             const line = layerLine(l);
             return (
               <div key={l.id} className={`row${i === cursor ? " on" : ""}`} data-testid={`map-layer-${l.id}`} data-on={states[l.id].on ? "1" : "0"} onClick={() => { setCursor(i); setLayerOn(l, !states[l.id].on); }}>
-                {l.key} {l.name.padEnd(12)} <span className={line.tone}>{line.text}</span>
+                {studio ? <span className="map-tick" aria-hidden="true">{states[l.id].on ? "✓" : ""}</span> : `${l.key} `}{studio ? plainName(l.name) : l.name.padEnd(12)} <span className={line.tone}>{line.text}</span>
               </div>
             );
           })}
           <div className="note" data-testid="map-layer-card">
             <div>SOURCE {cl.source}</div>
-            <div>SHAPES {cl.shapes}</div>
+            {!studio && <div>SHAPES {cl.shapes}</div>}
             <div>COLOUR {cl.colour}</div>
             <div>REFRESH {cl.refresh}</div>
             {cl.needsKey && <div>NEEDS KEY {cl.needsKey} (APIKEYS)</div>}
           </div>
-          <div className="mhd">{selected ? `PICKED · ${pickLayer?.name}` : "PICKED · NONE (ENTER, N/P OR CLICK)"}</div>
+          <div className="mhd">{selected ? `PICKED · ${pickLayer?.name}` : studio ? "Click a dot for its details" : "PICKED · NONE (ENTER, N/P OR CLICK)"}</div>
           {selected && (
             <div data-testid="map-detail">
               {selected.shape.detail.map(([k, v]) => (

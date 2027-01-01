@@ -15,7 +15,7 @@ import {
   PriceScaleMode, TickMarkType, createChart,
   type IChartApi, type ISeriesApi, type SeriesType, type Time, LineStyle, createTextWatermark, type IPriceLine,
 } from "lightweight-charts";
-import { fmtBig, isFx, priceOf, rateDigits } from "../format";
+import { dateCase, fmtBig, isFx, priceOf, rateDigits } from "../format";
 import { gauges } from "../perf/metrics";
 import { displayVersion } from "../settings/runtime";
 import { useStore } from "../state/store";
@@ -148,7 +148,7 @@ function formatters(tz: string, intraday: boolean, seconds = false) {
   return {
     tick: (t: Time, type: TickMarkType) =>
       type === TickMarkType.Year ? year.format(ms(t)) : type === TickMarkType.Month ? month.format(ms(t)) : type === TickMarkType.DayOfMonth ? day.format(ms(t)) : time.format(ms(t)),
-    full: (t: Time) => full.format(ms(t)).toUpperCase(),
+    full: (t: Time) => dateCase(full.format(ms(t))),
   };
 }
 
@@ -556,7 +556,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
       v.setData(bars);
       vol.current = v;
     } else if (compare) {
-      const cs = chart.addSeries(LineSeries, { color: c.acc, lineWidth: 1, title: compare.symbol });
+      const cs = chart.addSeries(LineSeries, { color: c.cmp, lineWidth: 1, title: compare.symbol });
       const pts = [];
       for (let i = 0; i < compare.t.length; i++) if (Number.isFinite(compare.c[i])) pts.push({ time: toTime(compare.t[i]), value: compare.c[i] });
       cs.setData(pts);

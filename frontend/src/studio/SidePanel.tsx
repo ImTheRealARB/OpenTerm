@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { editWatchlist, editWatchlistMeta, refreshWatchlists, watchlistList, watchlistVersion } from "../command/watchlists";
+import { plainPublisher, plainSource } from "../components/plainSource";
 import { fmtAge, fmtBig, fmtChg, fmtChgShort, fmtPct, priceOf } from "../format";
 import { chg, high, low, pct, price, vol, type QRow } from "../functions/quoteRows";
 import { showsSecurity } from "../functions/registry";
@@ -34,7 +35,7 @@ export function Source({ row }: { row: QRow }) {
   if (row.error) return <span className="err">{row.error}</span>;
   if (!row.q) return <>Loading…</>;
   const age = row.ageAtFetch + (Date.now() - row.fetchedAt) / 1000;
-  return row.stale ? <span className="warn">Stale {fmtAge(age).toLowerCase()} · {row.q.source}</span> : <>{row.q.source} · {fmtAge(age).toLowerCase()} ago</>;
+  return row.stale ? <span className="warn">Stale {fmtAge(age)} · {plainSource(row.q.source)}</span> : <>{plainSource(row.q.source)} · {fmtAge(age)} ago</>;
 }
 
 function rowMenu(list: Watchlist, symbol: string): MenuSection[] {
@@ -133,7 +134,7 @@ function About({ symbol }: { symbol: string }) {
       {d.description && <p>{d.description}</p>}
       <button type="button" className="st-link" onClick={() => openPart(symbol, "DES")}>Read more</button>
       <div className="st-stats">{rows.map(([k, v]) => v && <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
-      <div className="st-src">{env.source}{env.stale && <span className="warn"> · old data, {fmtAge(env.age_s).toLowerCase()}</span>}</div>
+      <div className="st-src">{plainSource(env.source)}{env.stale && <span className="warn"> · old data, {fmtAge(env.age_s)}</span>}</div>
     </div>
   );
 }
@@ -149,7 +150,7 @@ function HeadlineList({ symbol }: { symbol: string }) {
       {error && <span className="err">{errMessage(error)}. These are the last headlines.</span>}
       {env.data.items.map((n) => {
         const url = safeHttpUrl(n.url);
-        const meta = <span>{[n.publisher ?? n.source, n.published && `${fmtAge(Math.max(0, Date.now() / 1000 - n.published)).toLowerCase()} ago`].filter(Boolean).join(" · ")}</span>;
+        const meta = <span>{[plainPublisher(n.publisher ?? n.source ?? ""), n.published && `${fmtAge(Math.max(0, Date.now() / 1000 - n.published))} ago`].filter(Boolean).join(" · ")}</span>;
         return url ? <a key={n.id} href={url} target="_blank" rel="noopener noreferrer">{n.title}{meta}</a> : <div key={n.id}>{n.title}{meta}</div>;
       })}
     </>
@@ -220,7 +221,7 @@ function Performance({ symbol, now }: { symbol: string; now: number | null }) {
       <div className="st-stats" data-testid="studio-performance" title={`Price change without dividends. Daily closes: ${env.source}${env.stale ? ", old data" : ""}`}>
         {rows.map((r) => <div key={r.label}><span>{r.label}</span><b className={r.pct > 0 ? "up" : r.pct < 0 ? "down" : ""}>{fmtPct(r.pct)}</b></div>)}
       </div>
-      {env.stale && <div className="st-src warn">Old data from {env.source}</div>}
+      {env.stale && <div className="st-src warn">Old data from {plainSource(env.source)}</div>}
     </>
   );
 }
@@ -245,7 +246,7 @@ function Details({ symbol }: { symbol: string }) {
       {row && !row.error && q && (
         <div className="st-det-p">
           <b>{px(price(row))}</b> <small>{q.currency}</small>
-          <div className={dir(chg(row))}>{fmtChg(chg(row), price(row), symbol)} {fmtPct(pct(row))}</div>
+          <div className={dir(chg(row))}>{fmtChg(chg(row), price(row), symbol)} ({fmtPct(pct(row))})</div>
         </div>
       )}
       {status && <div className="st-mkt" data-testid="studio-market"><i className={status.open ? "up" : "dim"} />{status.text}</div>}

@@ -1,4 +1,5 @@
 /** AIS: pure argument and text helpers (no DOM, no network; vitest runs them). */
+import { ageCase } from "../format";
 
 /** The chokepoint presets the backend knows (`world/ais.py` PRESETS); a vitest keeps the two lists equal. */
 export const AIS_AREAS = ["SUEZ", "PANAMA", "HORMUZ", "MALACCA", "BABEL", "BOSPHORUS", "GIBRALTAR", "DOVER"] as const;
@@ -60,10 +61,10 @@ export function fmtEta(eta: string | null | undefined): string {
 export function fmtAge(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds)) return "";
   const s = Math.max(0, seconds);
-  if (s < 90) return `${Math.round(s)}S`;
-  if (s < 5400) return `${Math.round(s / 60)}M`;
-  if (s < 129600) return `${Math.round(s / 3600)}H`;
-  return `${Math.round(s / 86400)}D`;
+  if (s < 90) return ageCase(`${Math.round(s)}S`);
+  if (s < 5400) return ageCase(`${Math.round(s / 60)}M`);
+  if (s < 129600) return ageCase(`${Math.round(s / 3600)}H`);
+  return ageCase(`${Math.round(s / 86400)}D`);
 }
 
 /** What to say when a listen found no ships. It is NOT "there are no ships here": a few seconds on a beta feed proves little. */

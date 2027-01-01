@@ -33,3 +33,8 @@
 .des-table td.down { color: var(--down); }
 .des-table td.dim { color: var(--fg-dim); }
 .des-table .des-sub { padding-left: 2ch; }
+
+.des-range52 { margin: 4px 0; }
+/* GUI mode: where the price stands between the lowest and the highest of a year. */
+.des-52 i { position: relative; display: inline-block; width: 120px; height: 4px; margin: 0 8px; border-radius: 2px; background: var(--bar-hi); vertical-align: middle; }
+.des-52 b { position: absolute; top: -3px; width: 2px; height: 10px; background: var(--val); }

@@ -44,7 +44,7 @@ export const LESSONS: Lesson[] = [
     { title: "Type its name", text: "Press Ctrl+K and type “tata consultancy” or “TCS”. Choose the line you want. Companies in India end in .NS for NSE and .BO for BSE.", at: [id("studio-symbol")], go: chart("TCS.NS GP") },
     { title: "Open its page", text: "Each tab is a part of the company: what it does, its accounts, who owns it, what analysts say.", at: [id("company-tabs")] },
     { title: "Read the accounts", text: "Money earned, profit and debt, year by year. Green and red show the change from the year before.", at: MAIN, go: chart("TCS.NS FA") },
-    { title: "Go back", text: "Press Chart in the same row. In any table a company's name is a link: click it to see the company.", at: [id("company-tabs"), ".st-page-w"] },
+    { title: "Go back", text: "Press Chart in the same row. In any table a company's name is a link: click it to see the company.", at: [id("company-tabs"), ".st-page .st-tl"] },
   ] },
   { id: "chart", icon: "candles", title: "Read a chart", learn: "Know what the candles say.", steps: [
     { title: "One candle is one piece of time", text: "On a daily chart it is one day. Its body runs from the first price to the last. Green means it ended higher, red lower. The thin lines show the highest and the lowest price.", at: MAIN, go: chart("AAPL GP 6M") },

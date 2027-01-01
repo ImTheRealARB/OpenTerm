@@ -93,7 +93,7 @@ export default function ECO({ panelId, args }: FunctionProps) {
         <span className="acc">ECONOMIC CALENDAR</span>
         {d && ` · ${d.start} TO ${hi} (${d.days}D)`}
         {p.major && <span className="acc"> · MAJOR ONLY</span>}
-        {d && ` · ${rows.length} RELEASES`}
+        {d && ` · ${rows.length} RELEASE${rows.length === 1 ? "" : "S"}`}
         <EnvStatus env={env} loading={loading} />
         <span className="dim legend"> · J/K MOVE · 1-4 WINDOW (7/14/30/62D) · ←/→ SHIFT · T TODAY · M MAJOR · E CSV · F5</span>
       </div>

@@ -9,7 +9,7 @@ import {
   SHELL_LABELS,
 } from "./schema";
 import { FONT_NAME_RE } from "./font";
-import { FONT_PRESETS, cyclePreset, findPreset, type FontPreset } from "./fontPresets";
+import { FONT_PRESETS, GUI_FONTS, cyclePreset, findPreset, type FontPreset } from "./fontPresets";
 import { THEMES, isTheme } from "./themes";
 
 export type SettingsCommand = { ok: true; next: Settings; message: string } | { ok: false; error: string };
@@ -67,18 +67,21 @@ export function settingsArgs(args: string[], cur: Settings): SettingsCommand | n
       if (word !== "ON" && word !== "OFF") return fail("SETTINGS TAPE ON|OFF (SHOW THE TICKER TAPE IN THE TOP BAR; TAPE ADD|DEL|RESET EDITS IT)");
       return { ok: true, next: { ...cur, tape: word === "ON" }, message: `TICKER TAPE IN THE TOP BAR ${word}` };
     case "FONT": {
-      const usage = `SETTINGS FONT NEXT | PREV | <PRESET> | <ANY INSTALLED FONT>. PRESETS: ${FONT_PRESETS.map((p) => (p.name || "DEFAULT").toUpperCase()).join(", ")}`;
+      // The command changes the font of the mode you are in: GUI mode keeps one of its own.
+      const gui = cur.shell === "gui";
+      const [field, list] = gui ? (["guiFont", GUI_FONTS] as const) : (["font", FONT_PRESETS] as const);
+      const usage = `SETTINGS FONT NEXT | PREV | <PRESET> | <ANY INSTALLED FONT>. PRESETS: ${list.map((p) => (p.name || "DEFAULT").toUpperCase()).join(", ")}`;
       const name = rest.join(" ").trim();
       if (!name) return fail(usage);
       const pick = (p: FontPreset): SettingsCommand => ({
-        ok: true, next: { ...cur, font: p.name }, message: `FONT ${p.label.toUpperCase()}`,
+        ok: true, next: { ...cur, [field]: p.name }, message: `FONT ${p.label.toUpperCase()}`,
       });
       const up = name.toUpperCase();
-      if (up === "NEXT" || up === "PREV") return pick(cyclePreset(cur.font, up === "NEXT" ? 1 : -1));
-      const preset = findPreset(name);
+      if (up === "NEXT" || up === "PREV") return pick(cyclePreset(cur[field], up === "NEXT" ? 1 : -1, list));
+      const preset = findPreset(name, list);
       if (preset) return pick(preset);
       if (!FONT_NAME_RE.test(name)) return fail(`FONT NAME: LETTERS, DIGITS, SPACES AND . _ + - ONLY (60 MAX). ${usage}`);
-      return { ok: true, next: { ...cur, font: name }, message: `FONT ${name}` }; // any other installed font
+      return { ok: true, next: { ...cur, [field]: name }, message: `FONT ${name}` }; // any other installed font
     }
     case "VIM":
       if (word !== "ON" && word !== "OFF") return fail("SETTINGS VIM ON|OFF");
