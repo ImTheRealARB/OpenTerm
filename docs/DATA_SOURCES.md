@@ -28,6 +28,7 @@ To add a source: write the adapter ([ADDING_A_PROVIDER.md](ADDING_A_PROVIDER.md)
 | Source | Key | Kind | Position |
 |---|---|---|---|
 | **Kite Connect** | paid app, daily login | NSE, BSE, NFO, BFO, MCX, CDS: real-time quotes; minute bars back to 2015 (1 minute verified 10 years), open interest | `quotes` #1, `history` #1 |
+| **Kite program** (`kite_cli`) | free with a Zerodha account, off until turned on, daily login | The same exchanges through Zerodha's own `kite` command-line program. Not yet measured with a signed-in account | `quotes` #2, `history` #2 |
 | **USGS earthquakes, NASA EONET** (new, `MAP`) | none | M4.5+ quakes of the past 7 days; open natural events (storms, volcanoes, floods, sea ice) without wildfires | `MAP` layers `QUAKES`, `EVENTS` |
 | **Frankfurter** (new) | none | ECB reference rates: one fix per business day for FX pairs (EURUSD=X, USDINR=X, crosses), back to 1999; no high/low | `history` below Yahoo, `quotes` below Yahoo (Yahoo-down fallback for FX) |
 | **Companies House, Marketaux, Etherscan** (new) | free keys | `UKCO` UK register; `N` headlines with sentiment; `ADDR` EVM address and gas | specialists (Marketaux joins the news order) |

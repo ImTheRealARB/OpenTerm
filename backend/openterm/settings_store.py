@@ -214,6 +214,12 @@ def _nse(raw) -> bool:
     return raw
 
 
+def _kite_cli(raw) -> bool:
+    if not isinstance(raw, bool):
+        raise _bad("kiteCli MUST BE true OR false")
+    return raw
+
+
 def _vim(raw) -> bool:
     if not isinstance(raw, bool):
         raise _bad("vim MUST BE true OR false")
@@ -249,6 +255,7 @@ FIELDS = {
     "font": _font,
     "vim": _vim,
     "nse": _nse,  # read NSE's website pages (off by default: see providers/nse_site.py)
+    "kiteCli": _kite_cli,  # Indian prices through Zerodha's command-line program (off by default: see kite/cli.py)
     "numberFormat": _number_format,
     "clocks": _clocks,
     "chart": _chart,

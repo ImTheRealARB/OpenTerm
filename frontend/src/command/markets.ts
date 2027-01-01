@@ -11,6 +11,9 @@ export const MARKET_SUFFIX: Record<string, string> = {
   AU: ".AX",
 };
 
+/** A share class as the US stock list writes it (`BRK/B`, `JPM^C`), in the spelling every other screen takes (`BRK-B`, `JPM-PC`). */
+export const listedSymbol = (s: string): string => s.replace("/", "-").replace(/(?!^)\^/, "-P");
+
 const SYMBOL_RE = /^[A-Z0-9^][A-Z0-9.\-=^&]*$/;
 
 export interface SecurityRef {

@@ -137,7 +137,7 @@ Plain English is read by fixed rules on your computer, not by an AI, so it costs
 codes such as `AAPL GP` always run as typed.
 
 **Terminal mode** shows panels side by side, with a command line at the top and a sidebar that lists every screen.
-**Keyboard only mode** shows only the command line and the panels. To switch modes, type `GUI`, `TERMINAL` or `KEYBOARD` and press `Enter`, or press `Alt+G`. OpenTerm remembers your choice.
+**Keyboard only mode** shows only the command line and the panels. To switch modes, type `GUI`, `TERMINAL` or `KEYBOARD` and press `Enter`, or press `Alt+G` or `Alt+T`. OpenTerm remembers your choice.
 
 The **[user guide](docs/GUIDE.md)** explains the screen, the command line, panels and layouts, and every function in
 plain words.
@@ -146,7 +146,7 @@ plain words.
 
 | Area | What you can do |
 |---|---|
-| **Charts and quotes** | Chart any ticker with 16 chart types, 109 indicators and 33 drawing tools. Replay old price bars to practise. Watch live boards for stocks, indices, currencies, commodities and crypto. |
+| **Charts and quotes** | Chart any ticker with 16 chart types, 109 indicators and 34 drawing tools. Replay old price bars to practise. Watch live boards for stocks, indices, currencies, commodities and crypto. |
 | **Companies** | Read company profiles, financial statements, SEC filings, insider trades, holders, analyst estimates and peer comparisons. Run a DCF valuation. |
 | **News** | Read top stories from 54 business news feeds, updated every minute. Choose from 83 feeds by section, country or sector. Read headlines about one company, including Indian companies. |
 | **Screens** | Filter the whole US stock universe. Scan indices and watchlists for indicator signals. Query data with `QRY` from OpenTerm, Python or Excel. |
@@ -221,6 +221,7 @@ sign-up page. OpenTerm keeps keys in your computer's secure store and sends each
 | Finnhub, FMP, Alpaca | Estimates, recommendations, IPOs, real-time US quotes and news |
 | FRED, EIA, BLS, BEA, Census | Series titles and search, energy, US jobs, prices, GDP and trade |
 | Kite Connect (paid) | Real-time Indian market data. The login lasts one trading day, then Yahoo takes over. |
+| Zerodha's `kite` program (free) | Indian market data with your own Zerodha login, without the paid app. Off until you turn it on. |
 | UN Comtrade, Companies House, Etherscan, AISstream, Marketaux | Trade flows, UK companies, Ethereum, live ship positions, news sentiment (all free) |
 | An AI provider (OpenRouter, Anthropic, OpenAI, OpenCode Go and others) | The optional AI panels. The provider bills you directly. |
 | Telegram, email or a webhook | Alerts and a daily brief sent to you (off by default) |

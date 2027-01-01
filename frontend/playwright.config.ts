@@ -19,5 +19,8 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Every answer a test needs is mocked. Anything else must fail here, never reach a real OpenTerm on port 8000: it did
+    // once (2027-01-01), and a test changed the theme in the owner's own settings.
+    env: { OPENTERM_PREVIEW_API: "http://127.0.0.1:9" },
   },
 });

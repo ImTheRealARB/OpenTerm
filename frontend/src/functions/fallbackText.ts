@@ -15,7 +15,7 @@ export function fallbackText(names: readonly string[], notes?: Readonly<Record<s
   return parts.join(" · ");
 }
 
-const NICE: Readonly<Record<string, string>> = { nse: "NSE", bse: "BSE" };
+const NICE: Readonly<Record<string, string>> = { nse: "NSE", bse: "BSE", kite_cli: "Kite" };
 const nice = (name: string): string => NICE[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replace(/_/g, " ");
 
 /** The same for GUI mode, as a sentence: "Kite login expired. Prices are from Yahoo." `login`: a login to Kite would bring its prices back. */
@@ -23,9 +23,10 @@ export function plainFallback(names: readonly string[], notes: Readonly<Record<s
   if (!names.length) return null;
   const why = names.map((n) => {
     const note = notes?.[n]?.split(":")[0].toLowerCase();
+    if (n === "kite_cli" && note) return /expired/.test(note) ? "Kite login expired" : /signed in/.test(note) ? "You are not signed in to Kite" : "Kite did not answer";
     return note ? note.charAt(0).toUpperCase() + note.slice(1) : `${nice(n)} did not answer`;
   });
-  return { text: `${why.join(". ")}. Prices are from ${source ? nice(source) : "another source"}.`, login: /KITE LOG/.test(notes?.kite ?? "") };
+  return { text: `${why.join(". ")}. Prices are from ${source ? nice(source) : "another source"}.`, login: /KITE LOG/.test(notes?.kite ?? "") || /SIGNED IN|EXPIRED/.test(notes?.kite_cli ?? "") };
 }
 
 /** One warning for a table of quotes (Q): the sources every row fell back from, each with its reason when the backend gave one. */

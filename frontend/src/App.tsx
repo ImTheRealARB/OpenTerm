@@ -259,7 +259,7 @@ export function App() {
           openWindowMenu();
           break;
         case "toggleMode":
-          toggleMode();
+          if (!e.repeat) toggleMode(); // a key held down would run through the modes
           break;
         case "helpDrawer":
           // The drawer is part of the Terminal shell; in keyboard only mode say so instead of doing nothing silently.

@@ -26,7 +26,7 @@ const pct = (v: number | null | undefined) => (v == null ? "—" : fmtPct(v * 10
 
 const LIST_COLS: Column<BtFwdSummary>[] = [
   { title: "ID", width: 9, text: (s) => s.id, color: () => "dim" },
-  { title: "SYMBOL", width: 10, text: (s) => s.symbol, color: () => "acc" },
+  { title: "SYMBOL", width: 10, link: (s) => s.symbol, text: (s) => s.symbol, color: () => "acc" },
   { title: "STRATEGY", width: 14, text: (s) => `@${s.strategy}` },
   { title: "BARS", width: 5, text: (s) => s.interval, color: () => "dim" },
   { title: "STATUS", width: 8, text: (s) => s.status.toUpperCase(), color: (s) => (s.status === "active" ? "up" : "dim") },

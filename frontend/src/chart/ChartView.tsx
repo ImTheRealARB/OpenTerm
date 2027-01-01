@@ -57,6 +57,10 @@ export interface ChartHandle {
   pick(clientX: number, clientY: number): { price: number | null; drawing: string | null; onScale: boolean };
   /** The time and price at a point of the window, for a line drawn by hand. Null outside the price pane. */
   at(clientX: number, clientY: number): DPoint | null;
+  /** The bar nearest to a point of the window, or null without bars. Past either end it is the last one there. */
+  barAt(clientX: number): number | null;
+  /** A bar's closing price and date, and where that price stands in the window. `height` is the price pane's. */
+  spot(bar: number): { t: number; date: string; price: number; x: number; y: number; height: number } | null;
   /** What is on show now, to come back to it with `show`. `price` null = the price scale follows the bars. */
   view(): ChartWindow | null;
   show(w: ChartWindow): void;
@@ -745,6 +749,27 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
       if (bar === null || bx === null || p === null) return null;
       const t = logicalToTime(bar + (x - bx) / ts.options().barSpacing, data.t);
       return Number.isFinite(t) ? { t, p: Number((p as number).toPrecision(8)) } : null;
+    },
+    barAt(clientX) {
+      const el = box.current;
+      const chart = chartRef.current;
+      const n = bricks.current ? brickCount(bricks.current) : data.t.length;
+      if (!el || !chart || compare || !n) return null;
+      const bar = chart.timeScale().coordinateToLogical(clientX - el.getBoundingClientRect().left - plotLeft(chart));
+      return bar === null ? null : Math.max(0, Math.min(n - 1, Math.round(bar)));
+    },
+    spot(i) {
+      const el = box.current;
+      const chart = chartRef.current;
+      const br = bricks.current;
+      if (!el || !chart || !main.current || compare) return null;
+      const t = br ? brickTime(br, i) : data.t[i];
+      const price = br ? brickPrice(br, i) : last.current?.t === t ? last.current.c : data.c[i];
+      const x = chart.timeScale().logicalToCoordinate(i as Parameters<ReturnType<IChartApi["timeScale"]>["logicalToCoordinate"]>[0]);
+      const y = Number.isFinite(price) ? main.current.priceToCoordinate(price) : null;
+      if (x === null || y === null) return null;
+      const r = el.getBoundingClientRect();
+      return { t, date: fmt.current.full(toTime(t)), price, x: r.left + plotLeft(chart) + x, y: r.top + y, height: chart.panes()[0]?.getHeight() ?? r.height };
     },
     view() {
       const chart = chartRef.current;

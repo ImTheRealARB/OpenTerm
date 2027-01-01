@@ -46,7 +46,7 @@ export function ScreenHead({ id, lead, children }: { id: number; lead?: ReactNod
         {!NO_DATA.has(v.fn ?? "") && <ScreenButtons id={id} />}
         {children}
       </header>
-      {family && (
+      {family && !family.onePage && (
         <div className="st-fam" role="tablist" aria-label={family.name}>
           {family.tabs.map((t) => (
             <button key={t.label} type="button" role="tab" aria-selected={t === tab} disabled={t.needsSymbol && !symbol} title={t.needsSymbol && !symbol ? "Open a chart of a company first" : undefined} onClick={() => run(t.run)}>{t.label}</button>

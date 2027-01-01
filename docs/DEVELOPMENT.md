@@ -31,7 +31,7 @@ Two environment variables give repeatable data with no network:
 
 | Command | What it checks |
 |---|---|
-| `node scripts/gates.mjs` | Everything: ruff, tsc, ESLint, pytest, vitest and Playwright. Ports 4173 and 8000 must be free. |
+| `node scripts/gates.mjs` | Everything: ruff, tsc, ESLint, pytest, vitest and Playwright. Port 4173 must be free. The browser tests never reach a server on port 8000. |
 | `.\scripts\check.ps1` (`./scripts/check.sh`) | Only the tests that your changes affect, compared with `main`. Use it while you work. |
 | `node scripts/bench.mjs` | The performance budgets. A change that breaks a budget is not done. |
 

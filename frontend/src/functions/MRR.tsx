@@ -20,7 +20,7 @@ import { useTaskPoll } from "./useTaskPoll";
 
 const sign = (v: number | null): CellColor => (v == null || v === 0 ? "fg" : v > 0 ? "up" : "down");
 const COLS: Column<MrrRow>[] = [
-  { title: "SYMBOL", width: 12, text: (r) => r.symbol, color: () => "acc" },
+  { title: "SYMBOL", width: 12, link: (r) => r.symbol, text: (r) => r.symbol, color: () => "acc" },
   { title: "LAST", width: 11, align: "right", text: (r) => fmtPrice(r.last) },
   { title: "RETURN", width: 9, align: "right", text: (r) => (r.return == null ? "—" : fmtPct(r.return * 100)), color: (r) => sign(r.return) },
   { title: "WEIGHT", width: 8, align: "right", text: (r) => (r.weight == null ? "—" : fmtPct(r.weight * 100)), color: () => "dim" },

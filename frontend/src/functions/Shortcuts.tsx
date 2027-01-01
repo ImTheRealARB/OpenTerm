@@ -1,9 +1,17 @@
+import { useGuiView } from "../chart/guiParts";
+import type { FunctionProps } from "./registry";
 import { ACTION_LABELS } from "../keys/actionLabels";
 import { effectiveBindings, type Action } from "../keys/keys";
 import { settingsStore, useStudio } from "../settings/runtime";
 import { useStore } from "../state/store";
 
-export default function Shortcuts() {
+/** In GUI mode the panel is a part of the help. The cheatsheet (?) draws this list itself, without a panel. */
+export default function Shortcuts(props: Partial<FunctionProps>) {
+  const Page = useGuiView("help");
+  return Page && props.panelId !== undefined ? <Page {...(props as FunctionProps)} args={[]} part="keys" /> : <List />;
+}
+
+function List() {
   // Effective bindings (defaults + SETTINGS overrides); re-rendered when settings change.
   const keys = useStore(settingsStore, (st) => st.keys);
   const vim = useStore(settingsStore, (st) => st.vim);

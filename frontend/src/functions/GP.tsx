@@ -48,7 +48,7 @@ const PICK_KEYS = "123456789ABCDEFGHJKLMNPQR"; // one key per INDICATORS entry, 
 const ANCHOR_NAME = { C: "CLOSE", H: "HIGH", L: "LOW", O: "OPEN" } as const;
 const ANCHOR_NEXT = { C: "H", H: "L", L: "O", O: "C" } as const;
 /** Drawing tool picker (W): one key per DRAW_KINDS entry, in order (I and O skipped, as in the indicator picker). */
-const TOOL_KEYS = "123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const TOOL_KEYS = "123456789ABCDEFGHJKLMNPQRSTUVWXYZ0";
 /** The account / risk text last typed into a position tool, offered again for the next one (this page session only). */
 let lastRiskText = "";
 

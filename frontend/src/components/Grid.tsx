@@ -16,6 +16,7 @@ import { growColumns } from "./gridWidths";
 import { drawBars } from "./gridBars";
 import { cellWords } from "./plainCell";
 import { plainHeading } from "./plainHeading";
+import { symbolLinks } from "./symbolLinks";
 import "./dataColors.css";
 
 /** `val` is the data-value colour (white on the dark themes); uncoloured right-aligned cells use it. */
@@ -36,6 +37,8 @@ export interface Column<R> {
    * keep it allocation-free. Use only fillRect / one stroked path with the default line width, and never leave other state set.
    */
   draw?: (ctx: CanvasRenderingContext2D, row: R, x: number, y: number, w: number, h: number, colors: Record<CellColor, string>) => void;
+  /** The symbol this cell names. In GUI mode its text is then a link: a click opens the company, a right click its menu. Undefined = plain text. */
+  link?: (row: R) => string | undefined;
   /** Helper column (graphic, status flag): left out of the screen-reader summary (`.sr`) and of CSV export. */
   aux?: boolean;
 }
@@ -97,6 +100,8 @@ interface Theme {
   /** GUI mode: bars made of letters ("####", "███") are drawn as bars. */
   bars: boolean;
   hover: string;
+  /** Colour of a name that opens its company (GUI mode). */
+  link: string;
   colors: Record<CellColor, string>;
 }
 
@@ -120,6 +125,7 @@ function readTheme(el: Element): Theme {
     bars: v("--grid-band-bg") !== "",
     bandBg: v("--grid-band-bg") || v("--grid-hdr-bg") || v("--bar") || v("--sel"),
     hover: v("--grid-hover"),
+    link: v("--accent"),
     colors: { fg: v("--fg"), dim: v("--fg-dim"), up: v("--up"), down: v("--down"), warn: v("--warn"), err: v("--err"), acc: v("--grid-link") || v("--accent"), val: v("--val") || v("--fg") },
   };
 }
@@ -162,6 +168,8 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
     for (const at of [was, vis]) if (at >= 0) drawRow(st.current.top + at, -1); // two rows, not the table
     drawScrollbar();
   };
+  /** The cell whose link the mouse is on: its text is underlined. */
+  const linked = useRef({ row: -1, col: -1 });
   /** Prebuilt once (no closure per frame): repaints every highlighted row plain and clears the bitset. */
   const unflash = useRef<() => void>(() => undefined);
   unflash.current = () => {
@@ -278,11 +286,17 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
     }
     const text = clip(th.bars ? cellWords(col.title, col.text(row)) : col.text(row), col.width);
     const color = col.color?.(row) ?? (col.align === "right" ? "val" : "fg");
+    // The first name of a row is in the colour of a link; a second one (the long name beside the ticker) stays quiet.
+    const link = col.link && symbolLinks.get() ? col.link(row) : undefined;
+    const blue = !!link && !hl && color !== "err" && c === s.cols.findIndex((k) => k.link);
     // On the selected row the blue and grey text would sink into the blue bar: blue turns white, grey turns light grey.
-    ctx.fillStyle = hl ? th.bg : i === s.sel && color === "acc" ? th.colors.val : i === s.sel && color === "dim" ? th.selDim : th.colors[color];
+    ctx.fillStyle = blue ? th.link : hl ? th.bg : i === s.sel && color === "acc" ? th.colors.val : i === s.sel && color === "dim" ? th.selDim : th.colors[color];
     if (th.bars && drawBars(ctx, text, x + pad(), y + ROW_H_NOW() / 2, cwPx - pad() * 2, col.align === "right")) return;
     if (col.align === "right") textRight(ctx, text, x + cwPx - pad(), y + ROW_H_NOW() / 2 + 1);
-    else ctx.fillText(text, x + pad(), y + ROW_H_NOW() / 2 + 1, cwPx - pad()); // the last value: wide capitals are pressed together before they touch the next column
+    else if (link && linked.current.row === i && linked.current.col === c) {
+      ctx.fillText(text, x + pad(), y + ROW_H_NOW() / 2 + 1, cwPx - pad());
+      ctx.fillRect(x + pad(), Math.round(y + ROW_H_NOW() / 2 + 8), Math.min(ctx.measureText(text).width, cwPx - pad()), 1);
+    } else ctx.fillText(text, x + pad(), y + ROW_H_NOW() / 2 + 1, cwPx - pad()); // the last value: wide capitals are pressed together before they touch the next column
   };
 
   /** Canvas is invisible to screen readers: mirror the selected row as text (on selection change only). */
@@ -474,7 +488,43 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
       const c = s0.cols.findIndex((_, k) => under(k)); // the fixed first column is asked first: it lies on top
       if (c >= 0) extra.current.onHeader(s0.cols[c].title);
     };
+    /** The link under the mouse: on the words themselves, so the empty rest of a wide cell still only selects its row. */
+    const linkAt = (e: MouseEvent): { row: number; col: number; symbol: string } | null => {
+      const links = symbolLinks.get();
+      const r = cv.getBoundingClientRect();
+      const vis = Math.floor((e.clientY - r.top) / ROW_H_NOW()) - 1;
+      const i = s.top + vis;
+      const row = data.current.rows[i];
+      if (!links || vis < 0 || vis >= visibleCount() || row === undefined || data.current.band?.(row)) return null;
+      const x = e.clientX - r.left;
+      const c = s.cols.findIndex((k, n) => x >= s.xs[n] && x < s.xs[n] + k.width * s.cw + pad() * 2); // the fixed first column is asked first: it lies on top
+      const symbol = s.cols[c]?.link?.(row);
+      if (!symbol) return null;
+      const end = s.xs[c] + pad() + s.ctx!.measureText(clip(s.cols[c].text(row), s.cols[c].width)).width;
+      return x >= s.xs[c] + pad() - 2 && x <= end + 2 ? { row: i, col: c, symbol } : null;
+    };
+    const markLink = (at: { row: number; col: number } | null) => {
+      const was = linked.current;
+      const now = at ?? { row: -1, col: -1 };
+      if (was.row === now.row && was.col === now.col) return;
+      linked.current = { row: now.row, col: now.col };
+      cv.style.cursor = at ? "pointer" : "";
+      for (const i of new Set([was.row, now.row])) if (i >= 0) drawRow(i, -1);
+      drawScrollbar();
+    };
+    const onClick = (e: MouseEvent) => {
+      const at = linkAt(e);
+      if (at && e.detail < 2) symbolLinks.get()!.open(at.symbol); // the second click of a double click would do it again
+    };
+    const onMenu = (e: MouseEvent) => {
+      const at = linkAt(e);
+      if (!at) return;
+      e.preventDefault();
+      e.stopPropagation();
+      symbolLinks.get()!.menu(at.symbol, e.clientX, e.clientY);
+    };
     const onDouble = (e: MouseEvent) => {
+      if (linkAt(e)) return; // its first click opened it
       const r = cv.getBoundingClientRect();
       const i = st.current.top + Math.floor((e.clientY - r.top - ROW_H_NOW()) / ROW_H_NOW());
       if (e.clientY - r.top > ROW_H_NOW() && i < data.current.rows.length) extra.current.onOpen?.(i);
@@ -485,16 +535,20 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
     const onMove = (e: MouseEvent) => {
       const at = Math.floor((e.clientY - cv.getBoundingClientRect().top) / ROW_H_NOW()) - 1;
       setHover(at >= 0 && at < visibleCount() ? at : -1);
+      if (symbolLinks.get()) markLink(linkAt(e));
       // Only the heading has tips. Over the rows there is nothing to ask for, unless a tip is still open and has to go.
       if ((at < 0 || tip.at >= 0) && document.documentElement.dataset.shell !== "keyboard") void import("../gui/gridTips").then((m) => m.headerMove(e, tipCtx()));
     };
     const onLeave = () => {
       setHover(-1);
+      markLink(null);
       if (tip.at >= 0) void import("../gui/gridTips").then((m) => m.headerLeave(tipCtx()));
     };
     cv.addEventListener("wheel", onWheel, { passive: false });
     cv.addEventListener("mousedown", onDown);
     cv.addEventListener("dblclick", onDouble);
+    cv.addEventListener("click", onClick);
+    cv.addEventListener("contextmenu", onMenu);
     cv.addEventListener("mousemove", onMove);
     cv.addEventListener("mouseleave", onLeave);
     return () => {
@@ -504,6 +558,8 @@ function GridInner<R>({ columns, rows, initialSelected = 0, onSelect, band, onHe
       cv.removeEventListener("wheel", onWheel);
       cv.removeEventListener("mousedown", onDown);
       cv.removeEventListener("dblclick", onDouble);
+      cv.removeEventListener("click", onClick);
+      cv.removeEventListener("contextmenu", onMenu);
     };
   // Mount-once setup (canvas, observers, listeners). The helpers it calls read only refs, so the first render's copies stay correct;
   // the one prop they use (onSelect) is read through onSelectRef (see top).

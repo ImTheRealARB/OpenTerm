@@ -31,7 +31,7 @@ interface Line extends TraRow {
 }
 
 const COLUMNS: Column<Line>[] = [
-  { title: "SECURITY", width: 14, text: (r) => (r.isBench ? `${r.symbol} (BENCH)` : r.symbol), color: (r) => (r.error ? "err" : r.isBench ? "dim" : "acc") },
+  { title: "SECURITY", width: 14, link: (r) => r.symbol, text: (r) => (r.isBench ? `${r.symbol} (BENCH)` : r.symbol), color: (r) => (r.error ? "err" : r.isBench ? "dim" : "acc") },
   { title: "BASIS", width: 6, text: (r) => r.basis ?? "—", color: (r) => (r.basis === "PRICE" ? "warn" : "dim") },
   { title: "FROM", width: 10, text: (r) => r.first ?? "—", color: () => "dim" },
   { title: "TO", width: 10, text: (r) => r.last ?? "—", color: () => "dim" },

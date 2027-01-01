@@ -22,7 +22,7 @@ import type { FunctionProps } from "./registry";
 
 const sign = (x: number): "up" | "down" | "fg" => (x > 0 ? "up" : x < 0 ? "down" : "fg");
 const TRIP_COLS: Column<JrnlTrip>[] = [
-  { title: "SYMBOL", width: 14, text: (r) => r.symbol, color: () => "acc" },
+  { title: "SYMBOL", width: 14, link: (r) => r.symbol, text: (r) => r.symbol, color: () => "acc" },
   { title: "SIDE", width: 6, text: (r) => r.side.toUpperCase() },
   { title: "QTY", width: 10, align: "right", text: (r) => String(r.qty) },
   { title: "ENTRY", width: 17, text: (r) => r.entry_time.replace("T", " ").slice(0, 16), color: () => "dim" },

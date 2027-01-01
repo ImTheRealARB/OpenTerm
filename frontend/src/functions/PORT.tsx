@@ -178,7 +178,7 @@ function PortfolioView({ panelId, name }: { panelId: number; name: string }) {
     const c = (r: PRow) => latest.current.calcOf(r);
     const pnlColor = (v: number | null): CellColor => dirColor(v);
     return [
-      { title: "SECURITY", width: 11, text: (r) => r.pos.symbol, color: (r) => (r.q?.error ? "err" : "acc") },
+      { title: "SECURITY", width: 11, link: (r) => r.pos.symbol, text: (r) => r.pos.symbol, color: (r) => (r.q?.error ? "err" : "acc") },
       { title: "SRC", width: 9, text: (r) => (r.q ? srcText(r.q) : ""), color: (r) => (r.q ? srcColor(r.q) : "dim") },
       { title: "QTY", width: 10, align: "right", text: (r) => fmtQty(r.pos.qty), color: (r) => (r.pos.qty < 0 ? "down" : "fg") },
       { title: "AVG COST", width: 11, align: "right", text: (r) => fmtPrice(r.pos.cost) },
@@ -529,7 +529,7 @@ function PortfolioIndex({ panelId }: { panelId: number }) {
     );
   const i = Math.min(sel, list.length - 1);
   return (
-    <div className="port-index">
+    <div className={"port-index" + (list.length ? "" : " none")}>
       <h2>
         PORTFOLIOS {err && <span className="err">STALE: {err}</span>}
       </h2>

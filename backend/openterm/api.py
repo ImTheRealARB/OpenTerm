@@ -636,6 +636,7 @@ async def put_settings_doc(request: Request):
         doc = await SettingsStore(user(request).db).put(body["settings"], body.get("version", VERSION), body.get("field_times"))
         svc(request).router.prefs = source_prefs(doc["settings"])
         svc(request).india.apply_settings(doc["settings"])
+        svc(request).router.providers["kite_cli"].apply_settings(doc["settings"])
         return doc
     except UserDataError as e:
         return error(e)
@@ -830,6 +831,19 @@ async def ollama_row(request: Request) -> dict:
 @router.get("/llm/health")
 async def llm_health(request: Request):
     return await llm_of(request).health()
+
+
+@router.get("/llm/models")
+async def llm_models(request: Request, provider: str = ""):
+    """What the AI service offers right now, for the list in the settings."""
+    if not loopback(request):  # it uses the owner's key
+        return key_error("forbidden", "AI MODELS CAN ONLY BE LISTED FROM THIS MACHINE")
+    from .llm.client import plan
+
+    try:
+        return {"models": await llm_of(request).models(provider), "plan": plan(provider)}
+    except DataError as e:
+        return error(e)
 
 
 @router.put("/llm/cap")

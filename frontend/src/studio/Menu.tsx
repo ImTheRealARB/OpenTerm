@@ -86,7 +86,7 @@ export function Menu({ anchor, at, side, sections, onClose, dense, children }: {
                 it.run();
               }}
             >
-              {it.icon && <Icon name={it.icon} />}
+              {it.icon && <Icon name={it.icon} size={20} />}
               {it.swatch && <i className="st-sw" style={{ background: it.swatch }} />}
               <span>{it.label}</span>
               {it.hint && <span className="st-hint">{it.hint}</span>}

@@ -19,7 +19,7 @@ import { gridCsv, useCsvExport } from "./tableExport";
 
 const pct = (v: number | null) => (v == null ? "—" : fmtPct(v * 100));
 const COLS: Column<OptionRecStats>[] = [
-  { title: "SYMBOL", width: 12, text: (r) => r.symbol, color: () => "acc" },
+  { title: "SYMBOL", width: 12, link: (r) => r.symbol, text: (r) => r.symbol, color: () => "acc" },
   { title: "SPOT", width: 10, align: "right", text: (r) => fmtPrice(r.spot) },
   { title: "ATM IV", width: 8, align: "right", text: (r) => pct(r.atm_iv) },
   { title: "IV RANK", width: 8, align: "right", text: (r) => pct(r.iv_rank) },

@@ -19,6 +19,8 @@ export interface Family {
   icon: IconName;
   /** The first tab is what the app's tile opens. */
   tabs: FamilyTab[];
+  /** Its page has a list of its own, so the drawer shows no tabs over it. */
+  onePage?: boolean;
 }
 export interface AppGroup {
   name: string;
@@ -61,7 +63,7 @@ const DRAWER = {
   data: { name: "Data", icon: "database", tabs: [t("Query", "QRY"), t("Fields", "FLD"), t("Notebooks", "NB"), t("Import prices", "IMPORT")] },
   scripts: { name: "Scripts", icon: "code", tabs: [t("Scripts", "SCRIPT"), t("Indicator library", "IND"), t("Extensions", "EXT")] },
 
-  help: { name: "Help", icon: "help", tabs: [t("Help", "HELP"), t("All functions", "FUNC"), t("Shortcuts", "SHORTCUTS")] },
+  help: { name: "Help", icon: "help", tabs: [t("Help", "HELP"), t("All functions", "FUNC"), t("Shortcuts", "SHORTCUTS")], onePage: true },
   settings: { name: "Settings", icon: "gear", tabs: [t("Settings", "SETTINGS"), t("Saved layouts", "LAYOUT"), t("Ready-made layouts", "TMPL")] },
   connections: { name: "Connections", icon: "plug", tabs: [t("API keys", "APIKEYS"), t("Data sources", "SOURCES"), t("Kite", "KITE")] },
   system: { name: "System", icon: "monitor", tabs: [t("Jobs", "JOBS"), t("Speed", "PERF"), t("Log", "LOG")] },

@@ -16,7 +16,7 @@ from ..options import chain as ch
 from ..options import tables as ot
 from ..research.table import col, head, payload, section
 from . import FIXTURE_LABEL
-from .session import EXPIRED_MESSAGE, IST, KEY_REQUIRED_MESSAGE, LOGGED_OUT_MESSAGE
+from .session import IST
 from .symbols import FUTURE_SPOT_EXCHANGES, derivative_root, spot_key
 
 COMPUTED = "COMPUTED HERE (BLACK-SCHOLES), NOT VENDOR"
@@ -43,8 +43,8 @@ def today_ist(now_epoch: float) -> str:
     return datetime.fromtimestamp(now_epoch, IST).strftime("%Y-%m-%d")
 
 
-def source_label(fixtures: bool) -> str:
-    return f"KITE ({FIXTURE_LABEL})" if fixtures else "KITE CONNECT (ZERODHA)"
+def source_label(fixtures: bool, session) -> str:
+    return f"KITE ({FIXTURE_LABEL})" if fixtures else session.label
 
 
 def gate(session, symbol: str, fn: str, fixtures: bool) -> dict | None:
@@ -52,10 +52,10 @@ def gate(session, symbol: str, fn: str, fixtures: bool) -> dict | None:
     st = session.state
     if st == "OK":
         return None
-    status = {"NO KEY": KEY_REQUIRED_MESSAGE, "LOGGED OUT": LOGGED_OUT_MESSAGE, "KITE LOGIN EXPIRED": EXPIRED_MESSAGE}[st]
+    status = session.message() or st
     key_required = [{"key": "KITE_API_KEY", "what": WHAT[fn]}] if st == "NO KEY" else []
-    return payload(symbol, f"{fn.upper()} {symbol}", [head("KITE", status)], [], [f"{WHAT[fn]} NEED A KITE CONNECT LOGIN: {status}"],
-                   source_label(fixtures) if st != "NO KEY" else None, key_required, status=status)
+    return payload(symbol, f"{fn.upper()} {symbol}", [head("KITE", status)], [], [f"{WHAT[fn]} NEED A KITE LOGIN: {status}"],
+                   source_label(fixtures, session) if st != "NO KEY" else None, key_required, status=status)
 
 
 def contract_of(inst: dict, quote: dict | None) -> dict:
@@ -162,7 +162,7 @@ async def omon(session, client, instruments, symbol: str, now_epoch: float, fixt
             col("c_oi", "CALL OI", "int"), col("p_mid", "PUT MID", "price"), col("p_iv", "PUT IV", "pct"),
             col("p_oi", "PUT OI", "int")], ot.strads(calls, puts)),
     ]
-    return payload(symbol, f"OMON {symbol} {expiry}", headline, sections, notes, source_label(fixtures), [], status="RUNNABLE")
+    return payload(symbol, f"OMON {symbol} {expiry}", headline, sections, notes, source_label(fixtures, session), [], status="RUNNABLE")
 
 
 async def futures(session, client, instruments, symbol: str, now_epoch: float, fixtures: bool) -> dict:
@@ -204,5 +204,5 @@ async def futures(session, client, instruments, symbol: str, now_epoch: float, f
         notes.append("NO KITE QUOTE FOR: " + " ".join(missing))
     if fixtures:
         notes.append(f"KITE {FIXTURE_LABEL}: INVENTED VALUES IN THE DOCUMENTED LAYOUT, NOT MARKET DATA")
-    return payload(symbol, f"CT {symbol}", headline, [sec], notes, source_label(fixtures), [], status="RUNNABLE")
+    return payload(symbol, f"CT {symbol}", headline, [sec], notes, source_label(fixtures, session), [], status="RUNNABLE")
 

@@ -11,6 +11,8 @@ import { useStore } from "../state/store";
 import { focusPanel, workspace } from "../state/workspace";
 import { editChart, run } from "./actions";
 import { ChartSettings } from "./ChartSettings";
+import { openPart } from "./company";
+import { partsFor } from "./pages";
 import { openDialog } from "./Dialog";
 import { DrawBar } from "./DrawBar";
 import { Grab } from "./Grab";
@@ -21,6 +23,7 @@ import { QuickLength } from "./QuickLength";
 import { openSide, settingsFor } from "./state";
 import { openCharts, tellBar } from "./charts";
 import { openTicket } from "./ticketStore";
+import { Measure, measuring } from "./Measure";
 import { boxZoom } from "./zoom";
 import { useLive } from "./useLive";
 
@@ -86,7 +89,7 @@ function Legend(props: ChartOverlayProps) {
       <div className="st-lg-1">
         {look.title && (
           <>
-            <b>{q?.name ?? symbol}</b>
+            {partsFor(symbol).some((g) => g.name === "Overview") ? <button type="button" className="st-lg-c" title={`About ${q?.name ?? symbol}`} onClick={() => openPart(symbol, "DES")}>{q?.name ?? symbol}</button> : <b>{q?.name ?? symbol}</b>}
             <span>{[interval && intervalLabel(interval).replace(/^D$/, "1D"), q?.exchange].filter(Boolean).map((x) => " · " + x)}</span>
           </>
         )}
@@ -245,8 +248,10 @@ export function ChartOverlay(props: ChartOverlayProps) {
   const typed = useStore(typedLength, (t) => (t?.panelId === props.panelId ? t.text : null));
   const boxing = useStore(boxZoom, (id) => id === props.panelId);
   useEffect(() => () => boxZoom.set((id) => (id === props.panelId ? null : id)), [props.panelId]);
+  const ruler = useStore(measuring, (id) => id === props.panelId);
   const brush = placing?.kind === "BRUSH";
   const tip = boxing ? "Draw a box around what you want to see"
+    : ruler ? "Press at one date and pull to another to see the change"
     : armed ? "Click the chart at the price for the alert"
       : !placing ? null
         : brush ? "Brush: hold the mouse button and draw"
@@ -256,8 +261,9 @@ export function ChartOverlay(props: ChartOverlayProps) {
   return (
     <div ref={root} className="st-ov">
       {(boxing || brush) && <Grab chart={props} tool={boxing ? "zoom" : "brush"} />}
+      <Measure chart={props} />
       <Legend {...props} />
-      {tip && <div className="st-tip" data-testid={boxing ? "zoom-tip" : placing ? "gp-draw-mode" : "chart-armed"}>{tip} · <kbd>Esc</kbd> {brush ? "ends" : "cancels"}</div>}
+      {tip && <div className="st-tip" data-testid={boxing ? "zoom-tip" : ruler ? "measure-tip" : placing ? "gp-draw-mode" : "chart-armed"}>{tip} · <kbd>Esc</kbd> {brush ? "ends" : "cancels"}</div>}
       {selected && !placing && <DrawBar key={selected.id} chart={props} drawing={selected} />}
       {typed !== null && <QuickLength chart={props} first={typed} />}
       {props.place.away && <button type="button" className="st-end" aria-label="Go to the newest candle" title="Go to the newest candle" onClick={() => props.chart.current?.toEnd()}><Icon name="toEnd" size={22} /></button>}

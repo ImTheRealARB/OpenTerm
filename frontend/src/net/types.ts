@@ -896,6 +896,14 @@ export interface KiteStatus {
   expires_note?: string | null;
 }
 
+/** Zerodha's command-line program as a price source. `state`: OFF, NOT INSTALLED, UNCHECKED, SIGNED OUT, LOGIN EXPIRED or OK. */
+export interface KiteCliStatus {
+  enabled: boolean;
+  installed: boolean;
+  state: string;
+  message: string | null;
+}
+
 // ---------------------------------------------------------------------------
 // News alerts (newsAlertsApi)
 // ---------------------------------------------------------------------------

@@ -19,8 +19,8 @@ import { startVisibleInterval } from "./visibleInterval";
 
 const COLUMNS: Column<Coin>[] = [
   { title: "#", width: 3, align: "right", text: (r) => (r.rank == null ? "" : String(r.rank)), color: () => "dim" },
-  { title: "COIN", width: 6, text: (r) => r.symbol, color: () => "acc" },
-  { title: "NAME", width: 16, text: (r) => r.name ?? "", color: () => "dim" },
+  { title: "COIN", width: 6, link: (r) => `${r.symbol}-USD`, text: (r) => r.symbol, color: () => "acc" },
+  { title: "NAME", width: 16, link: (r) => `${r.symbol}-USD`, text: (r) => r.name ?? "", color: () => "dim" },
   { title: "PRICE", width: 13, align: "right", text: (r) => fmtPrice(r.price) },
   { title: "1H%", width: 7, align: "right", text: (r) => fmtPct(r.change_pct_1h), color: (r) => dirColor(r.change_pct_1h) },
   { title: "24H%", width: 7, align: "right", text: (r) => fmtPct(r.change_pct_24h), color: (r) => dirColor(r.change_pct_24h) },

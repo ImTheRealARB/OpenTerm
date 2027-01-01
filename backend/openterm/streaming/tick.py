@@ -39,6 +39,7 @@ SOURCES: tuple[TickSource, ...] = (
     TickSource("p", None, "yahoo poll", "YAHOO POLL"),                # REST poll of Yahoo (the fallback when the stream is down)
     TickSource("a", "alpaca:iex", "alpaca iex", "RT IEX"),            # Alpaca's latest IEX trades
     TickSource("k", "kite:ticker", "kite", "RT KITE"),                # Zerodha Kite ticker
+    TickSource("c", "kite_cli", "kite cli", "RT KITE CLI"),           # Zerodha's command-line program, asked every 2 seconds
     TickSource("s", "synthetic", "synthetic", "SYNTHETIC"),           # SYN0000-SYN9999 test data, always labelled on screen
 )
 

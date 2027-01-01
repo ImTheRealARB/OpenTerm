@@ -12,7 +12,7 @@ test("a brand-new user starts in GUI mode, and it stays after a reload", async (
   await api(page);
   await page.goto("/");
   await expect(page.getByTestId("studio-main-menu")).toBeVisible();
-  await expect(page.getByTestId("studio-tabs")).toContainText("HOME");
+  await expect(page.getByTestId("studio-tabs")).toContainText("Home page");
   await page.reload();
   await expect(page.getByTestId("studio-main-menu")).toBeVisible();
 });

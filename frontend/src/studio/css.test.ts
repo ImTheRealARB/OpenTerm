@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
  */
 // Read through Node directly, as settings/themes.test.ts does (vitest blanks CSS imports, and there is no @types/node).
 const nodeFs = (globalThis as unknown as { process: { getBuiltinModule(id: string): { readFileSync(p: URL, enc: string): string } } }).process.getBuiltinModule("node:fs");
-const css = nodeFs.readFileSync(new URL("./studio.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = ["./studio.css", "./prefs/prefs.css"].map((f) => nodeFs.readFileSync(new URL(f, import.meta.url), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
 
 describe("studio.css", () => {
   it("has no blur, gradient, transition or animation", () => {

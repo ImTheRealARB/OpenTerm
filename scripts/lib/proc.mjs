@@ -48,12 +48,12 @@ export function portBusy(port) {
   return Promise.all([probe("127.0.0.1"), probe("::1")]).then((r) => r.some(Boolean));
 }
 
-/** Names the busy ports among `ports`, or "" when all are free. Playwright (4173) and the unmocked e2e requests (8000) need them. */
+/** Names the busy ports among `ports`, or "" when all are free. Playwright needs 4173. */
 export async function busyPorts(ports) {
   const busy = [];
   for (const p of ports) if (await portBusy(p)) busy.push(p);
   return busy.length
-    ? `port ${busy.join(", ")} already in use (another worktree's preview or backend?): Playwright would silently test that build. Stop it and rerun.`
+    ? `port ${busy.join(", ")} already in use (another worktree's preview?): Playwright would silently test that build. Stop it and rerun.`
     : "";
 }
 

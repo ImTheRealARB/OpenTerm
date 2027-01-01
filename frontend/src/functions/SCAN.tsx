@@ -23,7 +23,7 @@ import { useTaskPoll } from "./useTaskPoll";
 
 function columns(res: ScanResult): Column<ScanRow>[] {
   return [
-    { title: "SYMBOL", width: 12, text: (r) => r.symbol, color: (r) => (r.matched ? "acc" : "fg") },
+    { title: "SYMBOL", width: 12, link: (r) => r.symbol, text: (r) => r.symbol, color: (r) => (r.matched ? "acc" : "fg") },
     { title: "MATCH", width: 6, text: (r) => (r.matched ? "YES" : r.valid ? "NO" : "—"), color: (r) => (r.matched ? "up" : "dim") },
     { title: "BAR", width: 11, text: (r) => r.date ?? "—", color: () => "dim" },
     { title: "CLOSE", width: 11, align: "right", text: (r) => fmtPrice(r.close) },

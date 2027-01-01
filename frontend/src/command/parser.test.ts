@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCommand } from "./parser";
+import { listedSymbol } from "./markets";
 import { fuzzyRank, fuzzyScore } from "./fuzzy";
 
 const FNS = new Set(["GP", "DES", "N", "WEI", "HELP", "FRED", "Q"]);
@@ -50,5 +51,11 @@ describe("fuzzy", () => {
     expect(fuzzyScore("gp", "GP")).toBeGreaterThan(fuzzyScore("gp", "GPX"));
     expect(fuzzyScore("xz", "GP")).toBe(-1);
     expect(fuzzyRank("de", ["HELP", "DES", "MODE"], (s) => s, 2)).toEqual(["DES", "MODE"]);
+  });
+});
+
+describe("listedSymbol", () => {
+  it("writes a share class the way every screen takes it, and leaves the rest alone", () => {
+    expect(["BRK/B", "JPM^C", "AAPL", "TCS.NS", "^GSPC"].map(listedSymbol)).toEqual(["BRK-B", "JPM-PC", "AAPL", "TCS.NS", "^GSPC"]);
   });
 });

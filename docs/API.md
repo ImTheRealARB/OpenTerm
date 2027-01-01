@@ -96,4 +96,7 @@ Expand the column to see the fields. **Refresh All** pulls fresh numbers while O
 ## Not covered here
 
 Kite (Indian broker data) has its own read-only routes under `/api/kite/*` and needs a login made today.
+`GET /api/kite/cli` says whether Zerodha's `kite` program is found, turned on and signed in (`?check=1` asks the program again).
+`POST /api/kite/cli/login` opens the program's own sign-in window on this computer. It takes and returns no login details.
+`GET /api/llm/models?provider=` lists the models an AI service offers now. Each has its price in US dollars per million tokens (`input`, `output`, null when not known) and `sees` (reads pictures). `plan` is `key`, `subscription` or `local`. It answers requests from this computer only.
 The AI desk routes (`/api/ai/*`) stream Server-Sent Events and spend model credits, so they are documented in the OpenAPI page only.

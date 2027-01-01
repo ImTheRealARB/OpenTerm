@@ -8,6 +8,8 @@ import { useStore } from "../state/store";
 import { closeDrawer, drawerId, mainPanels, studio, useMainId } from "./state";
 import { Icon } from "./icons";
 import { gridOf } from "./grids";
+import { pageGroup } from "./pages";
+import { isChart } from "./route";
 import { useLive } from "./useLive";
 
 /** Up / down class of a change. */
@@ -19,16 +21,19 @@ function Tab({ id, ids, on }: { id: number; ids: number[]; on: boolean }) {
   const symbol = showsSecurity(v) ? v.security?.symbol : undefined;
   const q = useLive(symbol ? [symbol] : []).get(symbol ?? "");
   const name = symbol ?? (v.fn === "HELP" ? "Help" : v.fn ? shortTitle(FUNCTIONS.get(v.fn)?.title ?? v.fn) : "New tab");
-  const p = q && !q.error ? price(q) : null;
+  // Plain words tell two tabs of one company apart: "TCS.NS" with its price is the chart, "TCS.NS Financials" its page. The code is
+  // beside the title of the screen itself, and here in the tooltip.
+  const part = symbol && !isChart(v.fn) ? pageGroup(v.fn)?.name ?? shortTitle(FUNCTIONS.get(v.fn!)?.title ?? v.fn!) : undefined;
+  const p = q && !q.error && !part ? price(q) : null;
   return (
     <span className={"st-tab" + (on ? " on" : "")} data-panel-tab={id}>
-      <button type="button" role="tab" aria-selected={on} className="st-tab-n" onClick={() => focusPanel(id)}>
-        {v.fn && <i className="st-code">{v.fn}</i>}
+      <button type="button" role="tab" aria-selected={on} className="st-tab-n" title={[symbol, v.fn].filter(Boolean).join(" ") || undefined} onClick={() => focusPanel(id)}>
         <b>{name}</b>
+        {part && <span>{part}</span>}
         {symbol && p !== null && <span className={dir(pct(q!))}>{priceOf(symbol)(p)} {fmtPct(pct(q!))}</span>}
         {ids.length > 1 && <span className="st-dim">{ids.length} charts</span>}
       </button>
-      <button type="button" className="st-tab-x" aria-label={`Close tab ${name}`} onClick={() => ids.forEach((x) => closePanel(x))}>
+      <button type="button" className="st-tab-x" aria-label={`Close tab ${part ? `${name} ${part}` : name}`} onClick={() => ids.forEach((x) => closePanel(x))}>
         <Icon name="close" size={18} />
       </button>
     </span>

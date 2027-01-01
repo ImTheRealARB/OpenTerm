@@ -48,7 +48,7 @@ def test_the_ranking_puts_deeper_real_time_sources_above_yahoo():
 
 def test_rank_of_reports_position_and_reasons():
     r = rank_of("yahoo")
-    assert r["history"]["rank"] == 3 and r["history"]["of"] == len(HIERARCHY["history"]) and r["quotes"]["rank"] == 2
+    assert r["history"]["rank"] == 4 and r["history"]["of"] == len(HIERARCHY["history"]) and r["quotes"]["rank"] == 3
     assert "20 years" in r["history"]["depth"]
     assert rank_of("gdelt") == {}
 
@@ -139,7 +139,7 @@ def test_http_history_limits_report_what_the_best_source_can_do(client):
 
 def test_http_sources_lists_where_each_provider_sits_in_the_hierarchy(client):
     rows = {p["name"]: p for p in client.get("/api/sources").json()["providers"]}
-    assert rows["kite"]["hierarchy"]["history"]["rank"] == 1 and rows["yahoo"]["hierarchy"]["quotes"]["rank"] == 2
+    assert rows["kite"]["hierarchy"]["history"]["rank"] == 1 and rows["yahoo"]["hierarchy"]["quotes"]["rank"] == 3
     assert rows["gdelt"]["hierarchy"] == {}
 
 

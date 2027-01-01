@@ -8,7 +8,7 @@
 import { fail } from "../command/status";
 import { closePanel, currentView, focusPanel, navigate, panelOrder, setLayoutListener, setPanelRouter, splitOrSay, workspace, type WorkspaceState } from "../state/workspace";
 import { createStore, loadJSON, saveJSON, useStore } from "../state/store";
-import { isPage } from "./pages";
+import { onPage } from "./pages";
 import { isChart, route } from "./route";
 
 interface StudioState {
@@ -104,9 +104,9 @@ function ensure(place: "drawer" | "dock"): number | null {
 }
 
 /** The tab of the symbol page: the one that is open, else a new one. */
-function ensurePage(): number | null {
+export function pageTab(): number | null {
   const w = workspace.get();
-  const open = mainPanels(w).find((id) => isPage(currentView(w.panels[id]).fn));
+  const open = mainPanels(w).find((id) => onPage(w.panels[id].views.slice(0, w.panels[id].pos + 1).map((v) => v.fn)));
   if (open !== undefined) return open;
   focusPanel(mainId());
   const id = splitOrSay("v", fail);
@@ -152,7 +152,7 @@ function routeFrom(from: number, fn: string | undefined): number | null {
   const chartTab = mainPanels(w).find((id) => isChart(currentView(w.panels[id]).fn));
   const at = from === drawerId(w) ? "drawer" : from === dockId(w) ? "dock" : "main";
   const to = route({ at, current: currentView(w.panels[from]).fn, fn, main: mainId(w), mainFn: currentView(w.panels[mainId(w)]).fn, chartTab });
-  return to === "stay" ? from : to === "page" ? ensurePage() : typeof to === "string" ? ensure(to) : to;
+  return to === "stay" ? from : to === "page" ? pageTab() : typeof to === "string" ? ensure(to) : to;
 }
 
 /**

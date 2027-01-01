@@ -82,6 +82,7 @@ export function sectionColumns<R>(cols: Column<R>[]): Column<Sectioned<R>>[] {
     text: (r) => (isSection(r) ? (i === 0 ? r.section : "") : c.text(r)),
     color: (r) => (isSection(r) ? "acc" : (c.color?.(r) ?? "fg")),
     flash: c.flash && ((r, f) => (isSection(r) ? null : c.flash!(r, f))),
+    link: c.link && ((r) => (isSection(r) ? undefined : c.link!(r))),
     draw: c.draw && ((ctx, r, ...rest) => (isSection(r) ? undefined : c.draw!(ctx, r, ...rest))),
   }));
 }

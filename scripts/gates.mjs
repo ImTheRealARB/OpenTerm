@@ -1,7 +1,7 @@
 // Runs the six gates (ruff, tsc, eslint, pytest, vitest, playwright) and prints one PASS/FAIL line each with its time.
 //   Stage 1, cheap and fail fast: ruff + tsc + eslint (React hooks rules only) run side by side (a few seconds). If either fails, the heavy suites are skipped.
 //   Stage 2, heavy: pytest + vitest run side by side, then Playwright once they finish (default since 2026-11-05: run all three at
-//   once and 1-2 random e2e tests flaked per run on the user's laptop; --parallel restores that, about 10 s faster). Playwright needs ports 4173 (preview) and 8000 (unmocked requests) free: that is
+//   once and 1-2 random e2e tests flaked per run on the user's laptop; --parallel restores that, about 10 s faster). Playwright needs port 4173 (preview) free; unmocked requests go to a closed port (frontend/playwright.config.ts): that is
 //   checked first, and a busy port fails the e2e gate instead of silently testing another worktree's build.
 // Usage: node scripts/gates.mjs [--skip=e2e,pytest] [--keep-going] [--parallel] [--list]
 //   --keep-going  run the heavy suites even when ruff, tsc or eslint failed
@@ -24,7 +24,7 @@ const ALL = [
   // React hooks rules only (frontend/eslint.config.js), audit G-2: a few seconds, so it is a fail-fast stage-1 check
   { id: "eslint", stage: 1, cwd: "frontend", cmd: npx, args: ["eslint", "."] },
   { id: "vitest", stage: 2, cwd: "frontend", cmd: npx, args: ["vitest", "run"] },
-  { id: "e2e", stage: 2, cwd: "frontend", cmd: npx, args: ["playwright", "test"], env: { CI: "1" }, ports: [4173, 8000] },
+  { id: "e2e", stage: 2, cwd: "frontend", cmd: npx, args: ["playwright", "test"], env: { CI: "1" }, ports: [4173] },
 ];
 const GATES = ALL.filter((g) => !skip.has(g.id));
 const cheap = GATES.filter((g) => g.stage === 1);

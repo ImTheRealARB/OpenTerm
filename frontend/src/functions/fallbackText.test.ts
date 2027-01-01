@@ -17,6 +17,8 @@ describe("fallbackText", () => {
   it("is a sentence in GUI mode, and says when a login helps", () => {
     expect(plainFallback(["kite"], { kite: "KITE LOGIN EXPIRED: run KITE LOGIN" }, "yahoo")).toEqual({ text: "Kite login expired. Prices are from Yahoo.", login: true });
     expect(plainFallback(["kite"], { kite: "KITE LOGGED OUT: run KITE LOGIN" }, "yahoo")).toEqual({ text: "Kite logged out. Prices are from Yahoo.", login: true });
+    expect(plainFallback(["kite_cli"], { kite_cli: "KITE CLI NOT SIGNED IN: run kite auth login in a terminal" }, "yahoo")).toEqual({ text: "You are not signed in to Kite. Prices are from Yahoo.", login: true });
+    expect(plainFallback(["kite_cli"], { kite_cli: "KITE CLI LOGIN EXPIRED: run kite auth login in a terminal" }, "yahoo")).toEqual({ text: "Kite login expired. Prices are from Yahoo.", login: true });
     expect(plainFallback(["yahoo"], undefined, "nasdaq")).toEqual({ text: "Yahoo did not answer. Prices are from Nasdaq.", login: false });
     expect(plainFallback([], undefined, "yahoo")).toBeNull();
   });

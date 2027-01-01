@@ -179,17 +179,23 @@ async def lifespan(app: FastAPI):
     alpaca = router.providers.get("alpaca")
     iex = IexPoller(emit, alpaca, prev_close) if alpaca is not None and not settings.openterm_fixtures else None
     # Phase 15: Zerodha Kite Connect (read-only). The key store is built here so the Kite session and ticker exist before the hub.
+    from .kite.cli import CliSession
     from .kite.session import KiteSession
     from .kite.ws import KiteTicker
 
     store = keys.from_settings(settings)
     kite = router.providers["kite"]
     kite.attach(KiteSession(store), db)
+    kite_cli = kite.stand_in = router.providers["kite_cli"]
+    kite_cli.attach(CliSession())
     router.providers["nse_archive"].attach(db)  # Phase 19 step 9: day files are kept in the kv table
     ticker = KiteTicker(emit, kite.session, kite.instruments, prev_close) if not settings.openterm_fixtures else None
-    hub = Hub(yahoo, poller, synthetic, on_tick=service.apply_tick, iex=iex, kite=ticker)
+    from .streaming.kite_cli import KiteCliPoller
+
+    cli_poll = KiteCliPoller(emit, kite_cli, ticker) if not settings.openterm_fixtures else None
+    hub = Hub(yahoo, poller, synthetic, on_tick=service.apply_tick, iex=iex, kite=ticker, kite_cli=cli_poll)
     hub_ref.append(hub)
-    for part in (yahoo, poller, synthetic, iex, ticker, hub):
+    for part in (yahoo, poller, synthetic, iex, ticker, cli_poll, hub):
         if part:
             part.start()
 
@@ -197,6 +203,7 @@ async def lifespan(app: FastAPI):
 
     stored = (await SettingsStore(db).get())["settings"]
     service.india.apply_settings(stored)
+    kite_cli.apply_settings(stored)
     router.prefs = source_prefs(stored)  # SETTINGS SOURCE <capability> <provider>
     app.state.settings = settings
     app.state.service = service
@@ -335,7 +342,7 @@ async def lifespan(app: FastAPI):
         if keys_http is not http:
             await keys_http.aclose()
         await service.aclose()  # in-flight fetches and refreshes end before their HTTP client and database close (audit H-05)
-        for part in (hub, ticker, iex, synthetic, poller, yahoo):
+        for part in (hub, cli_poll, ticker, iex, synthetic, poller, yahoo):
             if part:
                 await part.stop()
         await router.providers["nse_archive"].close()
@@ -397,7 +404,7 @@ async def ws(socket: WebSocket) -> None:
               ["pong", client_ts, server_ts_ms]
               ["J", {id, kind, state, progress, msg, cached}]  (Phase 11 job progress, to every client, <= 10/s/job)
               ["A", "price" | "news", alert_id]  (Phase 20: the server fired an alert; tabs refresh their alert lists)
-    src: y = Yahoo stream, p = REST poll fallback, a = Alpaca IEX (RT IEX), k = Zerodha Kite ticker (RT KITE), s = SYNTHETIC test data.
+    src: y = Yahoo stream, p = REST poll fallback, a = Alpaca IEX (RT IEX), k = Zerodha Kite ticker (RT KITE), c = Kite CLI, s = SYNTHETIC test data.
     """
     await socket.accept()
     hub: Hub = socket.app.state.hub

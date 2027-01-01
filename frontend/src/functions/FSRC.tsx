@@ -27,8 +27,8 @@ const fmtFee = (v: number | null) => fmtNum(v, v != null && v < 0.1 ? 3 : 2);
 const fmtInt = (n: number) => n.toLocaleString("en-US");
 
 const COLUMNS: Column<FsrcRow>[] = [
-  { title: "SYMBOL", width: 8, text: (r) => r[0], color: () => "acc" },
-  { title: "NAME", width: 36, text: (r) => r[1], color: () => "dim" },
+  { title: "SYMBOL", width: 8, link: (r) => r[0], text: (r) => r[0], color: () => "acc" },
+  { title: "NAME", width: 36, link: (r) => r[0], text: (r) => r[1], color: () => "dim" },
   { title: "FEE %", width: 7, align: "right", text: (r) => fmtFee(r[2]) },
   { title: "AUM", width: 9, align: "right", text: (r) => fmtBig(r[3]) },
   { title: "CATEGORY", width: 28, text: (r) => r[4] ?? "" },

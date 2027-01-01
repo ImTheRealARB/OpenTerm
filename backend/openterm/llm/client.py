@@ -7,6 +7,7 @@ Every call checks the key (KEY REQUIRED), the price and the daily spend cap befo
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator
 
@@ -15,6 +16,7 @@ import httpx
 import orjson
 
 from .. import keys as keystore
+from ..errors import DataError
 from ..redact import redact
 from . import anthropic, openai_compat, spend
 from .events import Event
@@ -37,6 +39,56 @@ def _clean(ev: Event) -> Event:
     if ev.type == "error":
         ev.text = redact(ev.text)
     return ev
+
+
+# Words in the names of models that do not chat (they make speech, pictures or vectors). The user can still type any name.
+NOT_CHAT = re.compile(r"embed|whisper|tts|dall-e|moderation|transcri|realtime|image|audio|imagen|veo|rerank|guard", re.IGNORECASE)
+MODEL_ID = re.compile(r"^[A-Za-z0-9._:/-]{1,80}$")  # what the setting accepts (settings_store.py)
+
+
+def plan(provider: str) -> str:
+    """How a service is paid: "local" (Ollama, nothing to pay), "subscription" (a flat fee) or "key" (every call costs)."""
+    return "local" if provider == "ollama" else "subscription" if provider in FLAT_FEE else "key"
+
+
+def _listed_price(m: dict) -> tuple[float | None, float | None]:
+    """US$ per million tokens (in, out) from OpenRouter's list; None when it gives none (-1 marks a router: its price depends on its pick)."""
+    p = m.get("pricing")
+    try:
+        inp, outp = float(p["prompt"]) * 1e6, float(p["completion"]) * 1e6
+    except (KeyError, TypeError, ValueError):
+        return None, None
+    return (inp, outp) if inp >= 0 and outp >= 0 else (None, None)
+
+
+def _sees(m: dict) -> bool | None:
+    """Can it read a picture? None = the service does not say."""
+    if isinstance(kinds := (m.get("architecture") or {}).get("input_modalities") if isinstance(m.get("architecture"), dict) else None, list):
+        return "image" in kinds
+    can = m.get("capabilities")
+    return can["vision"] if isinstance(can, dict) and isinstance(can.get("vision"), bool) else None
+
+
+def model_rows(provider: str, body: object, prices: dict | None = None) -> list[dict]:
+    """A service's own model list as [{id, name, free, input, output, sees}]; input and output are US$ per million tokens, None = not known.
+    `prices` are the owner's own for this service (config.yaml), which win. OpenRouter also says which models can use tools: the AI screen needs them."""
+    rows = body if isinstance(body, list) else (body.get("data") or body.get("models") or []) if isinstance(body, dict) else []
+    out = []
+    for m in rows:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or m.get("name") or "").removeprefix("models/")
+        if not MODEL_ID.match(mid) or NOT_CHAT.search(mid):
+            continue
+        if provider == "openrouter" and "tools" not in (m.get("supported_parameters") or []):
+            continue
+        own = (prices or {}).get(mid)
+        inp, outp = (float(own.get("input", 0.0)), float(own.get("output", 0.0))) if own is not None else \
+            _listed_price(m) if provider == "openrouter" else (None, None)
+        out.append({"id": mid, "name": str(m.get("display_name") or m.get("name") or mid).removeprefix("models/")[:80],
+                    "free": provider == "ollama" or (provider == "openrouter" and mid.endswith(":free")),
+                    "input": inp, "output": outp, "sees": _sees(m)})
+    return sorted(out, key=lambda x: x["name"].lower())
 
 
 class Gateway:
@@ -87,6 +139,29 @@ class Gateway:
         if provider == "openrouter":
             return (await self._openrouter_prices()).get(model)
         return None
+
+    # --- what a service offers ---
+    async def models(self, provider: str) -> list[dict]:
+        """The chat models a service offers right now, asked from the service itself (see `model_rows`). Raises DataError with the reason."""
+        if provider not in PROVIDERS:
+            raise DataError("bad_request", f"UNKNOWN LLM PROVIDER {provider.upper()[:20]}")
+        if provider == "ollama":
+            url, headers = f"{self.ollama}/api/tags", {}
+        elif provider == "openrouter":  # this list is public, so it can be read before there is a key
+            url, headers = "https://openrouter.ai/api/v1/models", {}
+        else:
+            values = await asyncio.to_thread(self.keys.get, provider)
+            if values is None:
+                raise DataError("key_required", f"KEY REQUIRED: set {keystore.KEY_SPECS[provider].fields[0]} in APIKEYS")
+            _method, url, _params, headers, _body = keystore.TESTS[provider](values)  # the key test of these services reads the same list
+        try:
+            r = await self.http.get(url, headers=headers, params={"limit": 1000} if provider == "anthropic" else None, timeout=10.0)
+            r.raise_for_status()
+            return model_rows(provider, r.json(), self.prices.get(provider))
+        except httpx.HTTPStatusError as e:
+            raise DataError("unavailable", f"{provider.upper()} ANSWERED HTTP {e.response.status_code}") from None
+        except (httpx.HTTPError, ValueError) as e:
+            raise DataError("unavailable", f"{provider.upper()} GAVE NO MODEL LIST ({type(e).__name__})") from None
 
     # --- chat ---
     async def chat(self, messages: list[dict], model: str, provider: str = "openrouter", tools: list[dict] | None = None,

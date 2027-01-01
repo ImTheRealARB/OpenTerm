@@ -24,7 +24,7 @@
   "exportCsv": ["Alt+X"],
   "grabPanel": ["Alt+P"],
   "windowMenu": ["Alt+M"],
-  "toggleMode": ["Alt+G"],
+  "toggleMode": ["Alt+G", "Alt+T"],
   "helpDrawer": ["Alt+H"],
   "sectorEquity": ["F2"],
   "sectorIndex": ["F3"],

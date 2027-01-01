@@ -52,7 +52,7 @@ This is Terminal mode. GUI mode, which OpenTerm starts in, is described below. T
 
 ### GUI, Terminal and Keyboard only mode
 
-OpenTerm has three modes. All show the same data, in the same colours. To switch, type `GUI`, `TERMINAL` or `KEYBOARD` in the command line and press `Enter`, or press `Alt+G` to go to the next mode. OpenTerm remembers your choice.
+OpenTerm has three modes. All show the same data, in the same colours. To switch, type `GUI`, `TERMINAL` or `KEYBOARD` in the command line and press `Enter`, or press `Alt+G` or `Alt+T` to go to the next mode. OpenTerm remembers your choice. If `Alt+G` does nothing, another program on your computer uses it. Use `Alt+T` then.
 
 ![GUI mode: the chart in the middle, the drawing tools on the left and the watchlist on the right](screenshots/gui-chart.png)
 
@@ -62,7 +62,7 @@ OpenTerm has three modes. All show the same data, in the same colours. To switch
   Type there to find a screen by name, or press **All screens** for the full list. The arrow keys move between the apps. Many screens have a small
   form at the top: pick an answer or type one, then press the button next to it. The arrow and the round arrow in the header save the table as CSV
   and load the data again.
-  Every tab, screen and search result shows its code in orange. Type that code to open the screen again, in any mode.
+  Every screen and search result shows its code in orange. Type that code to open the screen again, in any mode.
   Right-click the chart (or press `Shift+F10`) for its menu. The gear at the bottom right of the chart opens its settings. Click a drawing to
   change its colour, width and style. Press `Ctrl+Z` to undo a change of the chart and `Ctrl+Y` to do it again. This works in every mode.
   To draw a line, pick the line tool and click its two ends, or press the mouse button, pull and let go. The line follows the mouse while you place it.
@@ -87,8 +87,15 @@ OpenTerm has three modes. All show the same data, in the same colours. To switch
   The buttons **Strategy tester** and **Paper trading** under the chart open a panel at the bottom. Drag its top edge to change its height.
   The tester starts with the stock on the chart. The **Sell** and **Buy** boxes on the chart open an order form for simulated money.
   Set your limits first (Paper trading, Limits). Press **Review order**, read the answer, then press **Send paper order**. OpenTerm never sends a real order.
-  The screener has ready-made screens and a button to add a filter. Click a column name to sort, and double-click a stock to open its page.
-  A company page opens in its own tab, with tabs for its financials, news, forecasts and more. **See the chart** goes back to the chart.
+  The screener has ready-made screens and a button to add a filter. Click a column name to sort.
+  The tabs above the chart show everything about the company: its description, financials, news, forecasts, options, holders and more.
+  They open in a tab next to the chart. Press **Chart** to go back. On a small window, **More** lists the tabs that do not fit.
+  A company name in a table is a link. Click it to open the company, and the list stays open. Right-click it to go straight to the chart,
+  the financials, the news or the options, to add it to a list, or to set an alert.
+  For a share from India, **Screener.in** opens its page on that website in your browser. OpenTerm does not copy data from Screener.in, because its terms do not allow that.
+- **Measure a price change:** hold `Shift`, press on one date and pull to another. A box shows the change in price and in percent, the two dates, and the number
+  of bars and days. It measures from close to close. The ruler button on the left does the same. Press `Esc` to take it away. To keep the numbers on the chart,
+  draw an **Info line** (the arrow beside the line tool), or a **Price and date range** (the arrow beside the forecasting tools).
 - **Terminal mode** shows up to 9 panels side by side, as in the picture above. It has a command line at the top and a sidebar with every screen
   grouped by topic (hide it and a menu bar takes its place), and buttons on each panel.
 - **Keyboard only mode** shows only the command line and the panels. Use it when you know the codes and want more room.
@@ -96,6 +103,15 @@ OpenTerm has three modes. All show the same data, in the same colours. To switch
 ![Keyboard only mode: only the command line and the panels](screenshots/guide/terminal-mode.png)
 
 ### Help on screen
+
+In GUI mode, click **Help** at the bottom right. It has these parts:
+
+- **Start here** has a tour of the screen and the first things to try.
+- **Lessons** are short. Click **Show me** and the lesson plays on your real screen, with a frame around each thing.
+- **All functions** lists every screen, with an example for each. Click **How** to see what you can type.
+- **Shortcuts**, **Words** and **Problems** list the keys, explain market words, and say what to do when something is wrong.
+
+One search box covers all of it. In every mode:
 
 - Hover a term such as P/E or EPS to see a one-line explanation.
 - Click `?` on a panel, or press `Alt+H`, to open help for that panel.
@@ -482,14 +498,41 @@ Each value also shows its source and age. If one source fails, the next source a
 
 ## Settings, themes and API keys
 
+In GUI mode, type `SETTINGS` or choose **Settings** in the menu at the top left. Use the search box, or choose a part:
+
+| Part | What you do there |
+|---|---|
+| **Set up** | See the first steps, and which ones are done |
+| **Look** | Choose the theme, the font, the number style and the interface mode |
+| **Charts** | Choose the candle colours, the background and the grid |
+| **Logins** | Connect Zerodha, sync your holdings, or use an Alpaca paper account |
+| **AI** | Choose the AI model and a spending limit. The list puts each model under its service, with the key it uses, the plan (pay per use, subscription or free) and the price. |
+| **Keys** | See which keys are in OpenTerm, where each one is kept and whether it works. Add, test or remove a key. |
+| **Data** | Choose the sources and how often they refresh |
+| **Keyboard** | Change a shortcut, or put every setting back |
+
+You can also type a setting. This works in every mode:
+
 | Type | Effect |
 |---|---|
 | `SETTINGS` | Opens all settings: vim keys, clocks, number format, refresh rates and key bindings |
 | `THEME GREEN` | Changes the colours. Choose `AMBER`, `GREEN`, `WHITE` or `LIGHT`. |
 | `SETTINGS FONT Fira Code` | Changes the font. `SETTINGS FONT NEXT` steps through the presets. |
 | `SETTINGS KEYS` | Changes a keyboard shortcut |
-| `GUI`, `TERMINAL`, `KEYBOARD` | Switches the mode. `MODE GUI` and `SETTINGS MODE GUI` do the same. `Alt+G` goes to the next one. |
+| `GUI`, `TERMINAL`, `KEYBOARD` | Switches the mode. `MODE GUI` and `SETTINGS MODE GUI` do the same. `Alt+G` or `Alt+T` goes to the next one. |
 | `SOURCES` | Shows the health and speed of each data source |
+
+### Live prices from Zerodha
+
+Zerodha's own program `kite` gives OpenTerm live Indian prices. You do not need the paid Kite Connect app.
+
+1. Install the `kite` program from Zerodha.
+2. Open **Settings**, then **Logins**, and click **Turn on** at the Zerodha program. In the other modes, type `SETTINGS KITECLI ON`.
+3. Click **Sign in**. A terminal window of the `kite` program opens.
+4. Type your details in that window. OpenTerm never sees them.
+
+Zerodha ends the login once a day. Until you sign in again, Yahoo answers. OpenTerm only reads prices from the program. It never
+places an order.
 
 ### API keys
 
@@ -499,6 +542,9 @@ OpenTerm works with no API keys. A key adds more data or features. To add one:
 2. Select the provider and press `Enter`.
 3. Paste the key into the masked field.
 4. Press `T` to test the key.
+
+In GUI mode, the page lists your keys first. OpenTerm tests a key once when you open the page. **Works** means that the service took the key. **Refused** means
+that it did not. **Check all now** tests every key again. A key that is set on the computer itself goes before a key that you save in OpenTerm.
 
 Press `O` on a provider to open its sign-up page. OpenTerm keeps keys in your computer's secure store. Never type a key
 in the command line.
@@ -529,7 +575,7 @@ Press `?` in OpenTerm for the full list. Change any shortcut with `SETTINGS KEYS
 | `F5` | Refresh the focused panel |
 | `Ctrl+S` / `Ctrl+O` | Save the layout again / open a layout |
 | `Alt+M` | Open the window menu |
-| `Alt+G` | Go to the next mode: Keyboard only, GUI, Terminal |
+| `Alt+G` or `Alt+T` | Go to the next mode: Keyboard only, GUI, Terminal |
 | `Alt+H` | Open help for the focused panel (Terminal mode) |
 | `Alt+X` | Export the focused table to CSV |
 | `Alt+P` | Copy a picture of the focused panel |
@@ -721,6 +767,8 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 
 | Code | What it does | Try |
 |---|---|---|
+| `FIL` | Lists the filings of a company: SEC filings for the US, NSE announcements for India. `SEC` does the same. | `AAPL FIL 10-K` |
+| `SEC` | Works the same as FIL. | `AAPL SEC` |
 | `FIL` / `SEC` | Lists a company's SEC filings. For an Indian company it lists the announcements it sent to NSE. | `RELIANCE.NS FIL` |
 | `OWN` | Shows the shares that insiders (officers, directors, promoters) bought and sold. | `AAPL OWN` |
 | `HDS` | Shows who owns a company. For an Indian company it shows promoters, foreign funds and Indian funds by quarter. | `RELIANCE.NS HDS` |

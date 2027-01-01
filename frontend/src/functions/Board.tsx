@@ -31,8 +31,8 @@ function columns(def: BoardDef, gui = false): Column<BRow>[] {
   const num = def.rates ? fmtRate : fmtPrice;
   const signed = (v: number | null) => (v == null ? fmtChg(v) : (v > 0 ? "+" : "") + num(v));
   const col = {
-    name: { title: "NAME", width: 20, text: (r) => r.section ?? r.label, color: () => "fg" },
-    security: { title: "SECURITY", width: 11, text: (r) => r.symbol, color: (r) => (r.error ? "err" : "dim") },
+    name: { title: "NAME", width: 20, link: (r) => (r.section ? undefined : r.symbol), text: (r) => r.section ?? r.label, color: () => "fg" },
+    security: { title: "SECURITY", width: 11, link: (r) => (r.section ? undefined : r.symbol), text: (r) => r.symbol, color: (r) => (r.error ? "err" : "dim") },
     src: { title: "SRC", width: 9, text: srcText, color: srcColor },
     last: { title: "LAST", width: 12, align: "right", text: (r) => num(price(r)), color: lastColor, flash: lastFlash },
     // One-letter data status after the last value: d = delayed, c = close, blank = real time or unknown (rules: components/microGraphics.ts).

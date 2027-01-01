@@ -458,6 +458,8 @@ test("BT EDIT: the server's reason for refusing code is shown on its line and no
   await expect(panel(page).locator(".grid .sr")).toContainText("SMA CROSSOVER");
   await page.keyboard.press("Enter");
   await expect(box(page)).toContainText("class SignalEngine");
+  // The live check of the new code answers "ok" here (the mock), and takes a mark away when it comes after the save: let it answer first.
+  await expect.poll(() => posts.some((x) => x.url === "/api/bt/check")).toBe(true);
   // The editor's keys can register a moment after its text appears (CLAUDE.md gotcha; lost once on a loaded CI runner):
   // retry Ctrl+Enter until the refusal shows. A repeat is harmless, the save is refused every time.
   await expect(async () => {

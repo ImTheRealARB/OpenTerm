@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockOrders } from "./ordersMock";
 import { env, now, T } from "./p19util";
-import { drawer, main, setup } from "./studioUtil";
+import { chartArgs, drawer, legend, main, setup } from "./studioUtil";
 
 /** The GUI shell's bottom panel (strategy tester, paper trading), order ticket, screener and symbol pages. Mocked routes only. */
 
@@ -220,8 +220,38 @@ test("screener: a click on a title sorts, a double click opens the stock's page"
   await expect.poll(() => eqsArgs(page)).toBe("SORT=+NAME");
   await grid.click({ position: { x: 90, y: 8 } });
   await expect.poll(() => eqsArgs(page)).toBe("SORT=-NAME");
-  await grid.dblclick({ position: { x: 20, y: 36 } });
+  await grid.dblclick({ position: { x: 330, y: 36 } }); // a number, not the name: that is a link (next test)
   await expect(page.getByTestId("symbol-head")).toContainText("NVDA");
+});
+
+test("a name in a table is a link: a click opens the company beside the list, a right click its menu", async ({ page }) => {
+  await openScreener(page);
+  const bar = page.getByTestId("screener-bar");
+  await expect(bar).toContainText("3 of 3 stocks");
+  const grid = drawer(page).locator(".panel canvas").first();
+  const head = page.getByTestId("symbol-head");
+  const cursor = () => grid.evaluate((el) => (el as HTMLElement).style.cursor);
+  await grid.hover({ position: { x: 20, y: 36 } });
+  expect(await cursor()).toBe("pointer");
+  await grid.hover({ position: { x: 330, y: 36 } });
+  expect(await cursor()).toBe("");
+  await grid.click({ position: { x: 330, y: 36 } }); // the rest of the row still only selects
+  await expect(head).toHaveCount(0);
+  await grid.click({ position: { x: 20, y: 36 } });
+  await expect(head).toHaveCount(1);
+  const first = await head.locator(".st-chip").first().innerText();
+  await expect(bar).toBeVisible(); // the list stays, and the next name changes the same page
+  await grid.click({ position: { x: 20, y: 75 } });
+  await expect(head.locator(".st-chip").first()).not.toHaveText(first);
+  await expect(page.getByTestId("studio-tabs").getByRole("tab")).toHaveCount(2);
+  await grid.click({ button: "right", position: { x: 20, y: 36 } });
+  await page.getByTestId("studio-menu").getByRole("menuitem", { name: "Financials" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "FA");
+  await expect(head.locator(".st-chip").first()).toHaveText(first);
+  await grid.click({ button: "right", position: { x: 20, y: 36 } });
+  await page.getByTestId("studio-menu").getByRole("menuitem", { name: "Chart" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "GP");
+  await expect(page.getByTestId("studio-tabs").getByRole("tab")).toHaveCount(2);
 });
 
 test("screener: ready-made screens and the market switch", async ({ page }) => {
@@ -236,6 +266,46 @@ test("screener: ready-made screens and the market switch", async ({ page }) => {
 
 // --- Symbol page ---
 
+test("the chart has the company's tabs over it, and its way back keeps the chart as it was", async ({ page }) => {
+  const { errors } = await setup(page);
+  const tabs = page.getByTestId("company-tabs");
+  await expect(tabs.getByRole("tab", { name: "Chart" })).toHaveAttribute("aria-selected", "true");
+  await tabs.getByRole("tab", { name: "Financials" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "FA");
+  await expect(page.getByTestId("symbol-head")).toContainText("AAPL");
+  await tabs.getByRole("tab", { name: "Options" }).click(); // a part of the page too, not a drawer
+  await expect(main(page)).toHaveAttribute("data-fn", "OMON");
+  await expect(page.getByTestId("symbol-head")).toBeVisible();
+  await expect(drawer(page)).toHaveCount(0);
+  await tabs.getByRole("tab", { name: "Chart" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "GP");
+  expect(await chartArgs(page)).toBe("SMA20");
+  // News straight from the chart: the page opens on it, with its head.
+  await page.getByTestId("studio-tabs").getByRole("button", { name: /^Close tab/ }).nth(1).click();
+  await tabs.getByRole("tab", { name: "News" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "CN");
+  await expect(page.getByTestId("symbol-head")).toBeVisible();
+  // The name on the chart leads to the overview.
+  await tabs.getByRole("tab", { name: "Chart" }).click();
+  await legend(page).getByRole("button", { name: /AAPL|Apple/ }).first().click();
+  await expect(main(page)).toHaveAttribute("data-fn", "DES");
+  expect(errors).toEqual([]);
+});
+
+test("on a narrow screen the tabs that do not fit are under More, and the open one is in sight", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 800 });
+  await setup(page);
+  const more = page.getByTestId("company-more");
+  await expect(page.getByTestId("company-tabs")).toBeVisible();
+  await expect(more).toHaveCount(0); // all fit
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await more.click();
+  await page.getByTestId("studio-menu").getByRole("menuitem", { name: "Price history" }).click();
+  await expect(main(page)).toHaveAttribute("data-fn", "HIST");
+  await expect(page.getByTestId("company-tabs").getByRole("tab", { name: "Price history" })).toBeInViewport({ ratio: 1 });
+  await expect(more).toBeVisible();
+});
+
 test("a company opens in a tab of its own; its tabs move inside it, and the chart stays where it was", async ({ page }) => {
   const { errors } = await setup(page);
   await cmd(page, "AAPL DES");
@@ -245,6 +315,9 @@ test("a company opens in a tab of its own; its tabs move inside it, and the char
   const tabs = page.getByTestId("studio-tabs").getByRole("tab");
   await expect(tabs).toHaveCount(2);
   await expect(page.getByTestId("symbol-chart")).toBeVisible();
+  // Words, not codes, tell the two tabs of one company apart.
+  await expect(tabs.first()).toHaveText(/^AAPL\s*[\d.,]+ /);
+  await expect(tabs.nth(1)).toHaveText("AAPLOverview");
   await page.getByTestId("symbol-chart").getByRole("button", { name: /5 years/ }).click();
   await expect(page.getByTestId("symbol-chart").getByRole("button", { name: /5 years/ })).toHaveAttribute("aria-pressed", "true");
   await head.getByRole("tab", { name: "Financials" }).click();
@@ -259,7 +332,7 @@ test("a company opens in a tab of its own; its tabs move inside it, and the char
   await head.getByRole("tab", { name: "Financials" }).click();
   await expect(main(page)).toHaveAttribute("data-fn", "SCORE");
   await expect(tabs).toHaveCount(2);
-  await head.getByRole("button", { name: "See the chart" }).click();
+  await head.getByRole("tab", { name: "Chart" }).click();
   await expect(main(page)).toHaveAttribute("data-fn", "GP");
   await expect(tabs).toHaveCount(2);
   // Another company reuses the page's tab.

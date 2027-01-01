@@ -13,7 +13,7 @@
 //     Playwright runs a spec when it was changed, imports a changed helper, or names a function code (CENB ...) whose panel the change
 //     reaches; a change that reaches the app shell (App.tsx, main.tsx) runs every spec. Backend-only changes skip Playwright (mocked).
 //   config files (pyproject, lockfiles, tsconfig, vite config, conftest) run everything of that side.
-// Stages: ruff + tsc + eslint side by side and fail fast; then pytest + vitest side by side; then Playwright (needs ports 4173 and 8000 free).
+// Stages: ruff + tsc + eslint side by side and fail fast; then pytest + vitest side by side; then Playwright (needs port 4173 free).
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, posix, relative } from "node:path";
@@ -282,7 +282,7 @@ if (fe.vitest.size) {
 }
 if (fe.e2e.size && !noE2e && (ALL || touchedFrontend)) {
   const files = fe.e2e.size === fe.total.e2e ? [] : rel(fe.e2e, "frontend");
-  gates.stage3.push({ id: "e2e", cwd: "frontend", cmd: npx, args: ["playwright", "test", ...files], env: { CI: "1" }, ports: [4173, 8000] });
+  gates.stage3.push({ id: "e2e", cwd: "frontend", cmd: npx, args: ["playwright", "test", ...files], env: { CI: "1" }, ports: [4173] });
 }
 
 // ---------- print the plan ----------

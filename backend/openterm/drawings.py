@@ -29,7 +29,7 @@ POINTS: dict[str, tuple[int, int]] = {
     "LONG": (3, 3), "SHORT": (3, 3),
     "XABCD": (5, 5), "ELLIOTT5": (6, 6), "ELLIOTTABC": (4, 4),
     "BRUSH": (2, 200), "ICON": (1, 1),
-    "SEG": (2, 2),
+    "SEG": (2, 2), "INFO": (2, 2),
 }
 ID_MAX = 24
 LABEL_MAX = 200

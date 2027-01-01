@@ -1,5 +1,5 @@
 /**
- * The GUI shell's icons: our own drawings in one thin line style (28 x 28, 1.2 px strokes, the text colour). One path string per icon;
+ * The GUI shell's icons: our own drawings in one thin line style (28 x 28, the text colour). One path string per icon;
  * nothing here is copied from another product.
  */
 const P = {
@@ -76,7 +76,7 @@ const P = {
   lock: "M8 13h12v9H8zM10.500 13v-3a3.500 3.500 0 0 1 7 0v3",
   unlock: "M8 13h12v9H8zM10.500 13v-3a3.500 3.500 0 0 1 6.500-1.800",
   drag: "M11 8h.01M17 8h.01M11 14h.01M17 14h.01M11 20h.01M17 20h.01",
-  gear: "M14 10.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7M10.500 6h7l4.500 8-4.500 8h-7L6 14z",
+  gear: "M14 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12.2 7.3L12.4 4.9L15.6 4.9L15.8 7.3L17.5 8.0L19.3 6.5L21.5 8.7L20.0 10.6L20.7 12.2L23.1 12.4L23.1 15.6L20.7 15.8L20.0 17.4L21.5 19.3L19.3 21.5L17.5 20.0L15.8 20.7L15.6 23.1L12.4 23.1L12.2 20.7L10.6 20.0L8.7 21.5L6.5 19.3L8.0 17.4L7.3 15.8L4.9 15.6L4.9 12.4L7.3 12.2L8.0 10.5L6.5 8.7L8.7 6.5L10.5 8.0z",
   copy: "M9 9h11v13H9zM9 18H7V6h10v3",
   move: "M14 5v18M5 14h18M11 8l3-3 3 3M11 20l3 3 3-3M8 11l-3 3 3 3M20 11l3 3-3 3",
   fit: "M6 11V6h5M17 6h5v5M22 17v5h-5M11 22H6v-5",
@@ -101,19 +101,24 @@ const P = {
   arrowLeft: "M22 14H6M12 8l-6 6 6 6",
   toEnd: "M6 14h12M13 9l5 5-5 5M22 7v14",
   arrowRight: "M6 14h16M16 8l6 6-6 6",
-  sun: "M14 9.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9M14 4v2M14 22v2M4 14h2M22 14h2M7 7l1.400 1.400M19.600 19.600L21 21M7 21l1.400-1.400M19.600 8.400L21 7",
-  keyboard: "M4 8h20v12H4zM8 12h.010M12 12h.010M16 12h.010M20 12h.010M9 16h10",
-  terminal: "M4 6h20v16H4zM8 11l3 3-3 3M13 17h6",
+  sun: "M14 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8M14 5v2M14 21v2M5 14h2M21 14h2M7.600 7.600L9 9M19 19l1.400 1.400M7.600 20.400L9 19M19 9l1.400-1.400",
+  keyboard: "M6.500 8h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2M8.500 12h.5M12 12h.5M15.500 12h.5M19 12h.5M10 16h8",
+  terminal: "M7 6.500h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2M9 11l3 3-3 3M14.500 17h4.500",
   monitor: "M5 6h18v12H5zM10 22h8M14 18v4M8 13h3l2-4 2 6 1.500-2H20",
+  prompt: "M7 8l6 6-6 6M15 20h7",
+  key: "M10 9.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9M14.500 14H23v3.500M19 14v3",
+  info: "M7 20a2 2 0 1 0 0 4 2 2 0 0 0 0-4M21 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4M8.500 20.500l11-10M5 5h9v7H5zM7.500 8.500h4",
+  check: "M6.500 14.500l5 5 10-11",
 } as const;
 
 export type IconName = keyof typeof P;
 
 export function Icon({ name, size = 28 }: { name: IconName; size?: number }) {
+  // The line is as thick on a small icon as on a large one (1.2 px): scaled down with the drawing it would fade away.
   // "grid", "dots" are dots drawn as zero-length strokes: they need a thick round pen.
   const dots = name === "grid" || name === "dots" || name === "drag";
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth={dots ? 3 : 1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth={((dots ? 3 : 1.2) * 28) / size} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={P[name]} />
     </svg>
   );

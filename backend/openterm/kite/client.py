@@ -44,13 +44,17 @@ class KiteClient:
         self.hist_bucket = TokenBucket(3.0, 3)
         self.api_bucket = TokenBucket(10.0, 10)
 
-    async def _get(self, path: str, params: dict[str, Any] | None, historical: bool) -> httpx.Response:
-        key, token = self.session.auth()
+    async def take(self, historical: bool) -> None:
+        """Waits for a place under Kite's rate limits."""
         bucket = self.hist_bucket if historical else self.api_bucket
         try:
             await bucket.acquire(max_wait=5.0)
         except RateLimited as e:
             raise _error("rate_limited", "KITE RATE LIMITED: TOO MANY REQUESTS, TRY AGAIN") from e  # the kind trips the breaker at once (audit M-03)
+
+    async def _get(self, path: str, params: dict[str, Any] | None, historical: bool) -> httpx.Response:
+        key, token = self.session.auth()
+        await self.take(historical)
         headers = {"X-Kite-Version": "3", "Authorization": f"token {key}:{token}", "User-Agent": "OpenTerm/0.1"}
         try:
             r = await self.http.get(f"{KITE_API}{path}", params=params, headers=headers, timeout=20.0)
@@ -92,8 +96,17 @@ class KiteClient:
         """`GET /quote`, up to 500 instruments per call. Keys Kite does not know are simply absent from the answer."""
         out: dict[str, dict] = {}
         for i in range(0, len(keys), MAX_QUOTE_BATCH):
-            out.update(await self.get_json("/quote", {"i": keys[i : i + MAX_QUOTE_BATCH]}) or {})
+            out.update(await self._quote_batch(keys[i : i + MAX_QUOTE_BATCH]))
         return out
+
+    # The two fetches, apart from the batching around them: cli.py replaces these and keeps the rest.
+    async def _quote_batch(self, keys: list[str]) -> dict:
+        return await self.get_json("/quote", {"i": keys}) or {}
+
+    async def _candle_batch(self, token: int, interval: str, start: datetime, end: datetime) -> list[list]:
+        params = {"from": start.strftime("%Y-%m-%d %H:%M:%S"), "to": end.strftime("%Y-%m-%d %H:%M:%S"), "oi": 1}
+        data = await self.get_json(f"/instruments/historical/{token}/{interval}", params, historical=True)
+        return (data or {}).get("candles") or []
 
     async def candles(self, token: int, interval: str, start: datetime, end: datetime) -> list[list]:
         """Bars between two instants, chunked to Kite's per-call window, oldest first, with open interest (`oi=1`)."""
@@ -104,9 +117,7 @@ class KiteClient:
         stop = end.astimezone(IST)
         while cur <= stop:
             chunk_end = min(cur + step, stop)
-            params = {"from": cur.strftime("%Y-%m-%d %H:%M:%S"), "to": chunk_end.strftime("%Y-%m-%d %H:%M:%S"), "oi": 1}
-            data = await self.get_json(f"/instruments/historical/{token}/{interval}", params, historical=True)
-            for c in (data or {}).get("candles") or []:
+            for c in await self._candle_batch(token, interval, cur, chunk_end):
                 if c[0] not in seen:
                     seen.add(c[0])
                     out.append(c)

@@ -2,6 +2,28 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## Settings, logins and help for everybody (2027-01-01)
+- GUI mode: one settings page for the look, charts, logins, AI, keys, data and the keyboard, with a search box.
+- GUI mode: the AI part lists the models that the service offers now. Each API key says what it gives you and where to get it.
+- GUI mode: a new help page with lessons that play on your real screen, every function with an example, the shortcuts, market words and problems.
+- GUI mode: a tour for new users. It is offered once, at the bottom of the window.
+- GUI mode: hold `Shift` and pull over the chart to see how much the price changed between two dates. The ruler button does the same. The new Info line tool keeps the numbers on the chart.
+- GUI mode: the AI model list shows every model under its service, with the key, the plan and the price. One click sets the service and the model.
+- GUI mode: the keys page starts with the keys you have, where each one is kept and whether it works. It tests them when you open it.
+- GUI mode: new icons in the main menu, all of one size.
+- `Alt+T` switches the mode too. Some programs take `Alt+G` for the whole computer, and then OpenTerm never receives it.
+- Live Indian prices through Zerodha's own `kite` program, without the paid Kite Connect app. It is off until you turn it on. It reads prices only and cannot place an order.
+
+## Everything about a company is one click from its chart (2027-01-01)
+- GUI mode: tabs above the chart open the description, financials, news, forecasts, options, valuation, holders, filings and more. Chart goes back. More lists the tabs that do not fit.
+- GUI mode: company names in tables are links. A click opens the company and keeps the list open. A right click offers the chart, financials, news, options, a watchlist and an alert.
+- GUI mode: the details at the right edge say what the company does, with its value, price / earnings, sector and industry.
+- GUI mode: tabs say Financials or Overview after the symbol, not a code. An Indian share has a button to its page on Screener.in.
+- Fixed in every mode: share classes such as `BRK/B` did not open from the stock screener.
+- Fixed: the list of US funds (`FSRC`) reads the public Nasdaq Trader file server, because the web page refuses programs now.
+- Fixed: DBnomics data failed because the newest edition moved to another address of the same site.
+- Fixed: the US Treasury source showed as down in the first days of January.
+
 ## A new look for GUI mode (2027-01-01)
 - Every part of GUI mode is drawn again, in the dark and the light themes: tabs, toolbars, menus, windows, forms, tables, notes, the watchlist and the chart. Terminal mode and Keyboard only look the same as before.
 - Calm surfaces with thin lines, one soft shadow under menus and windows, round corners, and the system font. Colour shows rise, fall, a warning or the chosen item only.

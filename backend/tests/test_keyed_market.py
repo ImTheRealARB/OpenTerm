@@ -80,7 +80,8 @@ def test_the_four_sources_are_registered_and_have_keys():
 def test_with_no_keys_the_chains_without_the_four_are_exactly_the_old_ones():
     order = build_order({}, False)
     for cap, old in BEFORE.items():
-        assert [n for n in order[cap] if n not in NEW] == old, cap
+        # kite_cli came later (2027-01-01): it is in the chains, and off until the user turns it on.
+        assert [n for n in order[cap] if n not in (*NEW, "kite_cli")] == old, cap
 
 
 async def test_with_no_keys_the_router_never_offers_a_keyed_source():
