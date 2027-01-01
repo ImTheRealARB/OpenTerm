@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AiModel } from "../../net/aiApi";
 import type { KeyRow } from "../../net/types";
 import { tally } from "./keyInfo";
-import { connected, costOf, fitting } from "./modelInfo";
+import { connected, costOf, fitting, offerOf, OLD_SERVER } from "./modelInfo";
 
 const model = (id: string, more: Partial<AiModel> = {}): AiModel => ({ id, name: id, free: false, input: null, output: null, sees: null, ...more });
 const key = (name: string, state: KeyRow["state"], present = true) => ({ name, state, present, source: "keyring", fields: [name], checked_at: 1, detail: null }) as unknown as KeyRow;
@@ -21,6 +21,13 @@ describe("the model picker", () => {
     const rows = [model("x/big"), model("x/small:free", { free: true }), model("y/good")];
     expect(fitting(rows, "", ["y/good"]).map((m) => m.id)).toEqual(["y/good", "x/small:free", "x/big"]);
     expect(fitting(rows, "x free", []).map((m) => m.id)).toEqual(["x/small:free"]);
+  });
+  it("says that the server is old instead of waiting for ever when the answer has no plan", () => {
+    // What a server from before 2027-01-01 sends: the models, and nothing about the plan.
+    expect(offerOf({ models: [model("a")] })).toEqual({ rows: null, plan: null, error: OLD_SERVER });
+    expect(offerOf({ models: [model("a")], plan: "subscription" })).toEqual({ rows: [model("a")], plan: "subscription", error: null });
+    // A service that offers nothing is a good answer, not an old server.
+    expect(offerOf({ models: [], plan: "key" }).error).toBeNull();
   });
   it("counts a service as ready with a key, and Ollama only when it answers", () => {
     const keys = [key("openai", "OK"), key("groq", "MISSING", false)];
