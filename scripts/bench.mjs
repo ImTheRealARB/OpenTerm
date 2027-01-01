@@ -345,9 +345,50 @@ async function guiBench(browser) {
       await page.mouse.up();
     });
     result[n] = { start: p95(starts), cross: cross.frameP95, drag: drag.frameP95 };
+    if (n === 1) Object.assign(result, await guiScreens(page));
     await ctx.close();
   }
   return result;
+}
+
+/**
+ * GUI mode, other screens beside the chart. From Enter to the frame in which the screen's own words are there (its data may still be on the
+ * way), and whether a table keeps up with the mouse wheel. Each screen is opened once before, so its code is loaded: the idle preload does that
+ * for a person.
+ */
+async function guiScreens(page) {
+  const screens = [["EQS", "EQS"], ["SYN0001 DES", "DES"], ["WEI", "WEI"], ["CDR", "CDR"], ["SOURCES", "SOURCES"], ["FUNC", "FUNC"]];
+  const times = [];
+  for (const warm of [true, false, false]) {
+    for (const [text, fn] of screens) {
+      await page.keyboard.press("Control+k");
+      await page.keyboard.type(text);
+      const shown = page.evaluate((fn) => new Promise((done) => {
+        addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          const t0 = performance.now();
+          const look = () => {
+            const body = document.querySelector(`.panel[data-fn="${fn}"] .pb`);
+            if (body && body.textContent.length > 20) requestAnimationFrame(() => done(performance.now() - t0));
+            else if (performance.now() - t0 > 5000) done(5000);
+            else requestAnimationFrame(look);
+          };
+          look();
+        }, { capture: true, once: true });
+      }), fn);
+      await page.waitForTimeout(50); // the listener above is in place
+      await page.keyboard.press("Enter");
+      const ms = await shown;
+      if (!warm) times.push(ms);
+      await page.waitForTimeout(400);
+    }
+  }
+  const box = await page.locator('.panel[data-fn="FUNC"] .grid canvas').last().boundingBox();
+  await page.mouse.move(box.x + 200, box.y + 120);
+  const scroll = await measure(page, async () => {
+    for (let i = 0; i < 120; i++) await page.mouse.wheel(0, i % 80 < 40 ? 60 : -60);
+  });
+  return { screen: p95(times), scroll: scroll.frameP95 };
 }
 
 async function run(page, text) {
@@ -620,6 +661,8 @@ async function main() {
     add(`GUI mode, ${name}: frame p95, crosshair`, r.gui[n].cross, 20, "ms", n > 1 ? "it moves in all four" : "");
     add(`GUI mode, ${name}: frame p95, drag`, r.gui[n].drag, 20, "ms", "");
   }
+  add("GUI mode: Enter to the screen on view", r.gui.screen, 150, "ms", "p95 of 12: EQS, DES, WEI, CDR, SOURCES, FUNC beside a live chart");
+  add("GUI mode: frame p95, table scroll", r.gui.scroll, 20, "ms", "FUNC, 120 turns of the wheel");
   add("Keystroke to echo p95 (keydown to next frame)", a.keyEcho.p95, 16.7, "ms", `one 60Hz frame; n=${a.keyEcho.n}`);
   add("Command submit to first paint, cached, p95", a.cmdToPaint.p95, 100, "ms", `n=${a.cmdToPaint.n}`);
   add("Frame time p95, 8-panel workload", a.frameP95, 20, "ms", "60Hz vsync = 16.7; >25 = dropped frame");

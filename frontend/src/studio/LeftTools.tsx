@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { KIND_NAME, type DrawKind } from "../chart/drawings";
-import { iconPick } from "../chart/guiParts";
+import { iconPick, magnet, toggleMagnet } from "../chart/guiParts";
 import { useStore } from "../state/store";
 import { press, run, startTool } from "./actions";
 import { Icon } from "./icons";
@@ -16,6 +16,7 @@ const plain = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(
 /** The drawing toolbar. Each group's button starts the tool used last; the narrow arrow beside it lists the group. */
 export function LeftTools() {
   const icon = useStore(iconPick, (c) => c);
+  const snap = useStore(magnet, (on) => on);
   const boxing = useStore(boxZoom, (id) => id !== null);
   const [last, setLast] = useState<Record<string, DrawKind>>({});
   return (
@@ -40,6 +41,7 @@ export function LeftTools() {
         );
       })}
       <span className="st-hr" />
+      <button type="button" className={"st-t" + (snap ? " on" : "")} aria-label="Magnet" aria-pressed={snap} title="Magnet: points of a drawing snap to candle prices (hold Ctrl to turn it round)" onClick={toggleMagnet}><Icon name="magnet" /></button>
       <button type="button" className="st-t" aria-label="Ask AI about this chart" title="Ask AI about this chart" onClick={() => run("AI CHART")}><Icon name="spark" /></button>
       <button type="button" className={"st-t" + (boxing ? " on" : "")} aria-label="Zoom in" aria-pressed={boxing} title="Zoom in to a box you draw (+ zooms in step by step)" onClick={() => boxZoom.set((id) => (id === null ? mainId() : null))}><Icon name="zoomIn" /></button>
       <button type="button" className="st-t" aria-label="Zoom out" title="Zoom out: back to before the last box (-)" onClick={zoomOut}><Icon name="zoomOut" /></button>

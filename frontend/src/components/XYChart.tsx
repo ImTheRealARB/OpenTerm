@@ -9,7 +9,7 @@ import { extentOf, niceTicks, runs, tickLabel, type ChartPayload } from "../rese
 
 const PAD_L = 52;
 const PAD_R = 12;
-const PAD_T = 16;
+const PAD_T = 24;
 const PAD_B = 26;
 
 interface Colors {
@@ -83,13 +83,14 @@ export function XYChart({ chart }: { chart: ChartPayload }) {
       ctx.fillText(tickLabel(t), PAD_L - 6, y);
     }
     ctx.textAlign = "center";
+    const nameAt = w - PAD_R - ctx.measureText(latest.current.xlabel).width; // the axis name stands at the end of the figures, so one under it is left out
     for (const t of niceTicks(ext.xMin, ext.xMax, Math.max(2, Math.floor(pw / 90)))) {
       const x = Math.round(X(t)) + 0.5;
       ctx.beginPath();
       ctx.moveTo(x, PAD_T);
       ctx.lineTo(x, PAD_T + ph);
       ctx.stroke();
-      ctx.fillText(tickLabel(t), x, h - PAD_B / 2 + 2);
+      if (x + ctx.measureText(tickLabel(t)).width / 2 < nameAt - 8) ctx.fillText(tickLabel(t), x, h - PAD_B / 2);
     }
     // zero line (payoff, net positions) in the foreground colour: it is the break-even
     if (ext.yMin < 0 && ext.yMax > 0) {
@@ -127,18 +128,18 @@ export function XYChart({ chart }: { chart: ChartPayload }) {
     ctx.setLineDash([]);
     ctx.textAlign = "left";
     ctx.fillStyle = c.dim;
-    ctx.fillText(latest.current.ylabel, 4, 8);
+    ctx.fillText(latest.current.ylabel, 4, 9);
     ctx.textAlign = "right";
-    ctx.fillText(latest.current.xlabel, w - PAD_R, h - 6);
+    ctx.fillText(latest.current.xlabel, w - PAD_R, h - PAD_B / 2);
     // legend (names only when there is more than one series)
     if (series.length > 1) {
-      let lx = PAD_L + 6;
+      let lx = 4 + ctx.measureText(latest.current.ylabel).width + 20;
       series.forEach((s, i) => {
         ctx.fillStyle = c.series[i % c.series.length];
         ctx.textAlign = "left";
-        ctx.fillRect(lx, 7, 8, 2);
-        ctx.fillText(s.name, lx + 12, 8);
-        lx += 18 + s.name.length * 7;
+        ctx.fillRect(lx, 8, 8, 2);
+        ctx.fillText(s.name, lx + 12, 9);
+        lx += 12 + ctx.measureText(s.name).width + 16;
       });
     }
   };

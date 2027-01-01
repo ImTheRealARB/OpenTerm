@@ -72,6 +72,7 @@ export function ChartSettings({ p }: { p: GpParsed }) {
       <>
         <h3>Price scale</h3>
         {check("Logarithmic", p.log, (log) => editChart((q) => ({ ...q, log })))}
+        {flag("On the left side", "leftScale")}
         {number("Text size", "textSize", "px")}
         <h3>Price labels and lines</h3>
         {flag("Last price label", "lastLabel")}

@@ -23,7 +23,8 @@ import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { marketApi } from "../net/marketApi";
 import type { NewsItem } from "../net/types";
-import { pollMs, settingsStore } from "../settings/runtime";
+import { plainName } from "../components/plainCell";
+import { pollMs, settingsStore, useStudio } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { openExternal } from "../safeUrl";
 import { type QRow } from "./quoteRows";
@@ -83,6 +84,7 @@ function openArticle(url: string): void {
 const openChart = (symbol: string): void => void execute(`${symbol} GP`, { newPanel: true });
 
 function QuoteRows({ block, quotes, bi, pos, pick }: { block: QuoteBlock; quotes: ReadonlyMap<string, QRow>; bi: number; pos: Pos; pick: (b: number, r: number, open: boolean) => void }) {
+  const words = useStudio();
   let r = -1; // index among the selectable rows (headings are skipped)
   return (
     <>
@@ -90,7 +92,7 @@ function QuoteRows({ block, quotes, bi, pos, pick }: { block: QuoteBlock; quotes
         if ("head" in row) {
           return (
             <div key={`h-${row.head}`} className="hb-sub">
-              {row.head}
+              {words ? plainName(row.head) : row.head}
             </div>
           );
         }
@@ -101,7 +103,7 @@ function QuoteRows({ block, quotes, bi, pos, pick }: { block: QuoteBlock; quotes
         const on = pos.b === bi && pos.r === my;
         return (
           <div key={it.symbol} className={"hr hq" + (on ? " on" : "")} data-testid={`home-q-${it.symbol}`} aria-selected={on} onClick={() => pick(bi, my, true)} title={q?.error ?? q?.q?.name ?? it.symbol}>
-            <span className="hq-l">{it.label}</span>
+            <span className="hq-l">{words ? plainName(it.label) : it.label}</span>
             {flag && <span className={flag.cls}>{flag.text}</span>}
             <LiveCell symbol={it.symbol} kind="last" row={q} className="hq-v" />
             <LiveCell symbol={it.symbol} kind="pct" row={q} className="hq-p" />
@@ -221,7 +223,7 @@ export default function HOME({ panelId }: FunctionProps) {
               meta={
                 n && !n.loading && !n.error ? (
                   <span className="hb-meta dim">
-                    {n.source} {fmtAge(n.ageS)}
+                    <span className="hb-src">{n.source}</span> {fmtAge(n.ageS)}
                     {n.stale && <span className="warn"> STALE</span>}
                     {n.failed.length > 0 && <span className="err"> ERR {n.failed.join(",").toUpperCase()}</span>}
                   </span>

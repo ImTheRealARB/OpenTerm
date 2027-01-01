@@ -21,6 +21,7 @@ import { useEnvelope } from "./secPanel";
 import { openExternal } from "../safeUrl";
 import { gridCsv, useCsvExport } from "./tableExport";
 import { startVisibleInterval } from "./visibleInterval";
+import { useStudio } from "../settings/runtime";
 
 
 interface Row extends NewsItem {
@@ -34,6 +35,9 @@ const COLUMNS: Column<Row>[] = [
   { title: "HEADLINE", width: 160, text: (r) => r.title, color: (r) => (r.fresh ? "acc" : "val") },
 ];
 
+/** GUI mode: the age says enough about the time, and the room goes to the headline. The CSV keeps every column. */
+const SHORT_COLUMNS = COLUMNS.slice(1);
+
 function openArticle(url: string): void {
   // Article bodies are never fetched or shown here: the publisher's page opens in a new tab.
   openExternal(url); // http/https only (audit C-05)
@@ -44,6 +48,7 @@ export default function N(props: FunctionProps) {
 }
 
 function NewsList({ panelId, args, security, source }: FunctionProps) {
+  const words = useStudio();
   const query = useMemo(() => newsQuery(args, security), [args, security]);
   const [sel, setSel] = useState(0);
   const firstIds = useRef<Set<string> | null>(null);
@@ -147,7 +152,7 @@ function NewsList({ panelId, args, security, source }: FunctionProps) {
           NO HEADLINES
         </PanelNote>
       )}
-      {rows.length > 0 || !error ? <Grid ref={grid} columns={COLUMNS} rows={rows} onSelect={setSel} /> : null}
+      {rows.length > 0 || !error ? <Grid ref={grid} columns={words ? SHORT_COLUMNS : COLUMNS} rows={rows} onSelect={setSel} /> : null}
       {pick && (
         <div className="summary">
           <span className="dim">{pick.publisher} · </span>

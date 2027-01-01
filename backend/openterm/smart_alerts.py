@@ -149,25 +149,30 @@ def _hook(app) -> None:
         return
 
     async def on_done(job: dict, result: dict) -> dict:
-        aid = job["params"]["alert_id"]
-        db = app.state.userdata.db
-        a = next((x for x in await _all(db, IND) if x["id"] == aid), None)
         row = (result.get("rows") or [{}])[0]
-        if a is None or a["status"] != "active":
-            return {"applied": False}
-        vals = ", ".join(f"{k} {v:.2f}" for k, v in (row.get("values") or {}).items() if v is not None)
-        a.update(checked=time.time(), bar=row.get("date"), values=row.get("values") or {}, note=row.get("note") or "")
-        if row.get("matched"):
-            if app.state.settings.openterm_fixtures:
-                a["note"] = f"MATCHED ON {row.get('date')} BUT FIXTURE MODE: NOT FIRED"
-            else:
-                await _save(db, IND, a)
-                await _fire(app, IND, a, f"{a['rule']} held on the daily bar of {row.get('date')} ({vals}).")
-                return {"applied": True, "fired": True}
-        await _save(db, IND, a)
-        return {"applied": True, "fired": False}
+        # `row` is kept in the stored result: a later check of the same bars is answered from it (see check_one).
+        return {**await apply(app, job["params"]["alert_id"], row), "row": row}
 
     jobs.on_done["alerts.ind"] = on_done
+
+
+async def apply(app, aid: str, row: dict) -> dict:
+    """Write one check's answer to the alert, and fire it when its rule held."""
+    db = app.state.userdata.db
+    a = next((x for x in await _all(db, IND) if x["id"] == aid), None)
+    if a is None or a["status"] != "active":
+        return {"applied": False}
+    vals = ", ".join(f"{k} {v:.2f}" for k, v in (row.get("values") or {}).items() if v is not None)
+    a.update(checked=time.time(), bar=row.get("date"), values=row.get("values") or {}, note=row.get("note") or "")
+    if row.get("matched"):
+        if app.state.settings.openterm_fixtures:
+            a["note"] = f"MATCHED ON {row.get('date')} BUT FIXTURE MODE: NOT FIRED"
+        else:
+            await _save(db, IND, a)
+            await _fire(app, IND, a, f"{a['rule']} held on the daily bar of {row.get('date')} ({vals}).")
+            return {"applied": True, "fired": True}
+    await _save(db, IND, a)
+    return {"applied": True, "fired": False}
 
 
 async def check_one(app, a: dict) -> dict:
@@ -183,8 +188,14 @@ async def check_one(app, a: dict) -> dict:
         raise DataError("unavailable", f"{a['symbol']} DAILY BARS ARE STALE ({env.get('source')}): NOT CHECKED")
     bars = drop_forming(env["data"], time.time())
     sha, path = await asyncio.to_thread(bt_of(SimpleNamespace(app=app)).write_data, {"bars": {a["symbol"]: bars}})
-    return await app.state.jobs.submit("alerts.ind", {"data_path": str(path), "data_sha": sha, "rule": a["rule"],
-                                                      "alert_id": a["id"]}, internal=True)
+    job = await app.state.jobs.submit("alerts.ind", {"data_path": str(path), "data_sha": sha, "rule": a["rule"],
+                                                     "alert_id": a["id"]}, internal=True)
+    row = (job.get("result") or {}).get("row")
+    if job.get("cached") and row:
+        # Same bars and rule as an earlier check: the runner answers from its cache and the hook does not run. Without this an alert
+        # that could not be checked once (the source was down) kept saying CHECK FAILED until the next trading day.
+        await apply(app, a["id"], row)
+    return job
 
 
 async def check_all(app) -> None:
@@ -195,6 +206,9 @@ async def check_all(app) -> None:
             continue
         try:
             await check_one(app, a)
+        except DataError as e:  # no usable bars right now: the next check may well have them
+            a["note"] = f"NOT CHECKED: {redact(str(e))}"
+            await _save(db, IND, a)
         except Exception as e:  # noqa: BLE001 - shown in ALRT next to the alert
             a["note"] = f"CHECK FAILED: {redact(str(e))}"
             await _save(db, IND, a)
@@ -237,6 +251,7 @@ class IndBody(BaseModel):
 class DrawBody(BaseModel):
     symbol: str = Field(..., max_length=24)
     n: int | None = Field(None, ge=1, le=200)  # the n-th alertable drawing in GP's object tree order; None = the newest
+    id: str | None = Field(None, max_length=64)  # or one drawing by its id (GUI mode's toolbar of the selected drawing)
 
 
 @router.get("")
@@ -276,10 +291,14 @@ async def add_drawing(request: Request, body: DrawBody):
     async with db.execute("SELECT value FROM kv WHERE key=?", (f"drawings:{sym}",)) as cur:
         row = await cur.fetchone()
     doc = orjson.loads(row[0]) if row else {}
+    if body.id is not None:  # the selected drawing of GUI mode
+        chosen = next((d for d in (doc.get("drawings") or []) if d.get("id") == body.id), None)
+        if chosen is None or chosen.get("kind") not in LINE_KINDS | CHANNEL_KINDS:
+            return error_response(400, "bad_request", "AN ALERT NEEDS A TREND LINE, RAY, EXTENDED LINE, HORIZONTAL LINE OR CHANNEL")
     usable = [d for d in (doc.get("drawings") or []) if d.get("kind") in LINE_KINDS | CHANNEL_KINDS and not d.get("hidden")]
     if not usable:
         return error_response(400, "bad_request", f"{sym} HAS NO TREND, RAY, XLINE, HLINE OR PCHAN DRAWING: DRAW ONE ON GP FIRST")
-    pick = usable[-1] if body.n is None else (usable[body.n - 1] if body.n <= len(usable) else None)
+    pick = chosen if body.id is not None else usable[-1] if body.n is None else (usable[body.n - 1] if body.n <= len(usable) else None)
     if pick is None:
         names = ", ".join(f"{i + 1} {d['kind']}" for i, d in enumerate(usable))
         return error_response(400, "bad_request", f"{sym} HAS {len(usable)} ALERTABLE DRAWINGS: {names}")

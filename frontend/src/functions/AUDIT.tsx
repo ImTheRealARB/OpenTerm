@@ -136,7 +136,7 @@ export default function AUDIT({ panelId }: FunctionProps) {
   return (
     <div className="fn" data-testid="audit-panel">
       <div className="line">
-        <span className="acc">AUDIT</span> <span className="dim">AI, SWARM, AI AUTO AND BT RUNS · HASHES AND METADATA; TEXT ONLY IF SETTINGS AI STORETEXT IS ON (T = STORED, LOCAL ONLY) · R VERIFY · UP/DOWN SELECT · V VIEW TEXT · P PURGE ENTRY TEXT · X PURGE ALL TEXT</span>
+        <span className="acc">AUDIT</span> <span className="dim">AI, SWARM, AI AUTO AND BT RUNS · HASHES AND METADATA; TEXT ONLY IF SETTINGS AI STORETEXT IS ON (T = STORED, LOCAL ONLY)<span className="legend"> · R VERIFY · UP/DOWN SELECT · V VIEW TEXT · P PURGE ENTRY TEXT · X PURGE ALL TEXT</span></span>
       </div>
       {err && <div className="err">{err}</div>}
       {verdict && (

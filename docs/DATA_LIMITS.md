@@ -148,7 +148,7 @@ Probed 2026-10-17. All of it works with zero keys except FRED search and series 
   answer, only if it is from the same day and inside the day's range. Otherwise the bar stays empty.
 
 ## India: NSE website data (2026-12-25)
-- `DEALS`, `FLOWS`, `ERN IN`, the Indian side of `FIL`, `HDS`, `OWN` and `OMON`, the warnings on `DES`, and `AI CALL` read pages of the NSE website. This is **off by default**. NSE's terms of use do not allow automated collection, so you decide: `SETTINGS NSE ON`.
+- `FLOWS`, `ERN IN`, the Indian side of `FIL`, `HDS`, `OWN` and `OMON`, the warnings on `DES`, and `AI CALL` read pages of the NSE website. This is **off by default**. NSE's terms of use do not allow automated collection, so you decide: `SETTINGS NSE ON`.
 - OpenTerm asks for a page only when you open a screen, at most once a second, and keeps the answer. If NSE refuses, the screen says so. OpenTerm does not try to get past a refusal.
 - `FLOWS`: NSE shows only the latest day. The history grows from the first day you open the screen, and a day you do not open it is missing.
 - `DLV` and the delivery % in `MOV IN` come from the daily file that NSE publishes after the close.
@@ -342,7 +342,7 @@ No key is needed for any of them. Each table header shows the source, its age an
 - Drawings are anchored in (time, price); with the `VS` % overlay the price scale is percent, so drawings are hidden there (use `PANE`). Mouse selection works; creating drawings is keyboard only.
 - `GIP` shows only ticks this server received for symbols with a subscriber (ring buffer, 20,000 ticks, 100 symbols, a gap over 4 hours starts a new session). A session that began before the server started is not in it. Sub-minute bars and tick volume (derived from the rise of cumulative day volume) are history only; live bar volume is not updated.
 - `IMAP` uses the Nasdaq screener (US names with a market cap); rows without one have no tile; default 3,000 tiles (`N=` up to 5,000). Colour bands: under 0.25% flat, then 1%, 2%, 3%+.
-- `SEAS` uses the UTC date of each bar and daily history (adjusted close when the source has it); the month or ISO week still in progress is left out.
+- `SEAS` uses the UTC date of each bar and 20 years of daily history (adjusted close when the source has it); the month or ISO week still in progress is left out.
 
 - **Alert delivery (Phase 17).** The OpenTerm server checks price, percent and news alerts, so email, Telegram and webhook messages go out with no tab open. The server must be running: a computer that is off or asleep sends nothing. A `SCRIPT=` alert with `ON=BROWSER` still needs an open tab. Each firing is delivered once; every attempt is logged (last 500) in `deliveries`.
 

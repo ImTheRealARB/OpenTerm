@@ -90,7 +90,7 @@ export default function NRG({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">NRG</span> ENERGY · {rows.length} SERIES
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · ENTER OPEN ON FRED · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · ENTER OPEN ON FRED · E CSV · F5 REFRESH</span>
       </div>
       {d?.spread && (
         <div className="line">

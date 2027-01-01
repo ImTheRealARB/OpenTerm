@@ -220,3 +220,12 @@ async def test_cache_persists_and_evicts(tmp_path):
     async with db.execute("PRAGMA user_version") as cur:
         assert (await cur.fetchone())[0] == len(MIGRATIONS)
     await db.close()
+
+
+def test_sixty_days_and_the_trading_session():
+    from openterm.providers.yahoo import session_of
+    from openterm.ranges import range_days
+
+    assert normalize("60D", "15MIN") == ("60d", "15m") and range_days("60d") == 60
+    assert session_of({"currentTradingPeriod": {"regular": {"start": 10, "end": 20}}}) == (10, 20)
+    assert session_of({}) is None and session_of({"currentTradingPeriod": {"regular": {"start": 20, "end": 20}}}) is None

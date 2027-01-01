@@ -105,7 +105,7 @@ export default function PORTS({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">PORTS</span> {d ? headline(d.mode, d.query, rows.length) : "PORT ACTIVITY"}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · M MAP · E CSV · F5 REFRESH{d?.mode === "top" ? " · PORTS <PORT OR COUNTRY> TO SEARCH" : ""}</span>
+        <span className="dim legend"> · M MAP · E CSV · F5 REFRESH{d?.mode === "top" ? " · PORTS <PORT OR COUNTRY> TO SEARCH" : ""}</span>
       </div>
       {d && <div className="dim">NEWEST DAY ON RECORD {d.newest}. {d.note}</div>}
       <ErrorLine error={error} hasData={!!d} usage="PORTS [PORT OR COUNTRY]" />

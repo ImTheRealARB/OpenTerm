@@ -20,13 +20,15 @@ import { navKey } from "../keys/gridNav";
 import { useLatest } from "../state/useLatest";
 import { navigate } from "../state/workspace";
 import type { RunCtx } from "./quantRun";
-import type { FunctionProps } from "./registry";
+import { FUNCTIONS, showsSecurity, type FunctionProps } from "./registry";
 import { ErrorLine } from "./panelStatus";
 import { Header, openUrl, useEnvelope } from "./secPanel";
 import { KeyNeeded } from "./KeyRequiredLine";
 import { gridCsv, useCsvExport } from "./tableExport";
 import { chipLine, chipsFor } from "./chips";
 import { askAi } from "./askAi";
+import { useStudio } from "../settings/runtime";
+import { PanelNote } from "../components/PanelNote";
 
 export interface ResearchOptions {
   /** Backend route name under /api/research (or /api/valuation, /api/deriv, /api/rates, /api/fund for `api`). */
@@ -51,6 +53,7 @@ export interface ResearchOptions {
 export function makeResearchPanel(opts: ResearchOptions) {
   const defaultParams = (p: FunctionProps) => (p.security ? { symbol: p.security.symbol } : null);
   return function ResearchFunction(props: FunctionProps) {
+    const words = useStudio(); // GUI mode: a calm note in place of a warning and an empty table
     const { panelId } = props;
     const params = (opts.params ?? defaultParams)(props);
     const key = `${opts.fn}|${JSON.stringify(params)}`;
@@ -167,15 +170,16 @@ export function makeResearchPanel(opts: ResearchOptions) {
       [panelId, latest, key],
     );
 
+    const noPortfolio = words && !!d && [d.status, d.notes[0], ...d.headline.map((h) => h.value)].some((t) => t?.includes("NO PORTFOLIO YET"));
     return (
       <div className="fn">
         <Header
-          title={d?.title ?? `${label}${props.security ? ` ${props.security.symbol}` : ""}`}
+          title={d?.title ?? `${label}${props.security && (!FUNCTIONS.has(label) || showsSecurity({ fn: label, args: props.args })) ? ` ${props.security.symbol}` : ""}`}
           env={env}
           loading={loading}
           keys={`J/K MOVE · ${d && d.sections.length > 1 ? "V SECTION · " : ""}${visuals.length > 1 ? "C CHART · " : ""}E CSV · ? ASK AI · F5 REFRESH${opts.keys ? ` · ${opts.keys}` : ""}`}
         />
-        {d && d.headline.length > 0 && (
+        {d && d.headline.length > 0 && !noPortfolio && (
           <div className="line" data-testid="research-headline">
             {d.headline.map((h, i) => (
               <span key={h.label}>
@@ -200,20 +204,21 @@ export function makeResearchPanel(opts: ResearchOptions) {
           </div>
         )}
         <ErrorLine error={error} hasData={!!env} />
-        {d?.status?.startsWith("NOT RUNNABLE") && !d.headline.some((h) => h.value === d.status) && <div className="warn">{d.status}</div>}
+        {!noPortfolio && d?.status?.startsWith("NOT RUNNABLE") && !d.headline.some((h) => h.value === d.status) && <div className="warn">{d.status}</div>}
         {d?.key_required.map((k) => (
           <KeyNeeded key={k.key} text={`KEY REQUIRED: set ${k.key} in APIKEYS · ${k.what}`} keyName={k.key} optional={rows.length > 0} />
         ))}
-        {section && rows.length === 0 && !error && <div className="warn">{section.note ?? `NO ROWS IN ${section.title}`}</div>}
+        {section && rows.length === 0 && !error && (words ? <PanelNote kind="empty">{section.note ?? "Nothing to show here."}</PanelNote> : <div className="warn">{section.note ?? `NO ROWS IN ${section.title}`}</div>)}
         {/* Nothing to show at all: the first note says why and what to do, so it stands where the table would be. */}
-        {d && !section && d.notes[0] && <div className="warn">{d.notes[0]}</div>}
-        {(section || !error) && <Grid ref={grid} columns={columns} rows={rows} />}
+        {noPortfolio && <PanelNote kind="empty" hint="Add the shares you own first. Everything stays on this computer." actions={[{ label: "Start my portfolio", onClick: () => navigate(panelId, { fn: "PORT", args: ["MAIN"] }) }]}>You have no portfolio yet.</PanelNote>}
+        {d && !section && d.notes[0] && !noPortfolio && !(words && d.key_required.length > 0) && (words ? <PanelNote kind="empty">{d.notes[0]}</PanelNote> : <div className="warn">{d.notes[0]}</div>)}
+        {(section || !error) && !(words && d && rows.length === 0) && <Grid ref={grid} columns={columns} rows={rows} />}
         {visual && (
           <div className="vis" data-testid="research-visual">
             <div className="line dim">
               {visual.kind === "chart" ? visual.c.title : visual.h.title}
-              {visuals.length > 1 ? ` · ${Math.min(vis, visuals.length - 1) + 1}/${visuals.length} (C)` : ""}
-              {visual.kind === "heat" ? " · SHIFT+H J K L MOVES THE CURSOR" : ""}
+              {visuals.length > 1 ? ` · ${Math.min(vis, visuals.length - 1) + 1}/${visuals.length}${words ? "" : " (C)"}` : ""}
+              {visual.kind === "heat" && !words ? " · SHIFT+H J K L MOVES THE CURSOR" : ""}
             </div>
             {visual.kind === "chart" ? <XYChart chart={visual.c} /> : <HeatMap ref={heatRef} heat={visual.h} />}
           </div>

@@ -6,7 +6,7 @@ import { openHelp } from "../gui/helpState";
 import { LazyPanelToolbar } from "../gui/LazyPanelToolbar";
 import { LazyQuoteStrip } from "../gui/LazyQuoteStrip";
 import { shortTitle } from "../gui/titleText";
-import { useGuiShell } from "../settings/runtime";
+import { useGuiShell, useStudio } from "../settings/runtime";
 import { PanelIdContext } from "../state/panelContext";
 import { useStore } from "../state/store";
 import { currentView, focusPanel, setLink, workspace } from "../state/workspace";
@@ -86,12 +86,15 @@ function WindowMenu({ id }: { id: number }) {
   );
 }
 
-export function Panel({ id }: { id: number }) {
+/** `quote={false}`: what stands above this panel shows the price already (a company page of GUI mode). */
+export function Panel({ id, quote = true }: { id: number; quote?: boolean }) {
   const panel = useStore(workspace, (s) => s.panels[id]);
   const menu = useStore(windowMenu, (s) => (s?.panel === id ? s : null));
   const focused = useStore(workspace, (s) => s.focus === id);
   // Terminal mode adds a button row under the title bar. Keyboard only mode renders nothing extra.
   const gui = useGuiShell();
+  // GUI mode draws the chart with its own toolbar, legend and price: the bars of Terminal mode are not built there, only to be hidden.
+  const bareChart = useStudio();
   const view = currentView(panel);
   // The sticky security stays on the panel, but the tab only names it when this function uses it (see `showsSecurity`).
   const tickerPart = showsSecurity(view) ? view.security?.symbol : undefined;
@@ -99,7 +102,8 @@ export function Panel({ id }: { id: number }) {
   // GUI only: the function's plain title ("Price chart") follows the code, so a beginner sees what the panel is.
   const plainTitle = gui && view.fn ? shortTitle(FUNCTIONS.get(view.fn)?.title ?? "") : "";
   // GUI only: a one-line quote strip under the button row. Functions that already lead with the live price (DES, QR) skip it.
-  const showStrip = gui && !!tickerPart && !(view.fn && FUNCTIONS.get(view.fn)?.leadsWithPrice);
+  const bare = bareChart && (view.fn === "GP" || view.fn === "GIP");
+  const showStrip = gui && quote && !bare && !!tickerPart && !(view.fn && FUNCTIONS.get(view.fn)?.leadsWithPrice);
   // New command = new history entry = remount. In-place edits (timeframe, list) keep the instance.
   const mountKey = `${panel.pos}:${view.fn}:${view.security?.symbol}`;
   const resetKey = `${mountKey}:${view.args.join(" ")}:${view.source ?? ""}`;
@@ -182,12 +186,13 @@ export function Panel({ id }: { id: number }) {
         </button>
       </header>
       {menu && <WindowMenu id={id} />}
-      {gui && <LazyPanelToolbar id={id} fn={view.fn} args={view.args} symbol={view.security?.symbol} />}
+      {gui && !(bare && view.fn === "GP") && <LazyPanelToolbar id={id} fn={view.fn} args={view.args} symbol={view.security?.symbol} />}
       {showStrip && <LazyQuoteStrip key={tickerPart} symbol={tickerPart!} />}
-      <div className="pb">
+      {/* Keyed like the screen in it: a new screen starts at its top, not where the one before was scrolled to. */}
+      <div key={mountKey} className="pb">
         <PanelBoundary resetKey={resetKey}>
           <Profiler id={String(id)} onRender={(_id, _phase, ms) => recordPanelRender(id, ms)}>
-            <Painted key={mountKey} panelId={id}>
+            <Painted panelId={id}>
               {view.fn ? <FunctionView panelId={id} view={view} /> : <Empty />}
             </Painted>
           </Profiler>

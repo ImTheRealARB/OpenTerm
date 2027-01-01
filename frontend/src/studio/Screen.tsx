@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Panel } from "../components/Panel";
 import { useStore } from "../state/store";
 import { currentView, workspace } from "../state/workspace";
 import { AskBar, useIdle } from "./AskBar";
 import { onPage } from "./pages";
+import { usePlainText } from "./plainText";
 import { SymbolHead } from "./SymbolHead";
 
 /** Does this panel show a part of a symbol page now? */
@@ -17,12 +18,16 @@ export const useOnPage = (id: number): boolean =>
 export function Screen({ id, head }: { id: number; head?: ReactNode }) {
   const page = useOnPage(id);
   const idle = useIdle(id);
+  const box = useRef<HTMLDivElement>(null);
+  // The main chart writes its own words, and changes them with every move of the mouse: nothing to do there.
+  const chart = useStore(workspace, (s) => { const p = s.panels[id]; const fn = p && currentView(p).fn; return fn === "GP"; });
+  usePlainText(box, !chart);
   return (
-    <div className={"st-scr" + (page ? " page" : "") + (idle ? " idle" : "") + (head ? " head" : "")}>
+    <div ref={box} className={"st-scr" + (page ? " page" : "") + (idle ? " idle" : "") + (head ? " head" : "")}>
       {head}
       {page && <SymbolHead id={id} />}
       <AskBar id={id} />
-      <Panel id={id} />
+      <Panel id={id} quote={!page} />
     </div>
   );
 }

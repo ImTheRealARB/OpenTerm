@@ -29,10 +29,12 @@ import type { IndicatorName } from "./indicators";
 import { coneVertices, type ConePoint } from "./cone";
 import { OVERLAY_STUDIES, paintOverlayStudies, type OverlayStudy } from "./profileOverlay";
 import { diffIndicators } from "./indicatorDiff";
-import { ICON_PX, NEEDED, hitTest, pendingPrims, prims, timeToLogical, type DPoint, type DrawKind, type Drawing, type Geo, type Prim } from "./drawings";
+import { ICON_PX, NEEDED, hitTest, pendingPrims, prims, timeToLogical, type DPoint, type DrawKind, type Drawing, type Geo, type Prim, DRAW_BLUE } from "./drawings";
+import { useDrawMouse } from "./drawMouse";
 import { PATTERN_INFO } from "./patterns";
 import { GEO_INFO, geoUnflat } from "./geoPatterns";
 import type { LibraryRes } from "./libraryWorker";
+import { plotLeft } from "./plot";
 import { toTime, type BarData, type ThemeColors } from "./chartBase";
 import type { ChartType } from "./chartTypes";
 import type { BarRead } from "./guiParts";
@@ -77,8 +79,13 @@ export interface GpLayerProps {
   /** Alt+click on the chart, or any click while `pickArmed`: the price under the pointer. */
   onPickPrice?: (price: number) => void;
   pickArmed?: boolean;
-  /** Set while a drawing is being placed with the mouse (GUI shell): the bar and the price under a click. */
-  onPlace?: (bar: number, price: number) => void;
+  /** Set while a drawing is being placed with the mouse (GUI shell): the point under a click. `from` is where the button went down, when the mouse was pulled. */
+  onPlace?: (at: DPoint, from?: DPoint) => void;
+  /** GUI shell: a drawing was taken with the mouse (it becomes the selected one), and where its points were let go (drawMouse.ts). */
+  onGrab?: (id: string) => void;
+  onMove?: (id: string, pts: DPoint[]) => void;
+  /** GUI shell: points placed or dragged snap to the open, high, low or close near the pointer. Ctrl turns it round. */
+  magnet?: boolean;
   /** GUI shell: a selected drawing keeps its colour and shows its anchors; drawings with no colour of their own are blue, 2 px. */
   handles?: boolean;
   /** Library indicators and formulas (IND). Diffed by `key` like `indicators`: a change adds or removes only that entry's series. */
@@ -143,8 +150,7 @@ export interface GpOps {
   onLive(bar: LiveBar, isNew: boolean): void;
 }
 
-/** The colour of a drawing that has none of its own, in the GUI shell. */
-export const DRAW_BLUE = "#2f86eb";
+const NONE: Drawing[] = [];
 const DASHES = { dashed: [8, 6], dotted: [2, 4] };
 
 export function useGpLayer(
@@ -197,6 +203,16 @@ export function useGpLayer(
   const compareOn = useRef(false);
   compareOn.current = !!compare;
   const geoRef = useRef<Geo | null>(null);
+  const repaint = () => {
+    rafRef.current ||= requestAnimationFrame(() => {
+      rafRef.current = 0;
+      paintRef.current();
+    });
+  };
+  const mouse = useDrawMouse({ box, chartRef, main, dataRef, geoRef, cross, repaint }, {
+    on: !!gp?.handles, drawings: draw?.drawings ?? NONE, selected: draw?.selected ?? null, placing: !!gp?.onPlace,
+    busy: !!gp?.pickArmed || !!compare, magnet: !!gp?.magnet, onGrab: gp?.onGrab, onMove: gp?.onMove,
+  });
   // Phase 25: OpenTerm Script. The controller is created on the first `SCRIPT=` (dynamic import), never for charts without one.
   const scripts = gp?.scripts;
   const scriptsRef = useRef<ScriptLayerProps | undefined>(scripts);
@@ -232,7 +248,14 @@ export function useGpLayer(
     const panes = ch.panes();
     for (let i = panes.length - 1; i >= 1; i--) if (panes[i].getSeries().length === 0) ch.removePane(i);
     const rest = ch.panes();
-    for (let i = 1; i < rest.length; i++) rest[i].setHeight(i < basePanes.current ? 110 : 90);
+    if (rest.length < 2) return;
+    // A stretch factor is a pane's share of the height. Here the shares are pixels that add up to the whole chart, so every pane
+    // gets its size at once. (setHeight() one pane after the other squeezed the panes set before it: RSI above MACD was 28 px.)
+    const whole = rest.reduce((sum, p) => sum + p.getHeight(), 0);
+    const want = rest.map((_, i) => (i === 0 ? 0 : i < basePanes.current ? 110 : 100));
+    const lower = want.reduce<number>((a, b) => a + b, 0);
+    const fit = Math.min(1, (whole * 0.6) / lower); // the price keeps at least 40% of a small chart
+    rest.forEach((p, i) => p.setStretchFactor(i === 0 ? Math.max(1, whole - lower * fit) : Math.max(1, want[i] * fit)));
   }
 
   /** Pattern marks and event marks share the price series' marker plugin. */
@@ -321,11 +344,14 @@ export function useGpLayer(
     },
     onClick(e) {
       const pk = pickRef.current;
+      if (mouse.tookClick()) return; // the end of a drag
+      const box = e.currentTarget.getBoundingClientRect();
+      const left = chartRef.current ? plotLeft(chartRef.current) : 0;
+      const spot = { x: e.clientX - box.left - left, y: e.clientY - box.top, ctrl: e.ctrlKey || e.metaKey };
+      const from = gp?.handles ? mouse.dragFrom(spot) : null;
       if (pk.place && main.current && !compareOn.current) {
-        const r = e.currentTarget.getBoundingClientRect();
-        const bar = chartRef.current?.timeScale().coordinateToLogical(e.clientX - r.left);
-        const px = main.current.coordinateToPrice(e.clientY - r.top);
-        if (bar != null && px !== null) pk.place(Math.round(bar), px as number);
+        const at = mouse.pointAt(spot);
+        if (at) pk.place(at, (from && mouse.pointAt(from)) ?? undefined);
         return;
       }
       if (pk.cb && (pk.armed || e.altKey) && main.current && !compareOn.current) {
@@ -335,9 +361,9 @@ export function useGpLayer(
         return;
       }
       const onPick = gp?.onPick;
-      if (!geoRef.current || !drawRef.current || !onPick || compareOn.current) return;
+      if (!geoRef.current || !drawRef.current || !onPick || compareOn.current || from) return; // `from`: the chart was scrolled, which selects nothing
       const r = e.currentTarget.getBoundingClientRect();
-      onPick(ops.hit(e.clientX - r.left, e.clientY - r.top));
+      onPick(ops.hit(e.clientX - r.left - left, e.clientY - r.top));
     },
     onLive(bar, isNew) {
       scriptCtl.current?.onLive(bar, isNew);
@@ -706,7 +732,9 @@ export function useGpLayer(
       const s = main.current;
       const host = box.current;
       if (!cv || !chart || !s || !host) return;
-      const w = host.clientWidth;
+      // Everything below is measured from the plot's left edge: the overlay starts there when the price scale is on the left.
+      const off = plotLeft(chart);
+      const w = host.clientWidth - off;
       const h = host.clientHeight;
       const dpr = window.devicePixelRatio || 1;
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
@@ -718,9 +746,15 @@ export function useGpLayer(
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       const d = drawRef.current;
+      const drawings = mouse.shown(d?.drawings ?? NONE);
       const bars = dataRef.current;
-      const plotW = Math.max(0, w - chart.priceScale("right").width());
       const ts = chart.timeScale();
+      const plotW = ts.width() || w; // the chart without its price scale; 0 until the first layout
+      if (cv.style.left !== `${off}px`) {
+        cv.style.left = `${off}px`;
+        cv.style.width = `calc(100% - ${off}px)`;
+        host.closest<HTMLElement>(".panel")?.style.setProperty("--plot-left", `${off}px`); // for the legend of GUI mode
+      }
       const paneH = chart.panes()[0]?.getHeight() ?? h;
       // The library answers 0 (the left edge) for a position between two bars, so ask for the whole bar and add the rest here.
       // Such positions are common: a brush line, a daily drawing seen on weekly bars, a date on a holiday.
@@ -743,7 +777,7 @@ export function useGpLayer(
       const studies = (indicators ?? []).filter((x): x is OverlayStudy => (OVERLAY_STUDIES as readonly string[]).includes(x));
       const vis = ts.getVisibleLogicalRange();
       gauges.set("chart.profiles", compareOn.current ? 0 : paintOverlayStudies({
-        ctx, bars, geo, colors: colors.current, studies, drawings: d?.drawings ?? [],
+        ctx, bars, geo, colors: colors.current, studies, drawings,
         visible: vis ? [Math.max(0, Math.floor(vis.from)), Math.ceil(vis.to) + 1] : [0, bars.t.length],
       }));
       // Phase 25: OpenTerm Script stripes, fills, boxes, lines and labels (scriptLayer.ts), under the cone and the drawings.
@@ -780,7 +814,7 @@ export function useGpLayer(
         }
         ctx.restore();
       }
-      if (!d || compareOn.current || (!d.drawings.length && !d.pending)) {
+      if (!d || compareOn.current || (!drawings.length && !d.pending)) {
         gauges.set("chart.drawSegs", 0);
         return;
       }
@@ -853,13 +887,13 @@ export function useGpLayer(
       };
       const ctxBars = { t: bars.t, c: bars.c };
       const own = gp.handles;
-      for (const dr of d.drawings) {
+      for (const dr of drawings) {
         if (dr.hidden) continue;
         const on = dr.id === d.selected;
         style = dr.dash;
         ctx.lineWidth = dr.width ?? (own ? 2 : 1);
         paint(prims(dr, geo, ctxBars), on && !own ? c.warn : (dr.color ?? (own ? DRAW_BLUE : c.fg)), false);
-        if (!on || !own) continue;
+        if (!own || (!on && dr.id !== mouse.hover())) continue;
         ctx.lineWidth = 2;
         ctx.setLineDash([]);
         ctx.strokeStyle = DRAW_BLUE;
@@ -886,11 +920,15 @@ export function useGpLayer(
         // While placing, the crosshair bar (at the chosen OHLC anchor) stands in for the next anchor.
         const i = cross.current.on ? cross.current.idx : -1;
         const pts = [...d.pending.pts];
-        if (i >= 0 && i < bars.t.length && pts.length < NEEDED[d.pending.kind]) {
+        // GUI mode: the line follows the pointer. When the arrow keys moved last, the keyboard's crosshair bar counts, as in the other modes.
+        const aim = mouse.aim();
+        if (aim && pts.length < NEEDED[d.pending.kind]) pts.push(aim);
+        else if (i >= 0 && i < bars.t.length && pts.length < NEEDED[d.pending.kind]) {
           const px = d.pending.anchor === "H" ? bars.h[i] : d.pending.anchor === "L" ? bars.l[i] : d.pending.anchor === "O" ? bars.o[i] : bars.c[i];
           pts.push({ t: bars.t[i], p: px });
         }
-        paint(pendingPrims(d.pending.kind, pts, geo, ctxBars), c.acc, true);
+        if (own) ctx.lineWidth = 2;
+        paint(pendingPrims(d.pending.kind, pts, geo, ctxBars), own ? DRAW_BLUE : c.acc, !own);
       }
       ctx.restore();
       gauges.set("chart.drawSegs", nSegs);

@@ -2,7 +2,7 @@
  * SEAS: seasonality of one security from its full daily history (math: seasMath.ts).
  * A small DOM table with a bar column; `V` cycles MONTH / WEEKDAY / DOM / WOY.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { fmtAge } from "../format";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
@@ -37,7 +37,7 @@ export default function SEAS({ panelId, security, args }: FunctionProps) {
     setEnv(null);
     setError(null);
     marketApi
-      .history(symbol, "MAX", "1d", reload > 0)
+      .history(symbol, "20Y", "1d", reload > 0) // not MAX: Yahoo answers that with quarterly bars, whatever size is asked for
       .then((e) => {
         if (!live) return;
         // The backend labels bars with the size the source really sent; monthly bars would give fake "daily" returns.
@@ -122,7 +122,7 @@ export default function SEAS({ panelId, security, args }: FunctionProps) {
         <div className="corr">
           <table className="t">
             <colgroup>
-              <col style={{ width: "6ch" }} />
+              <col style={{ width: "8ch" }} />
               <col style={{ width: "5ch" }} />
               <col style={{ width: "9ch" }} />
               <col style={{ width: "9ch" }} />
@@ -153,7 +153,7 @@ export default function SEAS({ panelId, security, args }: FunctionProps) {
                   <td className="n">{Number.isFinite(r.hit) ? `${Math.round(r.hit * 100)}%` : "n/a"}</td>
                   <td className="n down">{pct(r.min)}</td>
                   <td className="n up">{pct(r.max)}</td>
-                  <td className={r.avg >= 0 ? "up" : "down"}>{bar(r.avg, scale)}</td>
+                  <td className={r.avg >= 0 ? "up" : "down"}><i className="blk" style={{ "--n": bar(r.avg, scale).length } as CSSProperties}>{bar(r.avg, scale)}</i></td>
                 </tr>
               ))}
             </tbody>

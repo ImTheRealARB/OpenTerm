@@ -95,7 +95,7 @@ export default function WETR({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">WETR</span> {showBasket ? "DEMAND-CITY BASKET · 7-DAY DEGREE DAYS" : `${(d?.place?.name ?? place).toUpperCase()} · 7-DAY FORECAST`}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · {d?.forecast ? "B BASKET / PLACE · " : ""}E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · {d?.forecast ? "B BASKET / PLACE · " : ""}E CSV · F5 REFRESH</span>
       </div>
       {d && (
         <div className="dim">

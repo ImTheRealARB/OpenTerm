@@ -6,10 +6,11 @@ import { Icon } from "./icons";
 import { link } from "../net/socket";
 import { sources } from "../net/sources";
 import { useStore } from "../state/store";
-import { currentView, workspace } from "../state/workspace";
-import { chartArgs, editChart, run } from "./actions";
+import { currentView, focusPanel, workspace } from "../state/workspace";
+import { chartArgs, chooseRange, editChart, run } from "./actions";
 import { sentence, utcOffset } from "./labels";
 import { DOCK_TABS, openDock } from "./Dock";
+import { openCharts } from "./charts";
 import { closeDock, openSide, useDockId, useMainId } from "./state";
 
 const RANGES: [string, string][] = [["1D", "1D"], ["5D", "5D"], ["1M", "1M"], ["3M", "3M"], ["6M", "6M"], ["YTD", "YTD"], ["1Y", "1Y"], ["5Y", "5Y"], ["MAX", "All"]];
@@ -50,10 +51,11 @@ export function BottomBar() {
   const dock = useDockId();
   const docked = useStore(workspace, (s) => (dock === null ? undefined : currentView(s.panels[dock]).fn));
   const chart = v.fn === "GP" ? chartArgs(v.args) : null;
+  const auto = useStore(openCharts, (m) => m.get(id)?.place.auto ?? true);
   return (
     <div className="st-bottom" data-testid="studio-bottom">
       {chart && RANGES.map(([r, label]) => (
-        <button key={r} type="button" className={"st-rng" + (chart.range === r ? " on" : "")} aria-pressed={chart.range === r} onClick={() => editChart((p) => ({ ...p, range: r }))}>{label}</button>
+        <button key={r} type="button" className={"st-rng" + (chart.range === r ? " on" : "")} aria-pressed={chart.range === r} onClick={() => { focusPanel(id); chooseRange(id, r); }}>{label}</button>
       ))}
       {chart && <span className="st-sep" />}
       {DOCK_TABS.map(([fn, name]) => <button key={fn} type="button" className={"st-rng st-dkb" + (docked === fn ? " on" : "")} aria-pressed={docked === fn} data-testid={`dock-${fn}`} title={docked === fn ? `Close the ${name.toLowerCase()}` : `${name}, below the chart`} aria-label={name} onClick={() => (docked === fn ? closeDock() : openDock(fn))}><Icon name={fn === "BT" ? "flask" : "ticket"} size={18} /><span>{name}</span></button>)}
@@ -63,6 +65,7 @@ export function BottomBar() {
       <Health />
       <Clock />
       {chart && <button type="button" className={"st-rng" + (chart.log ? " on" : "")} aria-pressed={chart.log} title="Logarithmic price scale" onClick={() => editChart((p) => ({ ...p, log: !p.log }))}>Log</button>}
+      {chart && <button type="button" className={"st-rng" + (auto ? " on" : "")} aria-pressed={auto} title="The price scale follows the candles. Pull the scale to set it yourself" onClick={() => openCharts.get().get(id)?.chart.current?.autoPrice(!auto)}>Auto</button>}
     </div>
   );
 }

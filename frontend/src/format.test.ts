@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtChg, fmtPrice, fmtRate, priceOf } from "./format";
+import { fmtChg, fmtChgShort, fmtPrice, fmtRate, priceOf } from "./format";
 
 describe("price and change formats", () => {
   it("zero prints with two decimals, not six", () => {
@@ -24,5 +24,14 @@ describe("price and change formats", () => {
   });
   it("without a price the change picks its own decimals", () => {
     expect(fmtChg(0.33)).toBe("+0.3300");
+  });
+});
+
+describe("fmtChgShort", () => {
+  it("drops the decimals only from a thousand up, so a narrow column never cuts the number", () => {
+    expect(fmtChgShort(-1597.89, 49336.52)).toBe("-1,598");
+    expect(fmtChgShort(1200.4, 49336.52)).toBe("+1,200");
+    expect(fmtChgShort(-2.65, 337.33)).toBe(fmtChg(-2.65, 337.33));
+    expect(fmtChgShort(null)).toBe(fmtChg(null));
   });
 });

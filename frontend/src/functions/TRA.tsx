@@ -113,7 +113,7 @@ function TraView({ panelId, symbols, vs, range }: { panelId: number; symbols: st
       <div className="line">
         <span className="acc">TRA</span> TOTAL RETURN · {symbols.join(", ")} VS {vs} · {range}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · J/K MOVE · R RANGE · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · J/K MOVE · R RANGE · E CSV · F5 REFRESH</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage="TRA SYM[,SYM...] [1M..MAX] [VS BENCHMARK]" />
       {d && (

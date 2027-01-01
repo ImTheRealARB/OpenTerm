@@ -102,6 +102,23 @@ def test_the_disk_cap_stops_a_recording_and_says_so(client):
     assert r.status_code == 409 and "RECORDER STOPPED: DISK CAP 1 MB" in r.json()["error"]
 
 
+def test_the_reason_is_known_before_the_last_line_is_written(client, monkeypatch):
+    rec = _recorder(client)
+    assert _post(client, "/api/recorder/start", {"symbol": "BTCUSDT"}).status_code == 200
+    known = []
+    write = rec._write
+
+    def spy(active, lines):
+        if lines and lines[0]["k"] == "end":
+            known.append(rec.stopped_notes.get("BTCUSDT"))
+        write(active, lines)
+
+    monkeypatch.setattr(rec, "_write", spy)
+    monkeypatch.setattr(rec, "total_bytes", lambda: 10**15)  # the folder is over any cap
+    assert _wait(lambda: known)
+    assert known[0].startswith("DISK CAP")
+
+
 def test_retention_deletes_old_sessions_when_a_recording_starts(client):
     rec = _recorder(client)
     old = rec.root / "BTCUSDT" / "2026-01-01-000000.jsonl"

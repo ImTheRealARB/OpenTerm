@@ -2,6 +2,44 @@
 
 Format: newest first, one section per phase. Details for each release are in `docs/RELEASE_NOTES.md`.
 
+## A new look for GUI mode (2027-01-01)
+- Every part of GUI mode is drawn again, in the dark and the light themes: tabs, toolbars, menus, windows, forms, tables, notes, the watchlist and the chart. Terminal mode and Keyboard only look the same as before.
+- Calm surfaces with thin lines, one soft shadow under menus and windows, round corners, and the system font. Colour shows rise, fall, a warning or the chosen item only.
+- Tables have more room, a highlight under the mouse, and figures that line up. Bars made of `#` and block letters are real bars now.
+- Small text, market names and table notes are in normal letters. Key hints are gone from the screens in GUI and Terminal mode. The Shortcuts page still lists the keys.
+- Screens that need an answer first open with their form and no error. Risk, Better mix and Attribution have a button that starts a portfolio.
+- Faster: the mouse over a chart costs about 40 percent less work, and GUI mode opens about 30 ms sooner. Prices and other figures are written faster in every mode.
+- Fixed in every mode: two indicators under the chart were not the same height, and one could be too small to read.
+- Fixed in every mode: years in company tables had a comma, such as `1,960`.
+- Fixed in every mode: Seasonals worked with quarterly prices for some shares, so the averages were wrong. It reads 20 years of daily prices now.
+- Fixed: Market profile could stop with an error when the server refused a request.
+- Fixed: a crypto recording that stopped at the disk limit could show no reason for a moment.
+- Fixed: a note said that a source did not answer when the source had answered that there is no data.
+
+## The chart in GUI mode works with the mouse (2027-01-01)
+- Drag a drawing to move it, or drag one of its points. One drag is one step for `Ctrl+Z`. `Esc` gives it up. A locked drawing stays.
+- A line follows the mouse while you place it. You can also press, pull and let go. A new plain line ends at its two points. The old one is now called Trend line in the same menu and still runs on to the right.
+- The new Magnet button puts points on the open, high, low or close of the nearest candle. Hold `Ctrl` to turn it round.
+- Scroll back and older candles load in front. A button goes back to the newest candle.
+- The zoom and a pulled price scale stay when you change the chart type or the logarithmic scale. The Auto button lets the scale follow the candles again.
+- Type a number on the chart for a candle length, such as `15` or `4h`.
+- A range and a candle length that do not go together no longer end in an error. The one you picked stays and the other one changes.
+- The note about an expired Kite login is a sentence with a Log in button.
+- Fixed in every mode: the candle length Daily in the menu gave one day of data, not daily candles.
+- The side panel lists indicator and drawing alerts too. The alert window makes indicator alerts, such as `RSI14<30`, and the toolbar of a selected line has an alert button.
+- The details show whether the market is open, and the price change over six periods.
+- The price scale can be on the left. Look in the chart settings under Scales and lines.
+- Candles under a day go back 60 days on Yahoo when you scroll. They stopped after one month before.
+- Table headings in GUI mode are in normal letters. The Kite screen has Log in and Log out buttons.
+- An old copy of the prices on the chart is replaced by the new one without a click.
+- The Home page shows whole headlines. Tabs, tiles and notes inside the screens use normal letters and no key numbers. Scroll bars are thin.
+- The watchlist has room for long symbols and large prices. The bottom bar and the tabs of a screen fit beside a chart in a small window.
+- The list of scripts has a Delete button. Press it twice.
+- Fixed: a new tab could open as an empty panel beside the chart after you closed that panel with `Alt+W`.
+- Fixed in every mode: a screen opened where the one before it was scrolled to, for example Settings at its end.
+- Fixed: a fired indicator or drawing alert showed no message and no desktop notification. An indicator alert kept an old CHECK FAILED note after the source came back.
+- Fixed: the boxes in the trading journal blocked almost every shortcut. Alt shortcuts now work on a Mac and on more keyboard layouts.
+
 ## Much more news, and newer news (2026-12-30)
 - Top stories read 54 business feeds. They read 5 before. The same hours show about five times as many headlines, and the list holds 500 in place of 200.
 - 83 feeds in all, 45 before. New: Wall Street Journal, New York Times, Financial Times sections, Investing.com sections, FXStreet, Benzinga, Fortune, CNA, SCMP, Japan Times, CNBC-TV18, more from Economic Times and BusinessLine, The Hindu, Times of India, Business Today, Rigzone, Mining.com, Decrypt and more. Feeds that refuse feed readers are gone.

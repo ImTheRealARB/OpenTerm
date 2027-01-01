@@ -126,7 +126,7 @@ function Journal({ panelId, args }: FunctionProps) {
           {i + 1} {v}{" "}
         </span>
       ))}
-      <span className="dim">
+      <span className="dim legend">
         · {data && !data.empty ? `${data.currency} (${data.currencies.map((c) => `${c.currency} ${c.round_trips}`).join(", ")})` : ""} · T CAPITAL GAINS (INDIA) · C CURRENCY · R RELOAD
         · X TWICE CLEARS
       </span>
@@ -372,7 +372,10 @@ function ImportView({ panelId, onDone }: { panelId: number; onDone: () => void }
       });
   };
   const onKey = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) e.stopPropagation();
+    // What one types and the keys that edit text belong to the box; every other shortcut (F1, Alt+G, Ctrl+K ...) goes on to the app.
+    const ctrl = e.ctrlKey || e.metaKey;
+    const edits = ctrl ? /^([aceoxvyz]|arrow.*|home|end|insert|delete|backspace|enter)$/i.test(e.key) : !e.altKey && !/^F\d+$/.test(e.key);
+    if (edits) e.stopPropagation();
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       store();
@@ -395,7 +398,7 @@ function ImportView({ panelId, onDone }: { panelId: number; onDone: () => void }
       <div className="line">
         <span className="acc">IMPORT</span>{" "}
         <span className="dim">
-          PASTE A ZERODHA TRADEBOOK, IBKR FLEX TRADES CSV, ALPACA ACTIVITIES CSV OR YOUR OWN CSV · CTRL+ENTER IMPORTS · CTRL+O CHOOSE FILE · ESC LEAVES THE BOX · B BROKER · D DATE ORDER ·
+          PASTE A ZERODHA TRADEBOOK, IBKR FLEX TRADES CSV, ALPACA ACTIVITIES CSV OR YOUR OWN CSV<span className="legend"> · CTRL+ENTER IMPORTS · CTRL+O CHOOSE FILE · ESC LEAVES THE BOX · B BROKER · D DATE ORDER</span> ·
           RE-IMPORTING THE SAME FILE ADDS NOTHING
         </span>
       </div>

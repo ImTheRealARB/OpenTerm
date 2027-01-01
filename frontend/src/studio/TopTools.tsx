@@ -43,7 +43,6 @@ export function TopTools() {
   const steps = useStore(workspace, (s) => `${s.panels[id].pos}/${s.panels[id].views.length}`).split("/").map(Number);
   const layoutName = useStore(workspace, (s) => s.name);
   const light = useStore(settingsStore, (s) => s.theme === "light");
-  const defaults = useStore(settingsStore, (s) => s.chart);
   const chart = v.fn === "GP" ? chartArgs(v.args) : null;
   const interval = chart?.interval ? intervalToken(chart.interval) : "";
   const inUse = useStore(openCharts, (m) => m.get(id)?.interval ?? ""); // what "Auto" stands for now
@@ -66,7 +65,7 @@ export function TopTools() {
         {chart && (
           <>
             <span className="st-sep" />
-            <IntervalMenu id={id} chosen={interval} label={intervalLabel(inUse || interval).replace(/^([DWM])$/, "1$1") || "Auto"} defaults={defaults} />
+            <IntervalMenu id={id} chosen={interval} label={intervalLabel(inUse || interval).replace(/^([DWM])$/, "1$1") || "Auto"} />
             <MenuButton
               label="Chart type" testid="studio-type" caret
               sections={() => TYPE_GROUPS.map((g) => ({ items: g.filter((t) => CHART_TYPES.includes(t)).map((t) => ({ label: CHART_TYPE_LABELS[t], icon: typeIcon(t), on: chart.type === t, run: () => editChart((p) => ({ ...p, type: t })) })) }))}

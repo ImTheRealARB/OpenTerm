@@ -171,8 +171,14 @@ export function resizeFocused(dir: "left" | "right" | "up" | "down", step = 0.05
 
 /** Replaces the whole workspace (layout load). AI/SWARM panel memory is reset first: a panel that
  *  lands on an id which held a chat before must start empty, not show someone else's turns. */
+/** Told when a whole new set of panels takes the place of the old one. Panel numbers then mean other panels than before. */
+let onLayout: (() => void) | null = null;
+export function setLayoutListener(fn: (() => void) | null): void {
+  onLayout = fn;
+}
 export function applyLayout(next: WorkspaceState): void {
   memResetAll();
+  onLayout?.();
   workspace.set(() => next);
 }
 

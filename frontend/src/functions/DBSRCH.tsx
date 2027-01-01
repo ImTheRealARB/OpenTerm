@@ -124,7 +124,7 @@ function DbsrchView({ panelId, q, dataset, offset }: { panelId: number; q: strin
         {q && <span> · "{q.toUpperCase()}"</span>}
         {d && <span className="dim"> · {pageText(offset, rows, total)}</span>}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · {dataset ? "ENTER OPEN IN ECST · B DATASETS" : "ENTER LIST SERIES"} · N/P PAGE · E CSV · F5</span>
+        <span className="dim legend"> · {dataset ? "ENTER OPEN IN ECST · B DATASETS" : "ENTER LIST SERIES"} · N/P PAGE · E CSV · F5</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage={DBSRCH_USAGE} />
       {d?.mode === "SERIES" && (

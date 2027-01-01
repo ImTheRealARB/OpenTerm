@@ -78,7 +78,7 @@ export default function SHIP({ panelId }: FunctionProps) {
       <div className="line">
         <span className="acc">SHIP</span> CHOKEPOINT TRAFFIC · {rows.length} STRAITS AND CANALS
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · M MAP · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · M MAP · E CSV · F5 REFRESH</span>
       </div>
       {d && <div className="dim">NEWEST DAY ON RECORD {d.newest}. {d.note}</div>}
       <ErrorLine error={error} hasData={!!d} usage="SHIP" />

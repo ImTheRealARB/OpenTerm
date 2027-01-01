@@ -95,7 +95,7 @@ function UsaspView({ panelId, query }: { panelId: number; query: string }) {
         <span className="acc">USASP</span> US FEDERAL SPENDING · {title}
         {d?.mode === "KEYWORD" && ` · ${view}`}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · {d?.mode === "AGENCY" ? "ENTER OPEN · " : d?.mode === "KEYWORD" ? "V RECIPIENTS/AWARDS · " : d?.mode === "AGENCY_RECIPIENTS" ? "B BACK · " : ""}E CSV · F5</span>
+        <span className="dim legend"> · {d?.mode === "AGENCY" ? "ENTER OPEN · " : d?.mode === "KEYWORD" ? "V RECIPIENTS/AWARDS · " : d?.mode === "AGENCY_RECIPIENTS" ? "B BACK · " : ""}E CSV · F5</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage="USASP <COMPANY OR KEYWORD> | USASP AGENCY" />
       {d && (

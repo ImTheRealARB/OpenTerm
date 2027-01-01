@@ -268,6 +268,9 @@ class Recorder:
             await self._finish(rec, "SERVER STOPPED")
 
     async def _finish(self, rec: _Active, reason: str) -> None:
+        # The reason first: a recording must never be gone from the list without one, also not when the write below fails on a full disk.
+        if reason not in ("STOPPED", "SERVER STOPPED"):
+            self.stopped_notes[rec.symbol] = reason
         self.active.pop(rec.symbol, None)
         task, rec.task = rec.task, None
         if task is not None and task is not asyncio.current_task():
@@ -280,8 +283,6 @@ class Recorder:
             self.kite.release(rec.kite)
             self._flush(rec)
         self._write(rec, [{"k": "end", "t": time.time(), "reason": reason}])
-        if reason not in ("STOPPED", "SERVER STOPPED"):
-            self.stopped_notes[rec.symbol] = reason
 
     # ------------------------------------------------------------------ the poll loop
     async def _run(self, rec: _Active, base: str, quote: str) -> None:

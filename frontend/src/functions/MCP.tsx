@@ -204,8 +204,8 @@ export default function MCP({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">MCP</span>{" "}
         <span className="dim">
-          THIRD-PARTY MCP SERVERS (OFF UNTIL YOU ENABLE THEM; RESULTS ARE UNTRUSTED DATA) ·{" "}
-          {tools ? "UP/DOWN SELECT · SPACE ALLOW/DENY · R RELOAD TOOLS · ESC BACK" : "UP/DOWN SELECT · E ENABLE (TWICE) · D DISABLE · ENTER/T TEST + TOOLS · R RELOAD"}
+          THIRD-PARTY MCP SERVERS (OFF UNTIL YOU ENABLE THEM; RESULTS ARE UNTRUSTED DATA)<span className="legend"> ·{" "}
+          {tools ? "UP/DOWN SELECT · SPACE ALLOW/DENY · R RELOAD TOOLS · ESC BACK" : "UP/DOWN SELECT · E ENABLE (TWICE) · D DISABLE · ENTER/T TEST + TOOLS · R RELOAD"}</span>
         </span>
       </div>
       <div className="dim">CONFIG {file || "<data dir>/mcp_servers.yaml"} (EDIT BY HAND TO ADD SERVERS: command, args, env, url, headers; SEE docs/MCP.md)</div>

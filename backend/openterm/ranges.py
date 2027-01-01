@@ -4,6 +4,8 @@ import datetime as dt
 
 RANGES = {
     "1D": "1d", "5D": "5d", "1M": "1mo", "3M": "3mo", "6M": "6mo", "YTD": "ytd",
+    # 60 days is as far as Yahoo keeps candles under an hour. No button: a chart asks for it when it is scrolled back past one month.
+    "60D": "60d",
     "1Y": "1y", "2Y": "2y", "3Y": "3y", "5Y": "5y", "10Y": "10y", "20Y": "20y", "MAX": "max",
 }
 YAHOO_INTERVALS = {"1m", "2m", "5m", "15m", "30m", "60m", "90m", "1d", "1wk", "1mo"}
@@ -25,13 +27,13 @@ INTERVALS = {
     "12MO": "12mo", "YEARLY": "12mo",
 }
 DEFAULT_INTERVAL = {
-    "1d": "5m", "5d": "15m", "1mo": "60m", "3mo": "1d", "6mo": "1d", "ytd": "1d",
+    "1d": "5m", "5d": "15m", "1mo": "60m", "60d": "60m", "3mo": "1d", "6mo": "1d", "ytd": "1d",
     "1y": "1d", "2y": "1d", "3y": "1d", "5y": "1wk", "10y": "1mo", "20y": "1d", "max": "1mo",
 }
 # How far back each intraday candle length reaches is NOT checked here: it depends on which source answers, so each provider
 # declares `intraday_days` and the router reports it (Router.history_limits). Yahoo's is in providers/yahoo.py.
 _RANGE_DAYS = {
-    "1d": 1, "5d": 5, "1mo": 31, "3mo": 92, "6mo": 183, "ytd": 366,
+    "1d": 1, "5d": 5, "1mo": 31, "60d": 60, "3mo": 92, "6mo": 183, "ytd": 366,
     "1y": 366, "2y": 731, "3y": 1096, "5y": 1827, "10y": 3653, "20y": 7305, "max": 100_000,
 }
 

@@ -113,7 +113,7 @@ export default function ECST({ panelId, args }: FunctionProps) {
           LAST <span className="acc">{fmtStat(d.last_value, d.unit)}</span> ({d.last_period}) · {d.periods.length} OBS FROM {d.periods[0]} · {d.freq}
           <span className="dim"> · {d.source.toUpperCase()}{d.updated ? ` · SOURCE UPDATED ${d.updated.slice(0, 10)}` : ""}</span>
           {env && env.fallback_from.length > 0 && <span className="warn"> · FELL BACK FROM {env.fallback_from.join(", ").toUpperCase()}</span>}
-          <span className="dim"> · C LINE/AREA · ←/→ PAN · +/- ZOOM · X CROSS · E CSV · F5</span>
+          <span className="dim legend"> · C LINE/AREA · ←/→ PAN · +/- ZOOM · X CROSS · E CSV · F5</span>
         </div>
       )}
       <ErrorLine error={error} hasData={!!d} usage="ECST USA CPI" />

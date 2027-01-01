@@ -63,7 +63,7 @@ export default function CDEP({ panelId, args }: FunctionProps) {
         <span className="acc">CDEP</span> ORDER BOOK · {d ? `${d.symbol} · ${d.venue}` : a.pair}
         {d?.ts_ms ? <span className="dim"> · BOOK {utc(d.ts_ms)} UTC</span> : null}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · 5S REFRESH · E CSV · F5</span>
+        <span className="dim legend"> · 5S REFRESH · E CSV · F5</span>
       </div>
       {d && (
         <div className="line" data-testid="cdep-summary">

@@ -83,7 +83,7 @@ export default function DOM({ panelId, args }: FunctionProps) {
         <span className="acc">DOM</span> DEPTH LADDER (READ ONLY) · {d ? `${d.symbol} · ${d.venue}` : a.pair}
         {d?.ts_ms ? <span className="dim"> · BOOK {utc(d.ts_ms)} UTC</span> : null}
         {d?.recorded ? loading && <span className="dim"> · LOADING…</span> : <EnvStatus env={env} loading={loading} />}
-        <span className="dim"> · {d?.venue.startsWith("KITE") ? "BEST 5" : levels} LEVELS A SIDE · {a.rec ? ", . = OLDER / NEWER BOOK" : "5S REFRESH"} · F5</span>
+        <span className="dim legend"> · {d?.venue.startsWith("KITE") ? "BEST 5" : levels} LEVELS A SIDE · {a.rec ? ", . = OLDER / NEWER BOOK" : "5S REFRESH"} · F5</span>
       </div>
       {d?.recorded && (
         <RecordedLine

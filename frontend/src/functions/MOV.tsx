@@ -1,5 +1,6 @@
 /** Market movers. `MOV IN` is NSE, with the share of each day's trades that was really delivered. US movers (Nasdaq.com, or TradingView / Yahoo / FMP while Nasdaq blocks OpenTerm): gainers, losers, most active (shares / dollars), Nasdaq-100. */
-import { pollMs } from "../settings/runtime";
+import { pollMs, useStudio } from "../settings/runtime";
+import { plainHeading } from "../components/plainHeading";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
 import { Notes } from "../components/Notes";
@@ -54,6 +55,7 @@ const tabFrom = (all: string[]): Tab => {
 };
 
 export default function MOV({ panelId, args }: FunctionProps) {
+  const words = useStudio();
   const [tab, setTab] = useState<Tab>(() => tabFrom(args));
   const [market, setMarket] = useState<Market>(() => marketFrom(args));
   const tabs: readonly (readonly [Tab, string])[] = market === "IN" ? TABS_IN : TABS;
@@ -148,7 +150,7 @@ export default function MOV({ panelId, args }: FunctionProps) {
         <span className="tabs" role="group" aria-label="Market">
           {MARKETS.map(([k, label]) => (
             <span key={k} role="button" aria-pressed={k === market} className={k === market ? "on" : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => pickMarket(k)}>
-              {label}
+              {words ? plainHeading(label) : label}
             </span>
           ))}
         </span>

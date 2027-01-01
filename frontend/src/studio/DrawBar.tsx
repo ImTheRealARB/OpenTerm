@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from "react";
-import { DRAW_BLUE } from "../chart/gpLayer";
-import { DRAW_WIDTHS, ICON_PX, type Drawing } from "../chart/drawings";
+import { DRAW_BLUE, DRAW_WIDTHS, ICON_PX, type Drawing } from "../chart/drawings";
 import type { ChartOverlayProps } from "../chart/guiParts";
+import { addDrawingAlert, askNotifyPermission } from "../command/alerts";
 import { loadJSON, saveJSON } from "../state/store";
 import { drawingMenu, patchDrawing, plainKind, removeDrawing } from "./ChartOverlay";
 import { Icon } from "./icons";
@@ -13,6 +13,8 @@ const COLORS: [string, string][] = [
   ["Blue", DRAW_BLUE], ["Teal", "#17a398"], ["Green", "#4caf50"], ["Yellow", "#fdd835"], ["Orange", "#ff9800"], ["Red", "#ff3b52"], ["Pink", "#e91e63"], ["Purple", "#9c27b0"], ["Grey", "#8c8c8c"], ["White", "#ffffff"], ["Black", "#000000"],
 ];
 const DASHES: [string, Drawing["dash"]][] = [["Solid", undefined], ["Dashed", "dashed"], ["Dotted", "dotted"]];
+/** The server watches lines that go on after their last point (`LINE_KINDS` and `CHANNEL_KINDS` in smart_alerts.py). */
+const canAlert = (d: Drawing) => !d.hidden && ["TREND", "RAY", "XLINE", "HLINE", "PCHAN"].includes(d.kind);
 const POS = "openterm.studio.drawBar";
 
 /** The small toolbar of the selected drawing. It can be dragged by its dots and stays where it was put. */
@@ -57,6 +59,7 @@ export function DrawBar({ chart, drawing: d }: { chart: ChartOverlayProps; drawi
       {icon ? (
         <MenuButton label="Change the icon" className="st-b" body={(close) => <IconGrid now={d.label ?? ""} onPick={(c) => { close(); set({ label: c }); }} />}><Icon name="smile" /></MenuButton>
       ) : <button type="button" className="st-b" aria-label="Edit text" title="Text or name" onClick={() => chart.rename(d)}><Icon name="text" /></button>}
+      {!icon && <button type="button" className="st-b" aria-label="Add alert" disabled={!canAlert(d)} title={canAlert(d) ? "Alert when the price crosses it" : "Only a trend line, ray, extended line, horizontal line or channel can alert: the others end"} onClick={() => { askNotifyPermission(); void addDrawingAlert(chart.symbol, { id: d.id, name: plainKind(d) }); }}><Icon name="alert" /></button>}
       <button type="button" className={"st-b" + (d.locked ? " on" : "")} aria-label="Lock" aria-pressed={!!d.locked} title={d.locked ? "Unlock" : "Lock"} onClick={() => set({ locked: d.locked ? undefined : true })}><Icon name={d.locked ? "lock" : "unlock"} /></button>
       <button type="button" className="st-b" aria-label="Remove" title={d.locked ? "Unlock it first" : "Remove"} disabled={d.locked} onClick={() => removeDrawing(chart, d)}><Icon name="trash" /></button>
       <MenuButton label="More" className="st-b" dense sections={() => drawingMenu(chart, d)}><Icon name="dots" /></MenuButton>

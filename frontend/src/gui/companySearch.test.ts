@@ -51,6 +51,9 @@ describe("plainLine (PanelNote)", () => {
   it("handles keys and missing data", () => {
     expect(plainLine("error", "KEY REQUIRED: set X in APIKEYS")).toMatch(/free API key/);
     expect(plainLine("error", "NO DATA FOR ZZ")).toMatch(/nothing for that/);
-    expect(plainLine("error", "ERR: boom")).toMatch(/^The data source isn't answering/);
+    expect(plainLine("error", "ERR: HTTP 503")).toMatch(/^The data source isn't answering/);
+  });
+  it("blames the source only when it failed", () => {
+    for (const t of ["ERR: boom", "USAGE: <SYM> ETS [YEAR=2024]", "AAPL: THESE BARS CARRY NO OPEN INTEREST", "NOT RECORDED: AAPL IS NOT IN THE RECORDED WATCHLIST"]) expect(plainLine("error", t)).toBeNull();
   });
 });

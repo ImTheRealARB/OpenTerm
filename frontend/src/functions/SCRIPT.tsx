@@ -32,6 +32,7 @@ import type { FunctionProps } from "./registry";
 import { chartCommand, chartSymbol, exportFileName, parseScriptArgs, scriptName, STARTER } from "./scriptPanelArgs";
 import { describeInput, problemText, summarizeReport, type ImportLine } from "./scriptPanelFormat";
 import { usePanelMemory } from "./usePanelMemory";
+import { useStudio } from "../settings/runtime";
 
 /** Shown when a remount (maximize, restore) put back edits that were never saved. */
 const RESTORED = "UNSAVED EDITS RESTORED, NOT SAVED: CTRL+S SAVES THEM";
@@ -81,6 +82,7 @@ const COLS: Column<Row>[] = [
 ];
 
 function ScriptList({ panelId }: { panelId: number }) {
+  const words = useStudio();
   const [mine, setMine] = useState<ScriptCard[] | null>(null);
   const [examples, setExamples] = useState<ScriptExample[] | null>(null);
   const [msg, setMsg] = useState<Msg | null>(null);
@@ -175,12 +177,13 @@ function ScriptList({ panelId }: { panelId: number }) {
       <div className="line">
         <span className="acc">SCRIPT</span>{" "}
         <span className="dim">
-          {rows ? `${mine?.length ?? 0} SAVED · ${examples?.length ?? 0} EXAMPLES` : "LOADING…"} · ENTER OPENS (AN EXAMPLE OPENS AS A COPY) · N NEW · I IMPORT · E EXPORT · D TWICE DELETES · SCRIPT &lt;NAME&gt; OPENS ONE
+          {rows ? `${mine?.length ?? 0} SAVED · ${examples?.length ?? 0} EXAMPLES` : "LOADING…"}
         </span>
-        {confirm && <span className="err"> · DELETE {confirm}? PRESS D AGAIN</span>}
+        <span className="dim legend"> · ENTER OPENS (AN EXAMPLE OPENS AS A COPY) · N NEW · I IMPORT · E EXPORT · D TWICE DELETES · SCRIPT &lt;NAME&gt; OPENS ONE</span>
+        {confirm && <span className="err"> · {words ? `Delete ${confirm}? Press Delete again.` : `DELETE ${confirm}? PRESS D AGAIN`}</span>}
       </div>
       {msg && <div className={msg.cls}>{msg.text}</div>}
-      {mine && !mine.length && <div className="dim">NO SAVED SCRIPTS YET: OPEN AN EXAMPLE TO START FROM ONE, OR PRESS N FOR A BLANK ONE.</div>}
+      {mine && !mine.length && <div className="dim">{words ? "You have no saved scripts yet. Open an example to start from it, or press New for a blank one." : "NO SAVED SCRIPTS YET: OPEN AN EXAMPLE TO START FROM ONE, OR PRESS N FOR A BLANK ONE."}</div>}
       {rows && rows.length > 0 && <Grid ref={grid} columns={COLS} rows={rows} />}
     </div>
   );

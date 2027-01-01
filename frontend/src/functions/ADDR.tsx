@@ -81,7 +81,7 @@ export default function ADDR({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">ADDR</span> {d ? `${d.chain} (CHAIN ${d.chainid})` : "EVM ADDRESS"} · {d ? d.mode : "…"}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · ENTER SHOWS HASH · E CSV · F5</span>
+        <span className="dim legend"> · ENTER SHOWS HASH · E CSV · F5</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage="ADDR <0x ADDRESS | GAS> [ETH|ARB|OP|BASE|POLY|BSC]" />
       {d?.address && (

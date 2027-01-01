@@ -54,7 +54,7 @@ export default function BIGT({ panelId, args, security }: FunctionProps) {
         <span className="acc">BIGT</span> BIG TRADES · {d ? `${d.pair} · ${d.venue}` : a.sym}
         {d && <span className="dim"> · {d.basis}</span>}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · 5S REFRESH · E CSV · F5</span>
+        <span className="dim legend"> · 5S REFRESH · E CSV · F5</span>
       </div>
       {a.error && <div className="err">{a.error}</div>}
       {d && (

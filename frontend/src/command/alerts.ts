@@ -17,7 +17,7 @@ import { marketApi } from "../net/marketApi";
 import { newsAlertsApi } from "../net/newsAlertsApi";
 import { priceAlertsApi } from "../net/priceAlertsApi";
 import { smartAlertsApi } from "../net/smartAlertsApi";
-import type { Alert, AlertEngineState, NewsAlert, NewsItem } from "../net/types";
+import type { Alert, AlertEngineState, NewsAlert, NewsItem, SmartAlert } from "../net/types";
 import { onAlertFrame, subscribe } from "../net/socket";
 import { createStore } from "../state/store";
 import { symName } from "../state/symbols";
@@ -38,6 +38,32 @@ export const newsAlertsError = createStore<string | null>(null);
  * screen stays the last good one and is labelled as such. Anything else that fails must not use this.
  */
 export const failureIsRecorded = (): void => {};
+/** Indicator and drawing alerts, for the side panel of GUI mode: it loads them when it opens, and a fired one refreshes them. */
+export const smartAlerts = createStore<SmartAlert[] | null>(null);
+export const smartAlertsError = createStore<string | null>(null);
+export async function refreshSmartAlerts(): Promise<SmartAlert[]> {
+  try {
+    const { indicator, drawing } = await smartAlertsApi.list();
+    const list = [...indicator, ...drawing];
+    smartAlerts.set(() => list);
+    smartAlertsError.set(() => null);
+    return list;
+  } catch (e) {
+    smartAlertsError.set(() => `INDICATOR AND DRAWING ALERTS: ${errMessage(e)}`);
+    throw e;
+  }
+}
+/** Runs one change of an indicator or drawing alert and loads the list again. */
+const actSmart = async (what: string, call: () => Promise<unknown>, ok: string): Promise<boolean> => {
+  const done = await act(what, call, ok);
+  await refreshSmartAlerts().catch(failureIsRecorded);
+  return done;
+};
+export const addIndicatorAlert = (symbol: string, rule: string) => actSmart(`INDICATOR ALERT ${symbol} ${rule} NOT SAVED`, () => smartAlertsApi.addIndicator(symbol, rule),
+  `INDICATOR ALERT SET: ${symbol} ${rule} (COMPLETED DAILY BARS, CHECKED EVERY 15 MIN BY THE OPENTERM SERVER)`);
+export const addDrawingAlert = (symbol: string, which: { n?: number; id?: string; name?: string } = {}) => actSmart(`DRAWING ALERT ${symbol} NOT SAVED`, () => smartAlertsApi.addDrawing(symbol, which.id ? { id: which.id } : which.n ? { n: which.n } : {}),
+  `DRAWING ALERT SET: ${symbol} ${which.name?.toUpperCase() ?? (which.n ? `DRAWING ${which.n}` : "NEWEST LINE")} (CHECKED ON EVERY LIVE TICK BY THE OPENTERM SERVER)`);
+export const deleteSmartAlert = (id: string) => actSmart(`ALERT S${id} NOT DELETED`, () => smartAlertsApi.delete(id), `ALERT S${id} DELETED`);
 /** The last alert that fired, for the status bar flash. */
 export const lastFired = createStore<{ text: string; at: number } | null>(null);
 
@@ -123,6 +149,14 @@ function announcePrice(a: Alert, price: number, synthetic: boolean): void {
   lastFired.set(() => ({ text, at: Date.now() }));
   info(text);
   desktopNotify(`ALERT ${alertText(a)}`, `${a.symbol} ${fmtPrice(price)}${tag}`, `openterm-alert-${a.id}`);
+}
+
+function announceSmart(s: SmartAlert): void {
+  const what = `${s.symbol} ${s.type === "ind" ? s.rule : `${s.kind} DRAWING`}`;
+  const text = `ALERT S${s.id} ${what} HIT: ${s.note}`;
+  lastFired.set(() => ({ text, at: Date.now() }));
+  info(text);
+  desktopNotify(`ALERT ${what}`, s.note, `openterm-smart-alert-${s.id}`);
 }
 
 function announceNews(a: NewsAlert, headline: string): void {
@@ -299,6 +333,12 @@ export function startAlerts(): void {
         const n = list.find((x) => x.id === id);
         if (n?.status === "triggered") announceNews(n, n.headline ?? "");
       }, failureIsRecorded);
+    } else if (kind === "smart") {
+      // An indicator or drawing alert. Its id is text; until 2027-01-01 it was looked for among the price alerts, so nothing was shown.
+      void refreshSmartAlerts().then((list) => {
+        const s = list.find((x) => x.id === String(id));
+        if (s?.status === "triggered") announceSmart(s);
+      }, failureIsRecorded);
     } else {
       void refreshAlerts().then((list) => {
         const a = list.find((x) => x.id === id);
@@ -387,15 +427,13 @@ export function alrtCommand(args: string[], security?: SecurityRef): boolean | s
       return [];
     // Phase 27: indicator and drawing alerts live on the server (checked there, fired once, sent through DELIVERY).
     case "createInd":
-      void act(`INDICATOR ALERT ${a.symbol} ${a.rule} NOT SAVED`, () => smartAlertsApi.addIndicator(a.symbol, a.rule),
-        `INDICATOR ALERT SET: ${a.symbol} ${a.rule} (COMPLETED DAILY BARS, CHECKED EVERY 15 MIN BY THE OPENTERM SERVER)`);
+      void addIndicatorAlert(a.symbol, a.rule);
       return [];
     case "createDraw":
-      void act(`DRAWING ALERT ${a.symbol} NOT SAVED`, () => smartAlertsApi.addDrawing(a.symbol, a.n),
-        `DRAWING ALERT SET: ${a.symbol} ${a.n ? `DRAWING ${a.n}` : "NEWEST LINE"} (CHECKED ON EVERY LIVE TICK BY THE OPENTERM SERVER)`);
+      void addDrawingAlert(a.symbol, { n: a.n });
       return [];
     case "deleteSmart":
-      void act(`ALERT S${a.id} NOT DELETED`, () => smartAlertsApi.delete(a.id), `ALERT S${a.id} DELETED`);
+      void deleteSmartAlert(a.id);
       return [];
     case "create": {
       askNotifyPermission(); // synchronously, inside the keypress that ran the command

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { editWatchlist, editWatchlistMeta, refreshWatchlists, watchlistList, watchlistVersion } from "../command/watchlists";
-import { fmtAge, fmtBig, fmtChg, fmtPct, priceOf } from "../format";
+import { fmtAge, fmtBig, fmtChg, fmtChgShort, fmtPct, priceOf } from "../format";
 import { chg, high, low, pct, price, vol, type QRow } from "../functions/quoteRows";
 import { showsSecurity } from "../functions/registry";
 import { useEnvelope } from "../functions/useEnvelope";
 import { errMessage } from "../net/errText";
-import type { NewsPayload, Watchlist } from "../net/types";
+import type { Bars, NewsPayload, Watchlist } from "../net/types";
 import { marketApi } from "../net/marketApi";
 import { FLAG_COLORS, FLAG_HEX, type FlagColor } from "../functions/wlFlags";
 import { safeHttpUrl } from "../safeUrl";
@@ -21,6 +21,7 @@ import { Objects } from "./Objects";
 import { setSideWidth, SIDE_WIDTH, studio, useMainId, type Side } from "./state";
 import { sortSymbols, type WlSort } from "./labels";
 import { dir } from "./Tabs";
+import { marketStatus, performance } from "./stats";
 import { Ticket } from "./Ticket";
 import { useLive } from "./useLive";
 
@@ -100,7 +101,7 @@ function WatchRows({ list, current }: { list: Watchlist; current?: string }) {
                   {ok ? (
                     <>
                       <span>{priceOf(s)(price(ok))}</span>
-                      <span className={dir(chg(ok))}>{fmtChg(chg(ok), price(ok), s)}</span>
+                      <span className={dir(chg(ok))}>{fmtChgShort(chg(ok), price(ok), s)}</span>
                       <span className={dir(pct(ok))}>{fmtPct(pct(ok))}</span>
                     </>
                   ) : (
@@ -201,10 +202,29 @@ function Watch({ current }: { current?: string }) {
   );
 }
 
+/** How the price did over the last year, from finished daily closes and the price now. */
+function Performance({ symbol, now }: { symbol: string; now: number | null }) {
+  const { env, error } = useEnvelope<Bars>(symbol, () => marketApi.history(symbol, "1Y", "1D"));
+  if (error) return <><h3>Performance</h3><div className="st-src err">{error.message}</div></>;
+  if (!env) return null;
+  const rows = performance(env.data.t, env.data.c, now, Date.now() / 1000);
+  if (!rows.length) return null;
+  return (
+    <>
+      <h3>Performance</h3>
+      <div className="st-stats" data-testid="studio-performance" title={`Price change without dividends. Daily closes: ${env.source}${env.stale ? ", old data" : ""}`}>
+        {rows.map((r) => <div key={r.label}><span>{r.label}</span><b className={r.pct > 0 ? "up" : r.pct < 0 ? "down" : ""}>{fmtPct(r.pct)}</b></div>)}
+      </div>
+      {env.stale && <div className="st-src warn">Old data from {env.source}</div>}
+    </>
+  );
+}
+
 function Details({ symbol }: { symbol: string }) {
   const row = useLive([symbol]).get(symbol);
   const q = row?.q;
   const px = priceOf(symbol);
+  const status = marketStatus(q?.session, q?.tz ?? null, Date.now() / 1000);
   const stat = (label: string, v: string | null) => v && <div key={label}><span>{label}</span><b>{v}</b></div>;
   const num = (v: number | null | undefined) => (v == null ? null : px(v));
   return (
@@ -217,6 +237,7 @@ function Details({ symbol }: { symbol: string }) {
           <div className={dir(chg(row))}>{fmtChg(chg(row), price(row), symbol)} {fmtPct(pct(row))}</div>
         </div>
       )}
+      {status && <div className="st-mkt" data-testid="studio-market"><i className={status.open ? "up" : "dim"} />{status.text}</div>}
       <div className="st-src">{row ? <Source row={row} /> : "Loading…"}</div>
       <div className="st-acts">
         <button type="button" className="st-pill" onClick={() => run(`${symbol} DES`)}>Company</button>
@@ -235,6 +256,7 @@ function Details({ symbol }: { symbol: string }) {
             {stat("52-week high", num(q.high_52w))}
             {stat("52-week low", num(q.low_52w))}
           </div>
+          <Performance symbol={symbol} now={price(row)} />
         </>
       )}
       <Headlines symbol={symbol} />

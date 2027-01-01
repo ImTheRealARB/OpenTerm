@@ -16,6 +16,8 @@ export function chord(e: KeyboardEvent): string {
   if (e.shiftKey && !printableSymbol) parts.push("Shift");
   // With Ctrl+Shift, e.key may be the shifted symbol; fall back to the physical digit.
   if (/^Digit[0-9]$/.test(e.code) && (e.ctrlKey || e.altKey)) key = e.code.slice(5);
+  // Alt with a letter writes another character on a Mac ("Alt+G" is "©") and on some layouts: then the key itself counts.
+  else if (e.altKey && /^Key[A-Z]$/.test(e.code) && !/^[A-Z]$/.test(key)) key = e.code.slice(3);
   parts.push(key);
   return parts.join("+");
 }

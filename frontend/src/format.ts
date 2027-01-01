@@ -2,6 +2,15 @@
 
 const DASH = "—";
 
+/**
+ * "1,234.50" with a fixed number of decimals. `toLocaleString` with options builds a new formatter on every call, which was the largest single
+ * cost of a live table. One formatter per number of decimals gives the same text in a small part of the time.
+ */
+const fixed: Intl.NumberFormat[] = [];
+export function grouped(v: number, digits: number): string {
+  return (fixed[digits] ??= new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })).format(v);
+}
+
 /** Decimals a price is shown with: 2, or more for a price under 1. Zero has nothing small to show, so it gets 2. */
 function priceDigits(v: number): number {
   const a = Math.abs(v);
@@ -11,7 +20,7 @@ function priceDigits(v: number): number {
 export function fmtPrice(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return DASH;
   const d = priceDigits(v);
-  return loc(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  return loc(grouped(v, d));
 }
 
 /** Decimals a currency rate is shown with. */
@@ -24,7 +33,7 @@ export function rateDigits(v: number): number {
 export function fmtRate(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return DASH;
   const d = rateDigits(v);
-  return loc(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  return loc(grouped(v, d));
 }
 
 /** A currency pair ("EURUSD=X"). Its whole day's move is in the third and fourth decimal, so two decimals would hide it. */
@@ -42,7 +51,13 @@ export function fmtChg(v: number | null | undefined, price?: number | null, symb
   const s = v > 0 ? "+" : "";
   if (price == null || !Number.isFinite(price)) return s + fmtPrice(v);
   const d = isFx(symbol) ? rateDigits(price) : priceDigits(price);
-  return s + loc(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  return s + loc(grouped(v, d));
+}
+
+/** `fmtChg` for a narrow column: a change of a thousand or more is written without its decimals ("-1,598"), so it is never cut off. */
+export function fmtChgShort(v: number | null | undefined, price?: number | null, symbol = ""): string {
+  if (v == null || !Number.isFinite(v) || Math.abs(v) < 1000) return fmtChg(v, price, symbol);
+  return (v > 0 ? "+" : "") + loc(Math.round(v).toLocaleString("en-US"));
 }
 
 export function fmtPct(v: number | null | undefined): string {

@@ -59,7 +59,7 @@ export default function FEDREG({ panelId, args }: FunctionProps) {
         <span className="acc">FEDREG</span> FEDERAL REGISTER · {d ? (d.query ? d.query.toUpperCase() : "NEWEST") : "…"}
         {d?.type && ` · ${d.type}`}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · ENTER ABSTRACT · E CSV · F5</span>
+        <span className="dim legend"> · ENTER ABSTRACT · E CSV · F5</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage="FEDREG [RULE|PROPOSED|NOTICE|PRESDOC] <WORDS>" />
       {d && (

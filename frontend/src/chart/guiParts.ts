@@ -4,12 +4,12 @@
  */
 import type { ComponentType, ReactNode, RefObject } from "react";
 import { settingsStore } from "../settings/runtime";
-import { createStore, useStore } from "../state/store";
+import { createStore, loadJSON, saveJSON, useStore } from "../state/store";
 import type { BtRunFull, Envelope, Quote, ScreenerPayload } from "../net/types";
 import type { ParsedFilter } from "../functions/eqsFilter";
 import type { GpParsed } from "../functions/gpArgs";
 import type { FunctionProps } from "../functions/registry";
-import type { ChartHandle } from "./ChartView";
+import type { ChartHandle, ChartPlace } from "./ChartView";
 import type { Dir } from "./undo";
 import { ICON_DEFAULT, type DPoint, type Drawing, type DrawKind } from "./drawings";
 
@@ -50,6 +50,8 @@ export interface ChartOverlayProps {
   loading: boolean;
   /** Everything else GP wants to say (errors, replay, cone ...), as it says it in the other shells. */
   notices: ReactNode;
+  /** Set when the usual source did not give the prices: what happened, and whether a login to Kite would help. */
+  fallback: { text: string; login: boolean } | null;
   studies: StudyRow[];
   drawings: Drawing[];
   selected: Drawing | null;
@@ -71,6 +73,21 @@ export interface ChartOverlayProps {
   /** Steps back or forward through the changes of this chart; `steps` says how many there are each way. */
   step(dir: Dir): void;
   steps: { undo: number; redo: number };
+  /** Whether the newest bar is out of view, and whether the price scale follows the bars. */
+  place: ChartPlace;
+  /** Shows the chosen range whole again, after zooming or scrolling. */
+  showRange: () => void;
+}
+
+/** A number was typed on a chart: the shell opens its box for a candle length with it (the other shells use 1 to 8 for the range). */
+export const typedLength = createStore<{ panelId: number; text: string } | null>(null);
+
+const MAGNET = "openterm.studio.magnet";
+/** The magnet of the drawing toolbar: on = points snap to candle prices. Kept in this browser. */
+export const magnet = createStore(loadJSON<unknown>(MAGNET, false) === true);
+export function toggleMagnet(): void {
+  magnet.set((on) => !on);
+  saveJSON(MAGNET, magnet.get());
 }
 
 /** The symbol the ICON tool puts on the chart, chosen in the shell's icon list. */

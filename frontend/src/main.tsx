@@ -27,11 +27,11 @@ openHomeOnStart(getSettings().startup, (w) => workspace.set(() => w));
 // GUI mode is a chunk of its own, and the screens in it are more chunks. Ask for all of them now, in one go: one after the other (shell, then
 // screen, after the first render) cost about 70 ms (one chart: drawn after 212 ms, now 142). A failure is ignored here because the shell and the panel load again and report it.
 if (getSettings().shell === "gui") {
-  void loadStudio().catch(() => {});
   for (const p of Object.values(workspace.get().panels)) {
     const { fn } = currentView(p);
-    if (fn) void loadModule(fn).catch(() => {});
+    if (fn) void loadModule(fn).catch(() => {}); // before the shell: the browser fetches six files at a time, and the shell alone is more than that
   }
+  void loadStudio().catch(() => {});
 }
 createRoot(document.getElementById("root")!).render(<App />);
 

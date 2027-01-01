@@ -99,7 +99,7 @@ export default function FLT({ panelId, args }: FunctionProps) {
         <span className="acc">FLT</span> AIRCRAFT REPORTING POSITION · {d ? d.area : query}
         {d && <span className="dim"> · {rows.length} SHOWN OF {d.received} HEARD</span>}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · N/P CITY · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · N/P CITY · E CSV · F5 REFRESH</span>
       </div>
       {d?.fixture && <div className="warn">DOC-SHAPED TEST DATA, NOT A RECORDING AND NOT LIVE TRAFFIC (INVENTED AIRCRAFT IN OPENSKY'S DOCUMENTED LAYOUT)</div>}
       {d && <div className="dim">{d.note}</div>}

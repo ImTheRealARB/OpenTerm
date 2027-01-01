@@ -18,7 +18,7 @@ function Tab({ id, ids, on }: { id: number; ids: number[]; on: boolean }) {
   const v = useStore(workspace, (s) => currentView(s.panels[id]));
   const symbol = showsSecurity(v) ? v.security?.symbol : undefined;
   const q = useLive(symbol ? [symbol] : []).get(symbol ?? "");
-  const name = symbol ?? (v.fn ? shortTitle(FUNCTIONS.get(v.fn)?.title ?? v.fn) : "New tab");
+  const name = symbol ?? (v.fn === "HELP" ? "Help" : v.fn ? shortTitle(FUNCTIONS.get(v.fn)?.title ?? v.fn) : "New tab");
   const p = q && !q.error ? price(q) : null;
   return (
     <span className={"st-tab" + (on ? " on" : "")} data-panel-tab={id}>

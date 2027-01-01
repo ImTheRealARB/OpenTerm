@@ -2,6 +2,7 @@
  * Phase 6 payload types and pure table shaping for FA, FIL, OWN and HDS.
  * No imports from net/core or perf/metrics, so vitest can run it in Node.
  */
+import { grouped } from "../format";
 
 export type StatementTab = "IS" | "BS" | "CF";
 export type FaPeriod = "A" | "Q";
@@ -146,7 +147,7 @@ export function fmtStatement(v: number | null | undefined, unit: string): string
   if (unit.endsWith("/shares")) return v.toFixed(2);
   const m = v / (unit === "INR" ? 1e7 : 1e6);
   const d = Math.abs(m) < 10 ? 1 : 0;
-  return m.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return grouped(m, d);
 }
 
 export interface FaGridRow {

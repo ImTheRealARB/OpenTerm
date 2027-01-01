@@ -19,18 +19,20 @@ import { fmtBig, isFx, priceOf, rateDigits } from "../format";
 import { gauges } from "../perf/metrics";
 import { displayVersion } from "../settings/runtime";
 import { useStore } from "../state/store";
+import { mainScale, mainSide, plotLeft } from "./plot";
 import { toTime, themeColors, type BarData } from "./chartBase";
 import { useGpLayer, type GpLayerProps, type GpOps } from "./gpLayer";
 
 import { brickCount, brickDir, brickPrice, brickText, brickTime, buildBricks, type BrickResult } from "./bricks";
 import { CHART_TYPES, isOhlcType, type ChartType } from "./chartTypes";
 import { brickNote, isBrickType, volCandleNote } from "./brickNote";
-import { logicalToTime, type DPoint } from "./drawings";
+import { logicalToTime, timeToLogical, type DPoint } from "./drawings";
+import { INTERVAL_S } from "./intervals";
 import { onLink, publishLink } from "./linkBus";
 import { PnfView, VolCandleView, type PnfData, type VolCandleData } from "./customSeries";
 import { heikinAshi } from "./heikin";
 
-export { CHART_TYPES };
+export { CHART_TYPES, INTERVAL_S };
 export type { ChartType };
 
 export type { BarData };
@@ -62,8 +64,20 @@ export interface ChartHandle {
   zoomBox(a: { x: number; y: number }, b: { x: number; y: number }): void;
   /** Shows all bars again. */
   fit(): void;
+  /** Scrolls to the newest bar; the zoom stays. */
+  toEnd(): void;
+  /** Switches whether the price scale follows the bars (on), or stays as the user pulled it (off). */
+  autoPrice(on: boolean): void;
   /** PNG data URL of the chart as drawn (for AI CHART), or null. */
   screenshot(): string | null;
+}
+
+/** Where the chart stands. GP's GUI overlay shows a button for what is not as usual. */
+export interface ChartPlace {
+  /** The newest bar is out of view, to the right. */
+  away: boolean;
+  /** The price scale follows the bars. */
+  auto: boolean;
 }
 
 /** A part of a chart: bar numbers (they can lie past either end and between two bars) and prices. */
@@ -99,19 +113,19 @@ interface Props {
   look?: ChartLook;
   /** GUI shell only: called with the bar under the pointer instead of writing the readout line (which is then not drawn). */
   onBar?: (b: BarRead) => void;
+  /**
+   * GUI shell only: what the picture is of (symbol, range, candle length). While it stays the same, a rebuild (another chart type, the log
+   * scale, older bars in front) keeps the part of the chart that is on show. Absent = every rebuild shows all bars.
+   */
+  viewKey?: string;
+  /** GUI shell only: the user scrolled or zoomed past the oldest bar. Called at most once per loaded history. */
+  onOlder?: () => void;
+  /** GUI shell only: called when one of the two answers changes, not for every scrolled pixel. */
+  onPlace?: (p: ChartPlace) => void;
 }
 
 /** Types whose bars are not the source bars, or are rebuilt from history: a live tick cannot be applied in place, they refresh with the next history load. */
 const skipsLiveTicks = (t: ChartType): boolean => t === "HEIKIN" || t === "VOLCANDLE" || isBrickType(t);
-
-export const INTERVAL_S: Record<string, number> = {
-  "1s": 1, "5s": 5, "15s": 15, "1m": 60, "2m": 120, "5m": 300, "15m": 900, "30m": 1800, "60m": 3600, "90m": 5400,
-  "1d": 86400, "1wk": 7 * 86400, "1mo": 31 * 86400,
-  // Phase 21 lengths the server builds from a smaller candle (backend resample.py). Nominal sizes: hour buckets restart each
-  // trading day and a quarter / year is a calendar span, so these are the usual length, which is all the readout and live ticks need.
-  "2h": 2 * 3600, "3h": 3 * 3600, "4h": 4 * 3600, "6h": 6 * 3600, "8h": 8 * 3600, "12h": 12 * 3600,
-  "2d": 2 * 86400, "3d": 3 * 86400, "2wk": 14 * 86400, "3mo": 92 * 86400, "12mo": 366 * 86400,
-};
 
 /** The calendar date of an epoch second in an exchange's time zone (used only when a live tick starts a new bucket: rare). */
 function localDay(t: number, tz: string): string {
@@ -165,7 +179,7 @@ function addBrickSeries(chart: IChartApi, br: BrickResult, type: ChartType, c: C
   return s;
 }
 
-function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp, brickBox, brickRev, onNote, sync, look, onBar }: Props, ref: React.Ref<ChartHandle>) {
+function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp, brickBox, brickRev, onNote, sync, look, onBar, viewKey, onOlder, onPlace }: Props, ref: React.Ref<ChartHandle>) {
   const box = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -197,6 +211,30 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
   const gpRef = useRef<GpOps | null>(null);
   const comparePanes = gp?.comparePanes;
 
+  // --- GUI shell: where the chart stands (see `viewKey`, `onOlder` and `onPlace` in Props) ---
+  // The library moves the chart only when it paints. Until that first frame after a rebuild (`drawn`) its answers are about the part that
+  // was on show before, so nobody may act on them: `target` is the part that was asked for (null = all bars).
+  const shownView = useRef<{ key: string; t: Float64Array; brick: boolean; drawn: boolean; target: { from: number; to: number } | null } | null>(null);
+  const place = useRef<ChartPlace>({ away: false, auto: true });
+  const asked = useRef<Float64Array | null>(null); // the bars for which older ones were asked already
+  const tellPlace = useRef(() => {});
+  tellPlace.current = () => {
+    const chart = chartRef.current;
+    const r = chart?.timeScale().getVisibleLogicalRange();
+    if (!chart || !r || (!onPlace && !onOlder) || !shownView.current?.drawn || shownView.current.t !== data.t) return;
+    const n = shownCount();
+    const next = { away: n > 0 && r.to < n - 1.5, auto: mainScale(chart).options().autoScale };
+    if (next.away !== place.current.away || next.auto !== place.current.auto) {
+      place.current = next;
+      onPlace?.(next);
+    }
+    // All bars on show start at about 0, so only a chart that was scrolled or zoomed out has this much free space on its left.
+    if (onOlder && !bricks.current && r.from < -3 && asked.current !== data.t) {
+      asked.current = data.t;
+      onOlder();
+    }
+  };
+
   const colors = useRef(withLook(themeColors(), look));
   const lookRef = useRef(look);
   lookRef.current = look;
@@ -204,6 +242,8 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
   // Phase 10: theme switch. Colours are re-read once per change (never per frame), then series are rebuilt.
   const ver = useStore(displayVersion, (v) => v);
   const seenVer = useRef(ver);
+  // A new number rebuilds the series: another theme, or the price scale on the other side (a series belongs to one scale for life).
+  const build = ver * 2 + (look?.leftScale ? 1 : 0);
 
   /** How many marks the chart shows: bricks on a brick chart, else the source bars. */
   const shownCount = () => (bricks.current ? brickCount(bricks.current) : data.c.length);
@@ -268,6 +308,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: c.bg }, textColor: c.dim, fontFamily: c.font, fontSize: c.fs, attributionLogo: false, panes: { separatorColor: c.line, enableResize: false } },
       grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+      leftPriceScale: { borderColor: c.line },
       rightPriceScale: { borderColor: c.line },
       timeScale: { borderColor: c.line, timeVisible: (INTERVAL_S[data.interval] ?? 86400) < 86400, secondsVisible: false, rightOffset: 3, lockVisibleTimeRangeOnResize: true },
       crosshair: { mode: CrosshairMode.Normal, vertLine: { color: c.dim, labelBackgroundColor: c.sel }, horzLine: { color: c.dim, labelBackgroundColor: c.sel } },
@@ -288,6 +329,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
           gauges.set("chart.visFrom", vr.from);
           gauges.set("chart.visTo", vr.to);
         }
+        tellPlace.current();
         paintRef.current();
       });
     };
@@ -295,9 +337,14 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
     chart.subscribeCrosshairMove(schedule);
     const ro = new ResizeObserver(schedule);
     ro.observe(box.current!);
+    // Pulling the price scale moves no bar, so the library tells nobody: look again when the mouse is let go or the wheel turned.
+    const host = box.current!;
+    const settled = ["mouseup", "dblclick", "wheel"] as const;
+    for (const ev of settled) host.addEventListener(ev, schedule, { passive: true });
     chartRef.current = chart;
     return () => {
       ro.disconnect();
+      for (const ev of settled) host.removeEventListener(ev, schedule);
       cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
       chart.remove();
@@ -386,6 +433,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
     chart.applyOptions({
       layout: { background: { type: ColorType.Solid, color: c.bg }, textColor: c.dim, fontSize: c.fs, panes: { separatorColor: c.line } },
       grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+      leftPriceScale: { borderColor: c.line },
       rightPriceScale: { borderColor: c.line },
       timeScale: { borderColor: c.line },
       crosshair: { vertLine: { color: c.dim, labelBackgroundColor: c.sel }, horzLine: { color: c.dim, labelBackgroundColor: c.sel } },
@@ -401,7 +449,18 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
     chart.applyOptions({
       timeScale: { timeVisible: (INTERVAL_S[data.interval] ?? 86400) < 86400, secondsVisible: (INTERVAL_S[data.interval] ?? 86400) < 60, tickMarkFormatter: fmt.current.tick },
     });
+    // Read before the series go: without one the library forgets the price scale.
+    const was = shownView.current;
+    const brickNow = !compare && isBrickType(type);
+    const keep = viewKey !== undefined && was !== null && was.key === viewKey && !was.brick && !brickNow && data.t.length > 1;
+    const old = !keep ? null : was.drawn ? chart.timeScale().getVisibleLogicalRange() : was.target;
+    const scale = mainScale(chart);
+    const oldPrice = keep && !scale.options().autoScale ? scale.getVisibleRange() : null;
+    shownView.current = viewKey === undefined ? null : { key: viewKey, t: data.t, brick: brickNow, drawn: false, target: null };
     for (const s of [main.current, vol.current, ...extra.current]) if (s) chart.removeSeries(s);
+    // The series made below go to the visible scale, so the side is set while there are none.
+    const left = lookRef.current?.leftScale ?? false;
+    if (left !== (mainSide(chart) === "left")) chart.applyOptions({ leftPriceScale: { visible: left }, rightPriceScale: { visible: !left } });
     extra.current = [];
     gpRef.current?.reset(chart); // the GP layer removes its own series and forgets its state
     main.current = null;
@@ -508,10 +567,25 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
       chart.panes()[1]?.setHeight(90);
     }
     gpRef.current?.afterPanes(chart, 1 + (lowerPane ? 1 : 0)); // extra-symbol panes (GP only), below the lower pane
-    chart.priceScale("right").applyOptions({
+    mainScale(chart).applyOptions({
       mode: compare ? PriceScaleMode.Percentage : log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
     });
-    chart.timeScale().fitContent();
+    const view = shownView.current;
+    if (old) {
+      // Older bars in front push every bar number up by as many.
+      const shift = Math.round(timeToLogical(was!.t[0], data.t));
+      const target = { from: old.from + shift, to: old.to + shift };
+      if (view) view.target = target;
+      chart.timeScale().setVisibleLogicalRange(target);
+      if (oldPrice) scale.setVisibleRange(oldPrice);
+    } else chart.timeScale().fitContent();
+    // The library asked for its frame first, so this runs after it has painted.
+    if (view) {
+      requestAnimationFrame(() => {
+        view.drawn = true;
+        tellPlace.current();
+      });
+    }
     writeReadout(shownCount() - 1);
 
     gauges.set("chart.rebuilds", (gauges.get("chart.rebuilds") ?? 0) + 1);
@@ -520,7 +594,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
     noteRef.current?.(note);
   // Rebuilding the chart is expensive: it must happen only for these inputs, never because writeReadout is a new function each render.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuild only on data/compare/type/log/panes/theme/brick box; writeReadout is re-created every render
-  }, [data, compare, type, log, lowerPane, comparePanes, ver, brickBox, brickRev]);
+  }, [data, compare, type, log, lowerPane, comparePanes, build, brickBox, brickRev]);
 
   // GUI shell: the settings window's choices, put on the finished chart. It never rebuilds the series, so a change keeps the zoom. Declared
   // after the series effect because a rebuild starts again from plain options.
@@ -536,7 +610,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
       grid: { vertLines: { visible: look.gridV }, horzLines: { visible: look.gridH } },
       crosshair: { vertLine: { style }, horzLine: { style } },
     });
-    chart.priceScale("right").applyOptions({ scaleMargins: { top: look.top / 100, bottom: look.bottom / 100 } });
+    mainScale(chart).applyOptions({ scaleMargins: { top: look.top / 100, bottom: look.bottom / 100 } });
     // Setting the right margin also scrolls the chart to it, so only when it changed (a rebuilt chart is scrolled there anyway).
     if (marks.current.right !== look.right) chart.timeScale().applyOptions({ rightOffset: look.right });
     marks.current.right = look.right;
@@ -571,7 +645,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
     if (onBar) writeRef.current(shownBar.current < 0 ? shownCount() - 1 : shownBar.current);
   // Same rebuild inputs as the series effect, plus the look.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run on the look and on every rebuild; helpers read refs
-  }, [look, data, compare, type, log, lowerPane, comparePanes, ver, brickBox, brickRev]);
+  }, [look, data, compare, type, log, lowerPane, comparePanes, build, brickBox, brickRev]);
 
   /** Refreshes the gauges that e2e reads (the canvas is invisible to the DOM). */
   function publish() {
@@ -585,7 +659,7 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
     { box, chartRef, main, colors, dataRef, cross, rafRef, paintRef, writeRef, publish },
     gpRef,
     gp,
-    { data, compare, type, log, lowerPane, ver },
+    { data, compare, type, log, lowerPane, ver: build },
   );
 
   // Ask the chart for a new visible range and remember it until the chart has painted it (see pendingRange).
@@ -651,18 +725,18 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
       const chart = chartRef.current;
       if (!el || !chart || !main.current) return { price: null, drawing: null, onScale: false };
       const r = el.getBoundingClientRect();
-      const [x, y] = [clientX - r.left, clientY - r.top];
+      const [x, y] = [clientX - r.left - plotLeft(chart), clientY - r.top];
       const inPane = y >= 0 && y < (chart.panes()[0]?.getHeight() ?? r.height);
       const px = inPane && !compare ? main.current.coordinateToPrice(y) : null;
-      return { price: px === null ? null : (px as number), drawing: gpRef.current?.hit(x, y) ?? null, onScale: x > r.width - chart.priceScale("right").width() };
+      return { price: px === null ? null : (px as number), drawing: gpRef.current?.hit(x, y) ?? null, onScale: x < 0 || x > chart.timeScale().width() };
     },
     at(clientX, clientY) {
       const el = box.current;
       const chart = chartRef.current;
       if (!el || !chart || !main.current || compare) return null;
       const r = el.getBoundingClientRect();
-      const [x, y] = [clientX - r.left, clientY - r.top];
-      if (y < 0 || y >= (chart.panes()[0]?.getHeight() ?? r.height) || x < 0 || x > r.width - chart.priceScale("right").width()) return null;
+      const [x, y] = [clientX - r.left - plotLeft(chart), clientY - r.top];
+      if (y < 0 || y >= (chart.panes()[0]?.getHeight() ?? r.height) || x < 0 || x > chart.timeScale().width()) return null;
       // The library rounds a point to its bar: half a bar's width decides the rest, so a slow curve keeps its shape on a wide chart.
       const ts = chart.timeScale();
       const bar = ts.coordinateToLogical(x);
@@ -676,13 +750,13 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
       const chart = chartRef.current;
       const r = pendingRange.current ?? chart?.timeScale().getVisibleLogicalRange();
       if (!chart || !r) return null;
-      const scale = chart.priceScale("right");
+      const scale = mainScale(chart);
       return { from: r.from, to: r.to, price: scale.options().autoScale ? null : scale.getVisibleRange() };
     },
     show(w) {
       const chart = chartRef.current;
       if (!chart) return;
-      const scale = chart.priceScale("right");
+      const scale = mainScale(chart);
       if (w.price) scale.setVisibleRange(w.price);
       else scale.setAutoScale(true);
       requestRange(chart.timeScale(), { from: w.from, to: w.to });
@@ -694,16 +768,28 @@ function ChartViewInner({ data, compare, type, log, readoutLabel, lowerPane, gp,
       const r = el.getBoundingClientRect();
       const paneH = chart.panes()[0]?.getHeight() ?? r.height;
       const ys = [a.y, b.y].map((y) => Math.max(0, Math.min(paneH - 1, y - r.top))).sort((p, q) => p - q);
-      const [from, to] = [a.x, b.x].map((x) => chart.timeScale().coordinateToLogical(x - r.left) as number | null).sort((p, q) => (p ?? 0) - (q ?? 0));
+      const [from, to] = [a.x, b.x].map((x) => chart.timeScale().coordinateToLogical(x - r.left - plotLeft(chart)) as number | null).sort((p, q) => (p ?? 0) - (q ?? 0));
       const [hi, lo] = ys.map((y) => main.current!.coordinateToPrice(y) as number | null);
       if (from === null || to === null) return;
       // A box thinner than 5 bars still shows 5: with fewer the bars are as wide as the chart. A flat box keeps the price scale as it is.
       const pad = Math.max(0, (5 - (to - from)) / 2);
       this.show({ from: from - pad, to: to + pad, price: hi !== null && lo !== null && ys[1] - ys[0] > 10 ? { from: lo, to: hi } : (this.view()?.price ?? null) });
     },
+    toEnd() {
+      const ts = chartRef.current?.timeScale();
+      const r = pendingRange.current ?? ts?.getVisibleLogicalRange();
+      if (!ts || !r) return;
+      const to = shownCount() - 1 + ts.options().rightOffset;
+      requestRange(ts, { from: to - (r.to - r.from), to });
+    },
+    autoPrice(on) {
+      if (chartRef.current) mainScale(chartRef.current).setAutoScale(on);
+      requestAnimationFrame(() => tellPlace.current());
+    },
     fit() {
-      chartRef.current?.priceScale("right").applyOptions({ autoScale: true });
+      if (chartRef.current) mainScale(chartRef.current).applyOptions({ autoScale: true });
       chartRef.current?.timeScale().fitContent();
+      requestAnimationFrame(() => tellPlace.current());
     },
     lastPrice() {
       return last.current && Number.isFinite(last.current.c) ? last.current.c : null;

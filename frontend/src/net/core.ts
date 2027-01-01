@@ -8,19 +8,31 @@
 import { gauges } from "../perf/metrics";
 import { keyRequired, type KeyRequiredInfo } from "./keyRequired";
 
+/** FastAPI answers a bad parameter with a LIST of objects as `detail`. Every panel prints `detail` as text, so it is made text here, once. */
+function detailText(d: unknown): string | undefined {
+  if (d === undefined || d === null || typeof d === "string") return d ?? undefined;
+  const one = (x: unknown) => {
+    const { loc, msg } = (x ?? {}) as { loc?: unknown[]; msg?: string };
+    return msg ? `${loc?.at(-1) ?? ""}: ${msg}` : JSON.stringify(x);
+  };
+  return Array.isArray(d) ? d.map(one).join("; ") : one(d);
+}
+
 export class ApiError extends Error {
+  /** Each provider's reason, e.g. "gdelt: rate_limited (429 from upstream)". Always text. */
+  public detail?: string;
   constructor(
     public status: number,
     message: string,
     public kind = "unavailable",
-    /** Each provider's reason, e.g. "gdelt: rate_limited (429 from upstream)". */
-    public detail?: string,
+    detail?: unknown,
     /** Phase 11: the missing key's env name on a 424 KEY REQUIRED envelope (see keyRequired.ts). */
     public key?: string,
     /** Phase 12: 0-based column of a BT rule syntax error. */
     public col?: number,
   ) {
     super(message);
+    this.detail = detailText(detail);
   }
 }
 

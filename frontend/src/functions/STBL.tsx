@@ -80,7 +80,7 @@ export default function STBL({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">STBL</span> STABLECOINS · {d?.chain ? d.chain.toUpperCase() : "ALL CHAINS"} · {view}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · C COINS/CHAINS{view === "CHAINS" ? " · ENTER CHAIN" : ""}{chain ? " · BACKSPACE ALL" : ""} · E CSV · F5</span>
+        <span className="dim legend"> · C COINS/CHAINS{view === "CHAINS" ? " · ENTER CHAIN" : ""}{chain ? " · BACKSPACE ALL" : ""} · E CSV · F5</span>
       </div>
       {d && (
         <div className="line" data-testid="stbl-summary">

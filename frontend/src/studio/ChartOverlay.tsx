@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { fmtAlertPrice, roundAlertPrice } from "../chart/alertPrice";
-import type { BarRead, ChartOverlayProps } from "../chart/guiParts";
+import { typedLength, type BarRead, type ChartOverlayProps } from "../chart/guiParts";
 import { chartLook, setLook } from "../chart/look";
 import { KIND_NAME, newId, type Drawing } from "../chart/drawings";
 import { info } from "../command/status";
@@ -9,7 +9,7 @@ import { intervalToken } from "../functions/gpArgs";
 import { dispatchPanelKey } from "../keys/panelKeys";
 import { useStore } from "../state/store";
 import { focusPanel, workspace } from "../state/workspace";
-import { editChart } from "./actions";
+import { editChart, run } from "./actions";
 import { ChartSettings } from "./ChartSettings";
 import { openDialog } from "./Dialog";
 import { DrawBar } from "./DrawBar";
@@ -17,6 +17,7 @@ import { Grab } from "./Grab";
 import { Icon } from "./icons";
 import { canPaperTrade, intervalLabel, sentence } from "./labels";
 import { Menu, type MenuSection } from "./Menu";
+import { QuickLength } from "./QuickLength";
 import { openSide, settingsFor } from "./state";
 import { openCharts, tellBar } from "./charts";
 import { openTicket } from "./ticketStore";
@@ -25,6 +26,13 @@ import { useLive } from "./useLive";
 
 /** "TREND LINE" -> "Trend line". */
 export const plainKind = (d: { kind: Drawing["kind"] }): string => sentence(KIND_NAME[d.kind]);
+
+/** Writes only what differs: an equal text or class still costs the browser a style pass. Changes the text node in place instead of a new one. */
+function setText(el: HTMLElement, t: string): void {
+  const n = el.firstChild;
+  if (n && n === el.lastChild && n.nodeType === Node.TEXT_NODE) { if (n.nodeValue !== t) n.nodeValue = t; } else el.textContent = t;
+}
+const setClass = (el: HTMLElement, c: string): void => void (el.className !== c && (el.className = c));
 
 /** The legend at the top left of the chart. Its numbers are written straight into the page as the pointer moves (no React render per bar). */
 function Legend(props: ChartOverlayProps) {
@@ -43,18 +51,25 @@ function Legend(props: ChartOverlayProps) {
     const tone = b.brick ? (b.brick.up ? "up" : "down") : b.chg > 0 ? "up" : b.chg < 0 ? "down" : "";
     if (vals.current) {
       const parts: (string | false)[] = b.brick ? [b.brick.text] : [look.ohlc && `O${px(b.o)}  H${px(b.h)}  L${px(b.l)}  C${px(b.c)}`, look.change && Number.isFinite(b.chg) && `${fmtChg(b.chg, b.c, symbol)} (${fmtPct(b.pct)})`, b.event.trim()];
-      vals.current.textContent = parts.filter(Boolean).join("  ");
-      vals.current.className = "st-lg-v " + tone;
-      vals.current.title = b.date;
+      setText(vals.current, parts.filter(Boolean).join("  "));
+      setClass(vals.current, "st-lg-v " + tone);
+      if (vals.current.title !== b.date) vals.current.title = b.date;
     }
     if (vol.current) {
-      vol.current.textContent = Number.isFinite(b.v) ? fmtBig(b.v) : "";
-      vol.current.className = tone;
+      setText(vol.current, Number.isFinite(b.v) ? fmtBig(b.v) : "");
+      setClass(vol.current, tone);
     }
     for (const [key, el] of rows.current) {
       const known = (b.studies[key] ?? []).filter((x) => x.v !== null);
       // An indicator has no value on the first bars (a 50-day average needs 50 days): a dash says so.
-      el.replaceChildren(...(known.length ? known.map((x) => Object.assign(document.createElement("span"), { textContent: px(x.v!), style: `color:${x.color}` })) : ["–"]));
+      // The same number of values as before (nearly always): only the figures change, no element is built.
+      if (!known.length) { if (el.textContent !== "–") el.textContent = "–"; continue; }
+      if (el.childElementCount !== known.length) el.replaceChildren(...known.map(() => document.createElement("span")));
+      known.forEach((x, i) => {
+        const at = el.children[i] as HTMLElement;
+        setText(at, px(x.v!));
+        if (at.dataset.c !== x.color) at.style.color = at.dataset.c = x.color;
+      });
     }
   };
   // Every render hands the chart the newest `write` (it closes over the look) and repeats the last bar for rows that just appeared.
@@ -106,6 +121,7 @@ function Legend(props: ChartOverlayProps) {
           <Icon name="caret" size={18} />{!open && studies.length}
         </button>
       )}
+      {props.fallback && <div className="st-lg-from">{props.fallback.text}{props.fallback.login && <button type="button" onClick={() => run("KITE LOGIN")}>Log in</button>}</div>}
       <div className="st-lg-note">{props.notices}</div>
     </div>
   );
@@ -119,7 +135,7 @@ function chartMenu(props: ChartOverlayProps, spot: Spot): MenuSection[] {
   const settings = { label: "Settings…", icon: "gear" as const, run: () => settingsFor.set(() => panelId) };
   if (spot.onScale)
     return [
-      { items: [{ label: "Logarithmic", on: p.log, run: () => editChart((q) => ({ ...q, log: !q.log })) }] },
+      { items: [{ label: "Follow the candles", on: props.place.auto, run: () => props.chart.current?.autoPrice(!props.place.auto) }, { label: "Logarithmic", on: p.log, run: () => editChart((q) => ({ ...q, log: !q.log })) }] },
       { title: "Labels and lines", items: [{ label: "Last price label", on: look.lastLabel, run: () => setLook({ ...look, lastLabel: !look.lastLabel }) }, { label: "Last price line", on: look.lastLine, run: () => setLook({ ...look, lastLine: !look.lastLine }) }, { label: "High and low", on: look.highLow, run: () => setLook({ ...look, highLow: !look.highLow }) }] },
       { items: [settings] },
     ];
@@ -226,6 +242,7 @@ export function ChartOverlay(props: ChartOverlayProps) {
   useEffect(() => () => openCharts.set((m) => { const n = new Map(m); n.delete(props.panelId); return n; }), [props.panelId]);
 
   const { placing, armed, selected } = props;
+  const typed = useStore(typedLength, (t) => (t?.panelId === props.panelId ? t.text : null));
   const boxing = useStore(boxZoom, (id) => id === props.panelId);
   useEffect(() => () => boxZoom.set((id) => (id === props.panelId ? null : id)), [props.panelId]);
   const brush = placing?.kind === "BRUSH";
@@ -234,6 +251,7 @@ export function ChartOverlay(props: ChartOverlayProps) {
       : !placing ? null
         : brush ? "Brush: hold the mouse button and draw"
           : placing.kind === "ICON" ? "Icon: click where it goes"
+            : placing.kind === "PATH" ? "Path: click each corner, double-click the last one"
             : `${plainKind(placing)}: click point ${placing.done + 1}/${placing.need}`;
   return (
     <div ref={root} className="st-ov">
@@ -241,6 +259,8 @@ export function ChartOverlay(props: ChartOverlayProps) {
       <Legend {...props} />
       {tip && <div className="st-tip" data-testid={boxing ? "zoom-tip" : placing ? "gp-draw-mode" : "chart-armed"}>{tip} · <kbd>Esc</kbd> {brush ? "ends" : "cancels"}</div>}
       {selected && !placing && <DrawBar key={selected.id} chart={props} drawing={selected} />}
+      {typed !== null && <QuickLength chart={props} first={typed} />}
+      {props.place.away && <button type="button" className="st-end" aria-label="Go to the newest candle" title="Go to the newest candle" onClick={() => props.chart.current?.toEnd()}><Icon name="toEnd" size={22} /></button>}
       <button type="button" className="st-gear" aria-label="Chart settings" title="Chart settings" onClick={() => settingsFor.set(() => props.panelId)}><Icon name="gear" size={22} /></button>
       {menu && <Menu at={menu} sections={chartMenu(props, menu)} onClose={closeMenu} dense />}
       {settings && <ChartSettings p={props.p} />}

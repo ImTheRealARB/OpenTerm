@@ -396,7 +396,7 @@ export default function AI({ panelId, args, security }: FunctionProps) {
         <span className="dim">
           {" "}
           · {ai.provider.toUpperCase()}
-          {spend ? ` · US$${spend.today.toFixed(2)} OF US$${spend.cap.toFixed(2)} TODAY` : ""} · MODEL OUTPUT, NOT DATA · I ASK · ESC CANCEL · X CLEAR · U DOC · AI BT IDEA · AI BT CODE IDEA · AI AUTO HYPOTHESIS · AI CHART · AI FILING SYMBOL QUESTION|DRIVERS|GUIDANCE|CHAIN
+          {spend ? ` · US$${spend.today.toFixed(2)} OF US$${spend.cap.toFixed(2)} TODAY` : ""} · MODEL OUTPUT, NOT DATA<span className="legend"> · I ASK · ESC CANCEL · X CLEAR · U DOC · AI BT IDEA · AI BT CODE IDEA · AI AUTO HYPOTHESIS · AI CHART · AI FILING SYMBOL QUESTION|DRIVERS|GUIDANCE|CHAIN</span>
         </span>
       </div>
       {doc && (

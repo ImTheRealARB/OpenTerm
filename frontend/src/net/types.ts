@@ -55,6 +55,8 @@ export interface Quote {
   high_52w: number | null;
   low_52w: number | null;
   market_time: number | null;
+  /** Start and end (epoch seconds) of the running or last regular session, when the source reports it. */
+  session?: [number, number] | null;
   source: string;
   as_of: number;
 }

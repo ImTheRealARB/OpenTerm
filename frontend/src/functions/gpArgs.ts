@@ -25,6 +25,12 @@ const LONG_WORDS: Readonly<Record<string, string>> = {
 };
 const INTERVAL_WORDS = new Set(["1MIN", "2MIN", "5MIN", "15MIN", "30MIN", "60MIN", "90MIN", "1H", "D", "1D", "DAILY", "W", "1W", "1WK", "WEEKLY", "MO", "1MO", "MONTHLY", ...Object.keys(LONG_WORDS)]);
 const YAHOO_INTERVALS = new Set(["1m", "2m", "5m", "15m", "30m", "60m", "90m", "1d", "1wk", "1mo"]);
+/**
+ * "1d" and "1m" read the same as the ranges 1D and 1M once the case is gone, and a range wins (people type ranges). So these two lengths
+ * are written with a word of their own. Without it the menu entry "Daily" gave one day of data, not daily candles.
+ */
+const WRITTEN: Readonly<Record<string, string>> = { "1d": "DAILY", "1m": "1MIN" };
+const READ: Readonly<Record<string, string>> = { DAILY: "1d", "1MIN": "1m" };
 export const MAX_COMPARE = 3;
 
 /**
@@ -177,7 +183,7 @@ export function parseGpArgs(args: string[], defaults: { range: string; type: Cha
     } else if (a === "PANE") p.pane = true;
     else if (a === "EVT") p.evt = true;
     else if (RANGES.includes(a)) p.range = a;
-    else if (YAHOO_INTERVALS.has(raw) || INTERVAL_WORDS.has(a)) p.interval = raw;
+    else if (YAHOO_INTERVALS.has(raw) || INTERVAL_WORDS.has(a)) p.interval = READ[a] ?? raw;
     else if ((CHART_TYPES as string[]).includes(a)) p.type = a as ChartType;
     else if (BOX_TOKEN.test(raw)) {
       // A BOX= that is not a positive number is ignored (the brick types then use ATR(14), and the on-screen note says so).
@@ -224,7 +230,7 @@ export const INTERVAL_CHOICES: readonly (readonly [string, string])[] = [
 export type IntradayLimits = Readonly<Record<string, number>>;
 
 /** Days each range covers (copy of `_RANGE_DAYS` in backend/openterm/ranges.py; ranges not listed have no limit check). */
-const RANGE_DAYS: Readonly<Record<string, number>> = { "1D": 1, "5D": 5, "1M": 31, "3M": 92, "6M": 183, YTD: 366, "1Y": 366, "2Y": 731, "5Y": 1827, "10Y": 3653, MAX: 100_000 };
+export const RANGE_DAYS: Readonly<Record<string, number>> = { "1D": 1, "5D": 5, "1M": 31, "3M": 92, "6M": 183, YTD: 366, "1Y": 366, "2Y": 731, "5Y": 1827, "10Y": 3653, MAX: 100_000 };
 const MINUTE_WORDS: Readonly<Record<string, string>> = { "1MIN": "1m", "2MIN": "2m", "5MIN": "5m", "15MIN": "15m", "30MIN": "30m", "60MIN": "60m", "1H": "60m", "90MIN": "90m" };
 
 /** The Yahoo token for a candle length typed either way ("15min" and "15m" both give "15m"). */
@@ -271,7 +277,7 @@ export function withChartType(args: string[], type: ChartType, defaults: { range
 export function serializeGp(p: GpParsed, defaultType: ChartType = "CANDLE"): string[] {
   return [
     p.range,
-    ...(p.interval ? [p.interval] : []),
+    ...(p.interval ? [WRITTEN[p.interval] ?? p.interval] : []),
     ...(p.compare.length ? ["VS", ...p.compare] : []),
     ...(p.pane ? ["PANE"] : []),
     ...(p.evt ? ["EVT"] : []),

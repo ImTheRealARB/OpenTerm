@@ -162,7 +162,7 @@ export default function REC({ panelId, args }: FunctionProps) {
     <div className="fn">
       <div className="line">
         <span className="acc">REC</span> RECORDER · <span data-testid="rec-label-off">OFF BY DEFAULT · KEPT ON THIS COMPUTER ONLY</span>
-        <span className="dim"> · ENTER FOOT · T TAS · M DOM · S STOP · D D DELETE · F5</span>
+        <span className="dim legend"> · ENTER FOOT · T TAS · M DOM · S STOP · D D DELETE · F5</span>
       </div>
       {listing && (
         <div className="line dim" data-testid="rec-summary">

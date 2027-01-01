@@ -27,6 +27,7 @@ import type { BarCols } from "../script/index";
 import type { ScriptInfo, ScriptReq, ScriptRes, ScriptTickReq, ScriptTickRes } from "../script/worker";
 import { historyInterval, requestRange, scriptChartTf } from "../script/hostTf";
 import { toTime } from "./chartBase";
+import { mainSide, plotLeft } from "./plot";
 import {
   allMarks, applyTick, buildModel, countOutputs, hlineSpecs, lineSpecs, paintScript, scriptErrorText, tableRows, withAlpha,
   type HLineSpec, type LineSpec, type MarkSpec, type ScriptModel, type TableCell,
@@ -507,13 +508,13 @@ export class ScriptController {
     const root = document.createElement("div");
     root.setAttribute("data-testid", "gp-script-tables");
     root.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:4;";
-    const right = (chart.priceScale("right").width() || 56) + 6;
+    const right = (mainSide(chart) === "right" ? chart.priceScale("right").width() || 56 : 0) + 6;
     for (const pos of ["top_left", "top_right", "bottom_left", "bottom_right"]) {
       const mine = all.filter((t) => t.pos === pos);
       if (!mine.length) continue;
       const corner = document.createElement("div");
       const isRight = pos.endsWith("right");
-      corner.style.cssText = `position:absolute;display:flex;flex-direction:column;gap:4px;align-items:${isRight ? "flex-end" : "flex-start"};${pos.startsWith("top") ? "top:4px" : "bottom:30px"};${isRight ? `right:${right}px` : "left:6px"};`;
+      corner.style.cssText = `position:absolute;display:flex;flex-direction:column;gap:4px;align-items:${isRight ? "flex-end" : "flex-start"};${pos.startsWith("top") ? "top:4px" : "bottom:30px"};${isRight ? `right:${right}px` : `left:${plotLeft(chart) + 6}px`};`;
       for (const t of mine) {
         const table = document.createElement("table");
         table.style.cssText = `border-collapse:collapse;background:${theme.bg};border:1px solid ${theme.line};font:${theme.fs}px ${theme.font};color:${theme.fg};`;

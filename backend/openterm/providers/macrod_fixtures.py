@@ -19,7 +19,8 @@ import httpx
 
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 MANIFEST = FIXTURES / "phase30_manifest.json"
-IGNORED = frozenset({"api_key", "key", "crumb", "Datefrom", "from", "cosd", "startDate", "endDate"})
+# `startPeriod` (OECD) is "two years before this year", so a recording would stop matching every New Year.
+IGNORED = frozenset({"startPeriod", "api_key", "key", "crumb", "Datefrom", "from", "cosd", "startDate", "endDate"})
 HOSTS = frozenset({"markets.newyorkfed.org", "data-api.ecb.europa.eu", "www.bankofengland.co.uk", "www.atlantafed.org",
                    "www.philadelphiafed.org", "www.imf.org", "sdmx.oecd.org", "www.federalreserve.gov", "www.treasurydirect.gov",
                    "usda.library.cornell.edu", "api.eia.gov", "quickstats.nass.usda.gov", "api.frankfurter.dev",

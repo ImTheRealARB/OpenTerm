@@ -1,9 +1,11 @@
+import { useRef } from "react";
 import { Panel } from "../components/Panel";
 import { showsSecurity } from "../functions/registry";
 import { useStore } from "../state/store";
 import { currentView, workspace } from "../state/workspace";
 import { keepKeys, run } from "./actions";
 import { Icon } from "./icons";
+import { usePlainText } from "./plainText";
 import { closeDock, DOCK_HEIGHT, dockToTab, mainId, setDockHeight, showDock, studio } from "./state";
 import { openTicket } from "./ticketStore";
 
@@ -21,8 +23,10 @@ export function openDock(fn: string): void {
 export function Dock({ id }: { id: number }) {
   const height = useStore(studio, (s) => s.dockHeight);
   const fn = useStore(workspace, (s) => currentView(s.panels[id]).fn);
+  const box = useRef<HTMLElement>(null);
+  usePlainText(box, true);
   return (
-    <section className="st-dock" aria-label="Bottom panel" data-testid="studio-dock" style={{ height }}>
+    <section ref={box} className="st-dock" aria-label="Bottom panel" data-testid="studio-dock" style={{ height }}>
       <div
         className="st-rzh" role="separator" aria-orientation="horizontal" aria-label="Panel height" tabIndex={0}
         aria-valuenow={height} aria-valuemin={DOCK_HEIGHT.min} aria-valuemax={DOCK_HEIGHT.max}

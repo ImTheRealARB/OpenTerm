@@ -142,7 +142,7 @@ export default function GIP({ panelId, security, args }: FunctionProps) {
         {live && <span className="dim"> · LIVE {SRC_LABEL[live.src] ?? ""}</span>}
         {!env && !error && <span className="dim"> · LOADING…</span>}
         {crossOn && <span className="acc"> · CROSSHAIR (←/→, X TO EXIT)</span>}
-        <span className="dim"> · S BAR SIZE · X CROSS · ←/→ PAN · +/- ZOOM · F5 RELOAD</span>
+        <span className="dim legend"> · S BAR SIZE · X CROSS · ←/→ PAN · +/- ZOOM · F5 RELOAD</span>
       </div>
       {error && <div className="err">{error}. F5 TO RETRY.</div>}
       {d && d.ticks > 0 && (

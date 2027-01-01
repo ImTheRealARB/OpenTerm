@@ -94,7 +94,7 @@ function BetaView({ panelId, symbol, vs, range, per, win }: ViewProps) {
       <div className="line">
         <span className="acc">BETA</span> {symbol} VS {vs} · {range} · {PERIOD_WORD[per]} RETURNS
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · R RANGE · P D/W/M · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · R RANGE · P D/W/M · E CSV · F5 REFRESH</span>
       </div>
       <ErrorLine error={error} hasData={!!d} usage="BETA SYM [VS BENCHMARK] [1M..MAX] [D|W|M] [WIN=60]" />
       {d && (

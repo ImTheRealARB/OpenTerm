@@ -617,7 +617,7 @@ export default function MAP({ panelId, args }: FunctionProps) {
     <div className="fn">
       <div className="line">
         <span className="acc">MAP</span> <span ref={centreText} />
-        <span className="dim"> · ARROWS PAN · +/- ZOOM · 1-6 LAYERS · N/P STEP · ENTER PICK · V SHIPS · A AIRCRAFT · F5 RELOAD</span>
+        <span className="dim legend"> · ARROWS PAN · +/- ZOOM · 1-6 LAYERS · N/P STEP · ENTER PICK · V SHIPS · A AIRCRAFT · F5 RELOAD</span>
         {msg && <span className="warn"> · {msg}</span>}
       </div>
       {parsed.error && <div className="err">{parsed.error}</div>}
@@ -629,7 +629,7 @@ export default function MAP({ panelId, args }: FunctionProps) {
           </div>
         </div>
         <div className="map-side" data-testid="map-side">
-          <div className="mhd">LAYERS · J/K SPACE</div>
+          <div className="mhd">LAYERS<span className="legend"> · J/K SPACE</span></div>
           {LAYERS.map((l, i) => {
             const line = layerLine(l);
             return (

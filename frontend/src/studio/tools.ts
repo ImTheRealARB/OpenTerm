@@ -12,7 +12,7 @@ export interface ToolGroup {
 }
 
 export const TOOL_GROUPS: ToolGroup[] = [
-  { name: "Trend tools", sections: [{ title: "Lines", tools: ["TREND", "RAY", "XLINE", "HLINE", "VLINE", "CROSS"] }, { title: "Channels", tools: ["PCHAN", "REGCH"] }, { title: "Pitchforks", tools: ["PITCHFORK"] }] },
+  { name: "Trend tools", sections: [{ title: "Lines", tools: ["SEG", "TREND", "RAY", "XLINE", "HLINE", "VLINE", "CROSS"] }, { title: "Channels", tools: ["PCHAN", "REGCH"] }, { title: "Pitchforks", tools: ["PITCHFORK"] }] },
   { name: "Gann and Fibonacci tools", sections: [{ title: "Fibonacci", tools: ["FIB", "FIBEXT", "FIBTIME", "FIBFAN"] }, { title: "Gann", tools: ["GANNFAN"] }] },
   { name: "Patterns", sections: [{ title: "Chart patterns", tools: ["XABCD"] }, { title: "Elliott waves", tools: ["ELLIOTT5", "ELLIOTTABC"] }] },
   { name: "Forecasting and measurement tools", sections: [{ title: "Forecasting", tools: ["LONG", "SHORT"] }, { title: "Measurers", tools: ["PRANGE", "DRANGE", "MEASURE"] }] },
@@ -23,7 +23,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
 
 /** The icon of each tool. */
 export const TOOL_ICON: Record<DrawKind, IconName> = {
-  TREND: "trend", RAY: "ray", XLINE: "xline", HLINE: "hline", VLINE: "vline", CROSS: "cross",
+  SEG: "trend", TREND: "trendOn", RAY: "ray", XLINE: "xline", HLINE: "hline", VLINE: "vline", CROSS: "cross",
   PCHAN: "channel", REGCH: "channel", PITCHFORK: "pitchfork",
   FIB: "fib", FIBEXT: "fib", FIBTIME: "fibtime", FIBFAN: "fan", GANNFAN: "fan",
   XABCD: "pattern", ELLIOTT5: "wave", ELLIOTTABC: "wave",

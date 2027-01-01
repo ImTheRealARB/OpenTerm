@@ -29,12 +29,14 @@ POINTS: dict[str, tuple[int, int]] = {
     "LONG": (3, 3), "SHORT": (3, 3),
     "XABCD": (5, 5), "ELLIOTT5": (6, 6), "ELLIOTTABC": (4, 4),
     "BRUSH": (2, 200), "ICON": (1, 1),
+    "SEG": (2, 2),
 }
 ID_MAX = 24
 LABEL_MAX = 200
 # Phase 21: the stored document says which drawing schema wrote it (1 = Phase 19 id/kind/pts only, 2 = adds the optional
-# label / hidden / locked fields, 3 = adds the optional color / width / dash, 4 = adds the kinds BRUSH and ICON). Old documents need no change.
-SCHEMA_VERSION = 4
+# label / hidden / locked fields, 3 = adds the optional color / width / dash, 4 = adds the kinds BRUSH and ICON,
+# 5 = adds the kind SEG, a line that ends at its two points). Old documents need no change.
+SCHEMA_VERSION = 5
 _REQUIRED = {"id", "kind", "pts"}
 _OPTIONAL = {"label", "hidden", "locked", "color", "width", "dash"}
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}\Z")

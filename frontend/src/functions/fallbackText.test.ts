@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallbackText, rowsFallbackText } from "./fallbackText";
+import { fallbackText, plainFallback, rowsFallbackText } from "./fallbackText";
 
 describe("fallbackText", () => {
   it("says the reason when the backend gave one", () => {
@@ -13,6 +13,12 @@ describe("fallbackText", () => {
   });
   it("is empty for no fallback", () => {
     expect(fallbackText([])).toBe("");
+  });
+  it("is a sentence in GUI mode, and says when a login helps", () => {
+    expect(plainFallback(["kite"], { kite: "KITE LOGIN EXPIRED: run KITE LOGIN" }, "yahoo")).toEqual({ text: "Kite login expired. Prices are from Yahoo.", login: true });
+    expect(plainFallback(["kite"], { kite: "KITE LOGGED OUT: run KITE LOGIN" }, "yahoo")).toEqual({ text: "Kite logged out. Prices are from Yahoo.", login: true });
+    expect(plainFallback(["yahoo"], undefined, "nasdaq")).toEqual({ text: "Yahoo did not answer. Prices are from Nasdaq.", login: false });
+    expect(plainFallback([], undefined, "yahoo")).toBeNull();
   });
   it("merges the rows of a quote table into one line", () => {
     const rows = [

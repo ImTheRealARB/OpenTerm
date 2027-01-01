@@ -6,7 +6,7 @@
  * shell simply shows each as one more tile.
  */
 import { fail } from "../command/status";
-import { closePanel, currentView, focusPanel, navigate, panelOrder, setPanelRouter, splitOrSay, workspace, type WorkspaceState } from "../state/workspace";
+import { closePanel, currentView, focusPanel, navigate, panelOrder, setLayoutListener, setPanelRouter, splitOrSay, workspace, type WorkspaceState } from "../state/workspace";
 import { createStore, loadJSON, saveJSON, useStore } from "../state/store";
 import { isPage } from "./pages";
 import { isChart, route } from "./route";
@@ -155,18 +155,33 @@ function routeFrom(from: number, fn: string | undefined): number | null {
   return to === "stay" ? from : to === "page" ? ensurePage() : typeof to === "string" ? ensure(to) : to;
 }
 
+/**
+ * Forgets a drawer or a bottom panel that is gone (closed with Alt+W, say). A new panel takes the lowest free number, so a number that was kept
+ * would turn the next new tab into an empty drawer.
+ */
+function forgetClosed(): void {
+  const { panels } = workspace.get();
+  const { drawer, dock } = studio.get();
+  const gone = (id: number | null) => id !== null && !panels[id];
+  if (gone(drawer) || gone(dock)) studio.set((s) => ({ ...s, drawer: gone(drawer) ? null : drawer, dock: gone(dock) ? null : dock }));
+}
+
 /** Called while the shell is on screen; returns the clean-up. */
 export function startStudio(): () => void {
   setPanelRouter(routeFrom);
   // Focusing a main panel (a tab click, Alt+1..9) makes it the one on show.
   const follow = () => {
+    forgetClosed();
     const f = workspace.get().focus;
     if (f !== drawerId() && f !== dockId() && f !== studio.get().main) studio.set((s) => ({ ...s, main: f }));
   };
   follow();
   const off = workspace.subscribe(follow);
+  // The panels of a saved layout are all tabs: the numbers of the drawer and the bottom panel belonged to the panels before.
+  setLayoutListener(() => studio.set((s) => ({ ...s, drawer: null, dock: null })));
   return () => {
     off();
+    setLayoutListener(null);
     setPanelRouter(null);
   };
 }

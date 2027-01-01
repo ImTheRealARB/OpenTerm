@@ -87,7 +87,7 @@ export default function TRADE({ panelId, args }: FunctionProps) {
       <div className="line">
         <span className="acc">TRADE</span> {d ? `${d.reporter.name.toUpperCase()} WITH ${d.partner.name.toUpperCase()} · ${d.cmd === "TOTAL" ? "ALL PRODUCTS" : `HS ${d.cmd}`}` : `${p.reporter} ${p.partner || "WORLD"} ${p.hs}`}
         <EnvStatus env={env} loading={loading} />
-        <span className="dim"> · E CSV · F5 REFRESH</span>
+        <span className="dim legend"> · E CSV · F5 REFRESH</span>
       </div>
       {d && (
         <div className="line">
