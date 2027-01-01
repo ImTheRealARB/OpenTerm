@@ -10,6 +10,16 @@ export const serviceName = (p: Provider): string => (p === "ollama" ? "Ollama" :
 /** What a service's own list said, kept while the page is open. `stamp` is the state of its key then: another key, another list. */
 export interface Offer { stamp: string; rows: AiModel[] | null; plan: AiPlan | null; error: string | null }
 
+/** Said when the server is older than this page: OpenTerm was updated on disk, but the program that was running then still runs. */
+export const OLD_SERVER = "OpenTerm was updated while it was running, so this page cannot read its list of models. Close OpenTerm, start it again and reload this page.";
+
+/**
+ * A service's answer as an offer. A server from before the plans were added sends no `plan`. Without this check the offer had rows but no
+ * plan and no error, which the picker can only show as "Loading…", for ever. An answer that cannot be used is an error, never a wait.
+ */
+export const offerOf = (r: { models?: AiModel[]; plan?: AiPlan }): Pick<Offer, "rows" | "plan" | "error"> =>
+  r.models && r.plan ? { rows: r.models, plan: r.plan, error: null } : { rows: null, plan: null, error: OLD_SERVER };
+
 /** The services that can answer now: a key is there, or (Ollama) the program runs on this computer. */
 export const connected = (keys: readonly KeyRow[] | undefined, got: Partial<Record<Provider, Offer>>): Provider[] =>
   AI_PROVIDERS.filter((p) => (p === "ollama" ? !!got.ollama?.rows?.length : keys?.find((k) => k.name === p)?.present));

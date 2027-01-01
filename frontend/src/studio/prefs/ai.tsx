@@ -8,7 +8,7 @@ import { run } from "../actions";
 import { Icon } from "../icons";
 import { KeyCard, setSpend, useFresh, useKeys } from "./keys";
 import { KEY_INFO } from "./keyInfo";
-import { costOf, serviceName, type Provider } from "./modelInfo";
+import { costOf, OLD_SERVER, serviceName, type Provider } from "./modelInfo";
 import { ModelPicker, useOffers } from "./models";
 import { change, Check, Do, Line, Pick, Row, useSettings } from "./parts";
 
@@ -60,7 +60,7 @@ export function AiPart() {
         {key && <KeyCard key={key.name} row={key} open={!key.present} />}
         {extra && <KeyCard key={extra.name} row={extra} open={!extra.present} />}
         {extra?.present && extra.state === "OK" && <p role="status">{serviceName(adding!)} is ready. <button type="button" className="st-link" onClick={() => setOpen("chat")}>Choose one of its models</button></p>}
-        {ai.provider === "ollama" && offer?.error && <p role="status">Ollama does not answer. Install it from ollama.com, start it and get a model. Then come back here.</p>}
+        {ai.provider === "ollama" && offer?.error && offer.error !== OLD_SERVER && <p role="status">Ollama does not answer. Install it from ollama.com, start it and get a model. Then come back here.</p>}
         {open && data && (
           <ModelPicker
             title={open === "chat" ? "Choose a model" : "Choose a model for pictures"} keys={data.keys} provider={ai.provider} model={open === "chat" ? ai.model : ai.visionModel}

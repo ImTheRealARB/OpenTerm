@@ -9,7 +9,7 @@ import { moveFocus } from "../../gui/chrome";
 import { Dialog } from "../Dialog";
 import { Icon } from "../icons";
 import { KEY_INFO, keyState, origin } from "./keyInfo";
-import { connected, costOf, fitting, PLAN, serviceName, type Offer, type Provider } from "./modelInfo";
+import { connected, costOf, fitting, offerOf, OLD_SERVER, PLAN, serviceName, type Offer, type Provider } from "./modelInfo";
 import { Do, State } from "./parts";
 
 const offers = createStore<Partial<Record<Provider, Offer>>>({});
@@ -19,7 +19,7 @@ function ask(p: Provider, stamp: string): void {
   const put = (o: Partial<Offer>) => offers.set((all) => ({ ...all, [p]: { rows: null, plan: null, error: null, ...o, stamp } }));
   put({});
   const mine = () => offers.get()[p]?.stamp === stamp;
-  aiApi.models(p).then((r) => { if (mine()) put({ rows: r.models, plan: r.plan }); }, (e: ApiError) => { if (mine()) put({ error: e.message }); });
+  aiApi.models(p).then((r) => { if (mine()) put(offerOf(r)); }, (e: ApiError) => { if (mine()) put({ error: e.message }); });
 }
 
 /** The lists of these services. Each is asked for once; one that is slow or down does not hold up the others. */
@@ -72,6 +72,7 @@ export function ModelPicker({ title, provider, model, good, only, sees, keys, on
   };
   const list = (p: Provider): ReactNode => {
     const o = got[p];
+    if (o?.error === OLD_SERVER) return <p role="status">{OLD_SERVER}</p>;
     if (o?.error) return <p role="status">{serviceName(p)} gave no list of models. Its key may be refused, or it is down. You can still type the name of a model above.</p>;
     if (!o?.rows || !o.plan) return <p role="status">Loading…</p>;
     const plan = o.plan;
