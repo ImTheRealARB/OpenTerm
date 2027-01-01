@@ -71,7 +71,7 @@ export function ScreenerBar(bar: ScreenerBarProps) {
       </div>
       <div className="st-sub" role="tablist" aria-label="Columns">
         {COLS.map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={bar.cols === id} onClick={() => bar.onCols(id)}>{name}</button>)}
-        <span className="st-fill" /><span className="st-src">Double-click a stock for its page. Click a column title to sort.</span>
+        <span className="st-fill" /><span className="st-src">Click a name for its page, right-click for more. Click a column title to sort.</span>
       </div>
     </div>
   );

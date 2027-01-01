@@ -266,7 +266,7 @@ class DataService:
         A Kite login changes who answers Indian symbols, so the cache key names the key-gated sources that
         are in the chain right now (otherwise Yahoo's cached bars would be served for an hour after adding a key).
         Only a source that can really answer counts: an expired login must not share a cache key with a valid one (audit A-3)."""
-        return [p.name for p in self.router.candidates("history", symbol) if p.name in ("kite",) and p.why_down() is None]
+        return [p.name for p in self.router.candidates("history", symbol) if p.name in ("kite", "kite_cli") and p.session.logged_in]
 
     async def _history_resampled(self, raw_symbol: str, range_: str | None, symbol: str, r: str, target: str) -> dict:
         """Candles the sources do not sell (2h..12h, 2d, 3d, 2wk, quarterly, yearly): fetch the base candle, fold it (`resample.py`).

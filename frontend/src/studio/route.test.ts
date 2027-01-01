@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FUNCTIONS } from "../functions/registry";
-import { onPage, PAGE } from "./pages";
+import { onPage, PAGE, pageGroup, partsFor, screenerIn } from "./pages";
 import { route, type RouteInput } from "./route";
 
 const base: RouteInput = { at: "main", current: "GP", fn: "EQS", main: 1, mainFn: "GP", chartTab: 1 };
@@ -48,11 +48,25 @@ describe("symbol pages", () => {
     for (const fn of fns) expect(FUNCTIONS.get(fn)?.needsSecurity, fn).toBe(true);
     expect(new Set(fns).size).toBe(fns.length);
   });
+  it("shows only the groups that make sense for the symbol", () => {
+    const names = (s: string, now?: string) => partsFor(s, pageGroup(now)).map((g) => g.name);
+    for (const s of ["AAPL", "TCS.NS", "BRK-B", "0700.HK", "M&M.NS"]) expect(names(s), s).toEqual(PAGE.map((g) => g.name));
+    expect(names("^NSEI")).toEqual(["News", "Options", "Seasonals", "Price history"]);
+    for (const s of ["BTC-USD", "EURUSD=X", "CL=F", "AAPL/MSFT"]) expect(names(s), s).toEqual(["News", "Seasonals", "Price history"]);
+    expect(names("CL=F", "FA")).toContain("Financials"); // the group on show keeps its tab
+  });
+  it("links Indian shares, and only those, to Screener.in", () => {
+    expect(screenerIn("TCS.NS")).toBe("https://www.screener.in/company/TCS/");
+    expect(screenerIn("M&M.NS")).toBe("https://www.screener.in/company/M%26M/");
+    for (const s of ["AAPL", "^NSEI", "TCS.L", "BTC-USD"]) expect(screenerIn(s), s).toBeNull();
+  });
   it("company news is part of the page only when reached from it", () => {
     expect(onPage(["DES"])).toBe(true);
     expect(onPage(["EQS", "DES", "CN", "EVTS"])).toBe(true);
     expect(onPage(["N", "CN"])).toBe(false);
     expect(onPage(["CN"])).toBe(false);
     expect(onPage(["DES", "EQS"])).toBe(false);
+    expect(onPage(["DES", "OMON"])).toBe(true);
+    expect(onPage(["OMON"])).toBe(false);
   });
 });

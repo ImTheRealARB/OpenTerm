@@ -104,9 +104,9 @@ export const lastFlash = (r: QRow, f: number): CellColor | null => {
 };
 
 export const QUOTE_COLUMNS: Column<QRow>[] = [
-  { title: "SECURITY", width: 11, text: (r) => r.symbol, color: (r) => (r.error ? "err" : "fg") },
+  { title: "SECURITY", width: 11, link: (r) => r.symbol, text: (r) => r.symbol, color: (r) => (r.error ? "err" : "fg") },
   { title: "SRC", width: 9, text: srcText, color: srcColor },
-  { title: "NAME", width: 14, text: (r) => r.error ?? r.q?.name ?? "", color: (r) => (r.error ? "err" : "dim") },
+  { title: "NAME", width: 14, link: (r) => r.symbol, text: (r) => r.error ?? r.q?.name ?? "", color: (r) => (r.error ? "err" : "dim") },
   { title: "LAST", width: 12, align: "right", text: (r) => priceOf(r.symbol)(price(r)), color: lastColor, flash: lastFlash },
   { title: "CHG", width: 10, align: "right", text: (r) => fmtChg(chg(r), price(r), r.symbol), color: (r) => dirColor(chg(r)) },
   { title: "%CHG", width: 8, align: "right", text: (r) => fmtPct(pct(r)), color: (r) => dirColor(pct(r)) },

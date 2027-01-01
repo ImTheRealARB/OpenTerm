@@ -187,12 +187,13 @@ class Derivs(FuturesMixin, CalcMixin, Phase28Mixin):
 
     async def kite_omon(self, sym: str, day: str | None, moneyness: str, q_typed: float | None, r_text: str | None) -> dict:
         from ..kite import chain as kc
+        from ..providers.kite_cli import kite_for
 
         try:
             r_typed = float(r_text) / 100.0 if r_text not in (None, "") else None
         except ValueError as e:
             raise DataError("bad_request", f"R={r_text}: NOT A NUMBER") from e
-        kite = self.svc.router.providers["kite"]
+        kite = await kite_for(self.svc.router)
         data = await kc.omon(kite.session, kite.client, kite.instruments, sym, self.now(), self.fixtures, day, moneyness, r_typed, q_typed)
         return envelope({"data": data, "source": data["source"]}, time.time(), stale=False)
 

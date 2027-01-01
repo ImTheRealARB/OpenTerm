@@ -22,7 +22,9 @@ const BE = join(ROOT, "backend");
 const require = createRequire(join(FE, "package.json"));
 const { chromium } = require("@playwright/test");
 
-const BACKEND = "http://127.0.0.1:8000";
+// BENCH_PORT: measure beside an OpenTerm that is open on port 8000 (this script refuses to talk to a server it did not start).
+const PORT = process.env.BENCH_PORT ?? "8000";
+const BACKEND = `http://127.0.0.1:${PORT}`;
 const FRONTEND = "http://127.0.0.1:4173";
 const isWin = process.platform === "win32";
 const children = [];
@@ -383,7 +385,12 @@ async function guiScreens(page) {
       await page.waitForTimeout(400);
     }
   }
-  const box = await page.locator('.panel[data-fn="FUNC"] .grid canvas').last().boundingBox();
+  // FUNC is a page of text in GUI mode since 2027-01-01, so the table that scrolls is the screener's.
+  await run(page, "EQS");
+  const table = page.locator('.panel[data-fn="EQS"] .grid canvas').last();
+  await table.waitFor();
+  await page.waitForTimeout(500);
+  const box = await table.boundingBox();
   await page.mouse.move(box.x + 200, box.y + 120);
   const scroll = await measure(page, async () => {
     for (let i = 0; i < 120; i++) await page.mouse.wheel(0, i % 80 < 40 ? 60 : -60);
@@ -624,6 +631,7 @@ async function main() {
   }
   const dbDir = mkdtempSync(join(tmpdir(), "openterm-bench-"));
   start("uv run python -m openterm", BE, {
+    OPENTERM_PORT: PORT,
     OPENTERM_FIXTURES: "1",
     OPENTERM_SYNTHETIC: "1",
     OPENTERM_SYNTHETIC_TPS: "20",
@@ -632,7 +640,7 @@ async function main() {
     OPENTERM_KEYRING: "memory", // the bench sets a fake OpenRouter key for the AI budget: never the real keyring
     OPENTERM_DOTENV_PATH: join(dbDir, "keys.env"),
   });
-  start("npm run preview -- --host 127.0.0.1", FE);
+  start("npm run preview -- --host 127.0.0.1", FE, { OPENTERM_PREVIEW_API: BACKEND });
   await waitFor(`${BACKEND}/api/health`);
   await waitFor(FRONTEND);
 
@@ -662,7 +670,7 @@ async function main() {
     add(`GUI mode, ${name}: frame p95, drag`, r.gui[n].drag, 20, "ms", "");
   }
   add("GUI mode: Enter to the screen on view", r.gui.screen, 150, "ms", "p95 of 12: EQS, DES, WEI, CDR, SOURCES, FUNC beside a live chart");
-  add("GUI mode: frame p95, table scroll", r.gui.scroll, 20, "ms", "FUNC, 120 turns of the wheel");
+  add("GUI mode: frame p95, table scroll", r.gui.scroll, 20, "ms", "EQS, 120 turns of the wheel");
   add("Keystroke to echo p95 (keydown to next frame)", a.keyEcho.p95, 16.7, "ms", `one 60Hz frame; n=${a.keyEcho.n}`);
   add("Command submit to first paint, cached, p95", a.cmdToPaint.p95, 100, "ms", `n=${a.cmdToPaint.n}`);
   add("Frame time p95, 8-panel workload", a.frameP95, 20, "ms", "60Hz vsync = 16.7; >25 = dropped frame");

@@ -1,0 +1,64 @@
+/* The settings and the help of the GUI shell: a list of parts and the part on show. Same rules as studio.css (checked by css.test.ts). */
+.st-prefs { container: prefs / inline-size; display: grid; grid-template-columns: 176px minmax(0, 1fr); align-items: start; min-height: 100%; font: 14px/1.45 var(--st-ui); }
+.st-prefs > nav { position: sticky; top: 0; display: grid; gap: 2px; padding: 16px 8px; }
+.st-prefs > nav input { min-width: 0; height: 32px; margin-bottom: 8px; padding: 0 10px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: 13px var(--st-ui); }
+.st .st-prefs > nav button { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border: 0; border-radius: var(--st-r); background: none; color: var(--fg); font: 500 14px var(--st-ui); text-align: left; }
+.st .st-prefs > nav button:hover { background: var(--st-hover); color: var(--st-hi); }
+.st .st-prefs > nav button[aria-current] { background: var(--st-pill); color: var(--st-key); }
+.st-prefs > .st-doc { width: 100%; box-sizing: border-box; }
+.st-hits { display: contents; }
+.st-doc section:not(.st-keys-top):not(:has(.st-row, .st-themes, .st-intro, p, li)) { display: none; }
+.st-hits section:not(:has(.st-row, .st-themes)) { display: none; }
+.st-hits section > p { display: none; }
+.st-doc:has(.st-hits .st-row, .st-hits .st-themes) > .st-none { display: none; }
+.st-row { flex-wrap: wrap; } .st-row > div:first-child { flex: 1 1 220px; }
+.st-doc p { color: var(--fg-dim); font-size: 13px; } .st-doc section > p { margin: 2px 0 10px; }
+.st-pill.main { border-color: var(--st-inv); background: var(--st-inv); color: var(--st-inv-fg); } .st-pill.main:hover { background: var(--st-inv); color: var(--st-inv-fg); } .st-pill:disabled { opacity: 0.55; }
+.st-state { flex: none; color: var(--fg-dim); font-size: 13px; } .st-state.ok { color: var(--up); } .st-state.bad { color: var(--err); } .st-state.wait { color: var(--warn); }
+.st-row b > i { margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: var(--bar-hi); color: var(--fg-dim); font: 500 11px var(--st-ui); }
+.st-row :is(input[type="text"], input[type="number"]) { flex: none; width: 240px; max-width: 50%; box-sizing: border-box; height: 32px; padding: 0 8px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: 13px var(--st-ui); }
+.st-row input.short { width: 90px; text-align: right; }
+.st-row input[type="color"] { flex: none; width: 44px; height: 30px; padding: 2px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: none; }
+.st-row kbd { padding: 1px 5px; }
+.st-key:is(:has(form), :has(> p)) { border-bottom: 1px solid var(--line); } .st-key:is(:has(form), :has(> p)) > .st-row { border-bottom: 0; } .st-key > p { margin: 0; padding-bottom: 12px; }
+.st-key-f { display: grid; gap: 10px; padding: 2px 0 14px; } .st-key-f p { margin: 0; }
+.st-key-f label { display: grid; grid-template-columns: 90px minmax(0, 360px); align-items: center; gap: 10px; color: var(--fg-dim); font-size: 13px; }
+.st-key-f input { box-sizing: border-box; width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: 13px var(--st-ui); }
+.st-key-f > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 6px; } .st .st-chips button { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 10px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: none; color: var(--st-hi); font: 13px var(--st-ui); } .st-row .st-chips select { width: 84px; max-width: none; height: 30px; }
+.st-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; padding: 6px 0 14px; border-bottom: 1px solid var(--line); }
+.st .st-themes button { display: grid; gap: 8px; padding: 6px 6px 8px; border: 1px solid var(--st-edge); border-radius: var(--st-rl); background: none; color: var(--fg); font: 500 13px var(--st-ui); text-align: center; }
+.st .st-themes button:hover { background: var(--st-hover); } .st .st-themes [aria-checked="true"] { border-color: var(--st-key); color: var(--st-key); box-shadow: inset 0 0 0 1px var(--st-key); }
+.st-swatch { --g: #101216; --u: #22b78a; --d: #f5495f; --e: #353a45; display: flex; align-items: flex-end; justify-content: center; gap: 7px; height: 62px; padding: 10px; border: 1px solid var(--e); border-radius: var(--st-r); background: var(--g); }
+.st-swatch.light { --g: #ffffff; --u: #12a37c; --d: #ec3f55; --e: #cdd1d9; } .st-swatch.green { --g: #000000; --u: #33ff66; --d: #ff5555; --e: #1f5f2f; } .st-swatch.white { --g: #000000; --u: #00d070; --d: #ff4040; --e: #808080; }
+.st-swatch i { width: 7px; height: 45%; border-radius: 1px; background: var(--u); } .st-swatch i:nth-child(2) { height: 65%; } .st-swatch i:nth-child(3) { height: 40%; background: var(--d); } .st-swatch i:nth-child(4) { height: 75%; } .st-swatch i:nth-child(5) { height: 100%; }
+@container prefs (max-width: 600px) {
+  .st-prefs > nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; z-index: 1; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--bg); } .st-prefs > nav input { flex: 1 1 100%; margin: 0 0 4px; } .st-prefs > .st-doc { grid-column: 1 / -1; }
+}
+/* Keys: a dot in the colour of the state, and where the key is kept */
+.st-key .st-state::before, .st-mo-list .st-state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 4px; background: currentColor; }
+.st-row > div > small { display: block; margin-top: 3px; color: var(--fg-dim); font: 12px var(--st-mono); overflow-wrap: anywhere; }
+.st-keys-top { display: flex; align-items: center; gap: 16px; } .st-keys-top > div { flex: 1; display: grid; gap: 3px; } .st-keys-top b { color: var(--st-hi); font-size: 18px; font-weight: 600; } .st-keys-top span { color: var(--fg-dim); font-size: 13px; }
+/* The AI model: the one in use, and the list of all */
+.st .st-mo-now { display: flex; align-items: center; gap: 10px; flex: none; width: 300px; max-width: 100%; padding: 7px 10px 7px 12px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); text-align: left; } .st .st-mo-now:hover { background: var(--st-hover); }
+.st-mo-now > span { flex: 1; min-width: 0; display: grid; gap: 2px; } .st-mo-now b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-hi); font-size: 14px; font-weight: 500; } .st-mo-now small { color: var(--fg-dim); font-size: 12px; }
+.st-mo-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 20px 8px; } .st-mo-tabs button { height: 28px; padding: 0 12px; border: 1px solid var(--st-edge); border-radius: var(--st-r); font-size: 13px; } .st-mo-tabs button:hover { background: var(--st-hover); } .st-mo-tabs [aria-pressed="true"] { border-color: var(--st-key); color: var(--st-key); }
+.st-dlg-q { flex: none; } .st-mo-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 12px 12px; }
+.st-mo-list h3 { position: sticky; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 12px 8px 8px; background: var(--st-float); } .st-mo-list h3 b { color: var(--st-hi); font-size: 14px; font-weight: 600; } .st-mo-list h3 span:not(.st-state) { flex: 1; font-weight: 400; overflow-wrap: anywhere; }
+.st-mo-list :is(h3, .st-mo) i { flex: none; padding: 1px 7px; border-radius: 4px; background: var(--bar-hi); color: var(--fg); font: 500 11px var(--st-ui); }
+.st-mo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 8px; border-radius: var(--st-r); text-align: left; } .st-mo:hover, .st-mo:focus-visible { background: var(--st-hover); color: var(--st-hi); } .st-mo.on { background: var(--st-pill); color: var(--st-key); } .st-mo.more { min-height: 32px; color: var(--st-key); font-size: 13px; }
+.st-mo > span, .st-mo-add > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .st-mo small, .st-mo-add small { display: block; margin-top: 1px; color: var(--fg-dim); font-size: 12px; }
+.st-mo em { flex: none; color: var(--fg-dim); font-style: normal; font-size: 12px; } .st-mo em.free { color: var(--up); } .st-mo em.no { color: var(--warn); }
+.st-mo-add { display: flex; align-items: center; gap: 12px; padding: 8px; } .st-mo-list p { margin: 0; padding: 4px 8px 10px; color: var(--fg-dim); font-size: 13px; }
+/* Help */
+.st-doc :is(ol, ul) { display: grid; gap: 8px; margin: 8px 0 14px; padding-left: 22px; color: var(--fg); font-size: 14px; } .st-doc li > b { color: var(--st-hi); font-weight: 500; }
+.st-doc code { padding: 1px 5px; border-radius: 4px; background: var(--bar-hi); color: var(--st-hi); font: 12px var(--st-mono); overflow-wrap: anywhere; }
+[data-lesson] > .st-row { flex-wrap: nowrap; }
+.st-hello { padding: 18px 20px 20px; border: 1px solid var(--st-gap); border-radius: var(--st-rl); background: var(--bar); } .st-hello h2 { font-size: 20px; } .st-doc .st-hello p { margin: 0 0 14px; font-size: 14px; }
+.st-row b > i.st-code { background: none; color: var(--st-key); padding: 0; font-weight: 600; }
+.st-doc .st-k { min-height: 40px; padding: 4px 0; } .st-k > div > span { color: var(--fg); font-size: 14px; }
+/* The tour: a frame round one thing and a card beside it */
+.st-ring { position: fixed; z-index: 70; box-sizing: border-box; border: 2px solid var(--st-key); border-radius: var(--st-rl); pointer-events: none; }
+.st-tour { position: fixed; z-index: 71; box-sizing: border-box; padding: 16px; border-radius: var(--st-rl); background: var(--st-float); box-shadow: var(--st-shadow); color: var(--fg); font: 14px/1.45 var(--st-ui); }
+.st-tour > b { color: var(--st-hi); font-size: 16px; font-weight: 600; } .st-tour > p { margin: 6px 0 14px; }
+.st-tour > div { display: flex; align-items: center; gap: 8px; } .st-tour > div > span { flex: 1; color: var(--fg-dim); font-size: 12px; } .st-tour .st-link { margin-right: 4px; color: var(--fg-dim); }

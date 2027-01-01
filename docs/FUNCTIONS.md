@@ -418,7 +418,7 @@ Rebind any of these in `SETTINGS KEYS`.
 | `Alt+X` | Export the focused panel's table to CSV (also E in tables) |
 | `Alt+P` | Copy a picture of the focused panel (GRAB; GRAB SAVE downloads it) |
 | `Alt+M` | Window menu: RECENT / RELATED / OPTIONS (arrows, 1-9, Enter) |
-| `Alt+G` | Next interface mode (KEYBOARD ONLY, GUI, TERMINAL) |
+| `Alt+G` · `Alt+T` | Next interface mode (KEYBOARD ONLY, GUI, TERMINAL) |
 | `Alt+H` | Help drawer for the focused panel (Terminal mode) |
 | `F2` | Sector key: EQUITY on the command line |
 | `F3` | Sector key: INDEX on the command line |

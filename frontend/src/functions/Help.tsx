@@ -9,6 +9,7 @@ export default function Help({ panelId, args }: FunctionProps) {
   const Page = useGuiView("help"); // GUI mode has a page of its own
   const terminal = useStore(settingsStore, (s) => s.shell === "terminal"); // the tour and the welcome card explain that mode's frame
   const code = args[0]?.toUpperCase();
+  if (Page) return <Page panelId={panelId} args={args} />;
   if (code) {
     const def = FUNCTIONS.get(code);
     if (!def) return <div className="err">UNKNOWN FUNCTION: {code}</div>;
@@ -21,7 +22,6 @@ export default function Help({ panelId, args }: FunctionProps) {
       </div>
     );
   }
-  if (Page) return <Page panelId={panelId} args={args} />;
   return (
     <div>
       <h2>FUNCTIONS</h2>

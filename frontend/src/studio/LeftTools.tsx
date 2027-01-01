@@ -5,6 +5,7 @@ import { useStore } from "../state/store";
 import { press, run, startTool } from "./actions";
 import { Icon } from "./icons";
 import { IconGrid } from "./iconSet";
+import { measuring } from "./Measure";
 import { MenuButton } from "./Menu";
 import { mainId, openSide } from "./state";
 import { TOOL_GROUPS, TOOL_ICON } from "./tools";
@@ -18,6 +19,7 @@ export function LeftTools() {
   const icon = useStore(iconPick, (c) => c);
   const snap = useStore(magnet, (on) => on);
   const boxing = useStore(boxZoom, (id) => id !== null);
+  const ruler = useStore(measuring, (id) => id !== null);
   const [last, setLast] = useState<Record<string, DrawKind>>({});
   return (
     <div className="st-left" role="toolbar" aria-label="Drawing tools" aria-orientation="vertical" data-testid="studio-left">
@@ -41,6 +43,7 @@ export function LeftTools() {
         );
       })}
       <span className="st-hr" />
+      <button type="button" className={"st-t" + (ruler ? " on" : "")} aria-label="Measure" aria-pressed={ruler} title="Measure: how much the price changed between two dates (or hold Shift and drag on the chart)" onClick={() => measuring.set((id) => (id === null ? mainId() : null))}><Icon name="ruler" /></button>
       <button type="button" className={"st-t" + (snap ? " on" : "")} aria-label="Magnet" aria-pressed={snap} title="Magnet: points of a drawing snap to candle prices (hold Ctrl to turn it round)" onClick={toggleMagnet}><Icon name="magnet" /></button>
       <button type="button" className="st-t" aria-label="Ask AI about this chart" title="Ask AI about this chart" onClick={() => run("AI CHART")}><Icon name="spark" /></button>
       <button type="button" className={"st-t" + (boxing ? " on" : "")} aria-label="Zoom in" aria-pressed={boxing} title="Zoom in to a box you draw (+ zooms in step by step)" onClick={() => boxZoom.set((id) => (id === null ? mainId() : null))}><Icon name="zoomIn" /></button>

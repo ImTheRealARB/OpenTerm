@@ -1,5 +1,5 @@
 import "./studio.css"; // with this chunk, so the other two shells never download it
-import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Message } from "../components/TopBar";
 import { Node } from "../components/Workspace";
 import { useTabsOn } from "../gui/tabsState";
@@ -7,6 +7,7 @@ import { displayVersion } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { currentView, focusPanel, historyStep, removeLeaf, workspace, type Layout } from "../state/workspace";
 import { chartOverlay, guiViews } from "../chart/guiParts";
+import type { FunctionProps } from "../functions/registry";
 import { BottomBar } from "./BottomBar";
 import { ChartOverlay } from "./ChartOverlay";
 import { ChartGrid } from "./ChartGrid";
@@ -18,12 +19,11 @@ import { IndicatorsDialog } from "./LazyIndicators";
 import { Search } from "./Search";
 import { LeftTools } from "./LeftTools";
 import { NewTab } from "./NewTab";
-import { HelpPage } from "./HelpPage";
-import { SettingsPage } from "./SettingsPage";
 import { RightRail } from "./RightRail";
 import { isChart } from "./route";
 import { Screen, useOnPage } from "./Screen";
 import { ScreenHead, screenName } from "./ScreenHead";
+import { ChartTabs, startLinks, SymbolMenu } from "./company";
 import { Tips } from "./Tips";
 import { ScreenerBar } from "./ScreenerBar";
 import { SidePanel } from "./SidePanel";
@@ -32,12 +32,36 @@ import { SymbolChart } from "./SymbolChart";
 import { closeDrawer, drawerToTab, mainId, startStudio, studio, useDockId, useDrawerId, useMainId } from "./state";
 import { Tabs } from "./Tabs";
 import { Tester } from "./Tester";
+import { tour } from "./tour";
 import { TopTools } from "./TopTools";
 import { Trade } from "./Trade";
 
+/** A part that loads when it is first shown. Not React.lazy: see FunctionHost in components/Panel.tsx (React holds a revealed Suspense back). */
+function later<P extends object>(load: () => Promise<{ default: ComponentType<P> }>): (props: P) => ReactNode {
+  let Ready: ComponentType<P> | undefined;
+  return function Later(props: P) {
+    const [, loaded] = useState(!!Ready);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (!Ready) load().then((m) => { Ready = m.default; loaded(true); }, () => setFailed(true));
+    }, []);
+    if (Ready) return <Ready {...props} />;
+    return failed ? <div className="err">This page did not load. Close it and open it again.</div> : null;
+  };
+}
+// The settings and the help are long and seldom open.
+const Tour = later(() => import("./help/Tour"));
+const Settings = later(() => import("./prefs"));
+const pages = {
+  settings: Settings,
+  keys: ({ args }: FunctionProps) => <Settings key={args.join()} part="keys" want={args[0]} />,
+  logins: ({ args }: FunctionProps) => <Settings key={args.join()} part="logins" login={args[0]?.toUpperCase() === "LOGIN"} />,
+  help: later(() => import("./help")),
+};
+
 // Fill the slots of the other screens as this chunk loads, before any of them renders in this shell.
 chartOverlay.set(() => ChartOverlay);
-guiViews.set(() => ({ trade: Trade, tester: Tester, screener: ScreenerBar, symbolChart: SymbolChart, help: HelpPage, settings: SettingsPage }));
+guiViews.set(() => ({ trade: Trade, tester: Tester, screener: ScreenerBar, symbolChart: SymbolChart, ...pages }));
 
 /** The main area: one tab at full size, or every main panel side by side. The drawer's and the bottom panel's panels are never drawn here. */
 function Main() {
@@ -53,7 +77,7 @@ function Main() {
   const grid = useStore(workspace, (s) => gridOf(s, id).join(","));
   if (tabs && grid && maximized === null) return <ChartGrid ids={grid.split(",").map(Number)} />;
   if (tabs && empty) return <NewTab key={id} />;
-  if (tabs || maximized === id) return <Screen key={id} id={id} head={headed && <ScreenHead id={id} />} />;
+  if (tabs || maximized === id) return <Screen key={id} id={id} head={headed ? <ScreenHead id={id} /> : !page && <ChartTabs />} />;
   return <Node node={aside.reduce<Layout>((l, x) => (x === null ? l : (removeLeaf(l, x) ?? l)), layout)} />;
 }
 
@@ -89,6 +113,7 @@ function Drawer({ id }: { id: number }) {
 /** The chart-first shell: toolbars around one chart, a side panel, and a drawer for every other screen. Spec: docs/specs/GUI_CHART_FIRST.md (local). */
 export function Studio({ children }: { children?: ReactNode }) {
   useLayoutEffect(startStudio, []);
+  useLayoutEffect(startLinks, []);
   // Grids and charts cache their colours; this shell's arrive with its own stylesheet, so tell them once it is here.
   useEffect(() => displayVersion.set((v) => v + 1), []);
   const side = useStore(studio, (s) => s.side);
@@ -96,6 +121,7 @@ export function Studio({ children }: { children?: ReactNode }) {
   const dock = useDockId();
   const id = useMainId();
   const dialog = useStore(openDialog, (d) => d);
+  const touring = useStore(tour, (t) => t !== null);
   const drawing = useStore(workspace, (s) => currentView(s.panels[id]).fn === "GP");
   return (
     <div className={"st" + (side ? " has-side" : "") + (drawing ? " has-left" : "") + (drawer !== null ? " has-drawer" : "")} data-testid="studio">
@@ -122,7 +148,9 @@ export function Studio({ children }: { children?: ReactNode }) {
       </div>
       {dialog?.kind === "alert" && <AlertDialog key={dialog.symbol} symbol={dialog.symbol} price={dialog.price} />}
       {dialog?.kind === "indicators" && <IndicatorsDialog />}
+      <SymbolMenu />
       <Message />
+      {touring && <Tour />}
       <Tips />
     </div>
   );

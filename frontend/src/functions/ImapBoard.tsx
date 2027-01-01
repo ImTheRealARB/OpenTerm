@@ -116,8 +116,8 @@ export function ImapBoard(p: ImapBoardProps) {
   useCsvExport(panelId, () =>
     view && layout
       ? gridCsv(p.csvName, [
-          { title: "SYMBOL", width: 8, text: (r) => r.sym },
-          { title: "NAME", width: 24, text: (r) => r.name },
+          { title: "SYMBOL", width: 8, link: (r) => r.sym, text: (r) => r.sym },
+          { title: "NAME", width: 24, link: (r) => r.sym, text: (r) => r.name },
           { title: "GROUP", width: 20, text: (r) => r.group },
           { title: p.sizeTitle, width: 10, text: (r) => String(r.size) },
           { title: "%CHG", width: 8, text: (r) => String(r.pct ?? "") },

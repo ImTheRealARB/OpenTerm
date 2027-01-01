@@ -102,6 +102,11 @@ class Provider:
                     r = await self.http.get(url, params=params, headers=self.headers, timeout=limits)
             else:
                 r = await self.http.post(url, params=params, json=body, headers=self.headers, timeout=limits)
+            # A site may point a name such as "WEO:latest" at the edition of the day. One step, and only inside the same https
+            # host: a redirect must never carry a request (and its key) to a server this adapter was not written for.
+            to = r.next_request
+            if body is None and to is not None and to.url.scheme == "https" and to.url.host == r.url.host:
+                r = await self.http.send(to)
         except httpx.TimeoutException as e:
             raise ProviderError(K.UNAVAILABLE, "timeout") from e
         except httpx.HTTPError as e:

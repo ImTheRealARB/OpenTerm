@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
+import { useGuiView } from "../chart/guiParts";
 import type { ApiError } from "../net/core";
 import { kiteApi } from "../net/kiteApi";
 import type { KiteStatus } from "../net/types";
@@ -28,7 +29,13 @@ export function openKiteLogin(): boolean {
   return w !== null;
 }
 
-export default function KITE({ panelId, args }: FunctionProps) {
+/** GUI mode shows its settings page here, at the logins (studio/prefs). */
+export default function KITE(props: FunctionProps) {
+  const Page = useGuiView("logins");
+  return Page ? <Page {...props} /> : <KitePanel {...props} />;
+}
+
+function KitePanel({ panelId, args }: FunctionProps) {
   const st = useStore(kite, (s) => s);
   const gui = useGuiShell();
   const [loaded, setLoaded] = useState(false);

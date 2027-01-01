@@ -5,6 +5,7 @@ import { openCharts } from "./charts";
 import { GridMenu } from "./ChartGrid";
 import { intervalToken } from "../functions/gpArgs";
 import { showsSecurity } from "../functions/registry";
+import { effectiveBindings } from "../keys/keys";
 import { setShell, settingsStore, updateSettings } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { currentView, historyStep, workspace } from "../state/workspace";
@@ -28,11 +29,11 @@ function mainMenu(light: boolean, chartId: number | null): MenuSection[] {
         { label: "App settings", icon: "gear", run: () => run("SETTINGS") },
         { label: "Light theme", on: light, icon: "sun", run: () => updateSettings((s) => ({ ...s, theme: light ? "amber" : "light" })) },
         { label: "Keyboard shortcuts", icon: "keyboard", hint: "?", run: () => run("SHORTCUTS") },
-        { label: "API keys", icon: "plug", run: () => run("APIKEYS") },
+        { label: "API keys", icon: "key", run: () => run("APIKEYS") },
         { label: "Data sources", icon: "database", run: () => run("SOURCES") },
       ],
     },
-    { items: [{ label: "Terminal mode", icon: "terminal", hint: "Alt+G", run: () => setShell("terminal") }, { label: "Keyboard only mode", icon: "keyboard", run: () => setShell("keyboard") }] },
+    { items: [{ label: "Terminal mode", icon: "terminal", hint: effectiveBindings().toggleMode.join(" or "), run: () => setShell("terminal") }, { label: "Keyboard only mode", icon: "prompt", run: () => setShell("keyboard") }] },
   ];
 }
 

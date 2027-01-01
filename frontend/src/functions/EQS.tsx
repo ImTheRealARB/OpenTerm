@@ -1,4 +1,5 @@
 /** Equity screener over the whole US universe, or the NSE list with MARKET=IN. Filter grammar: see eqsFilter.ts. */
+import { listedSymbol } from "../command/markets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGuiView, type ColumnSet } from "../chart/guiParts";
 import { Grid, type Column, type GridHandle } from "../components/Grid";
@@ -108,14 +109,14 @@ function EqsScreen({ panelId, args }: FunctionProps) {
   const latest = useLatest(rows);
   const open = (i: number) => {
     const r = latest.current[i];
-    if (r) navigate(panelId, { fn: "DES", security: { symbol: r[0] }, args: [] });
+    if (r) navigate(panelId, { fn: "DES", security: { symbol: listedSymbol(r[0]) }, args: [] });
   };
 
   const columns = useMemo<Column<UniverseRow>[]>(() => {
     const d = env?.data;
     return [
-      { title: "SYMBOL", width: india ? 14 : 8, text: (r) => r[0], color: () => "acc" },
-      { title: "NAME", width: 26, text: (r) => r[1], color: () => "dim" },
+      { title: "SYMBOL", width: india ? 14 : 8, link: (r) => listedSymbol(r[0]), text: (r) => r[0], color: () => "acc" },
+      { title: "NAME", width: 26, link: (r) => listedSymbol(r[0]), text: (r) => r[1], color: () => "dim" },
       { title: "LAST", width: 10, align: "right", text: (r) => fmtPrice(r[2]) },
       { title: "CHG", width: 9, align: "right", text: (r) => fmtChg(r[3], r[2]), color: (r) => dirColor(r[3]) },
       { title: "%CHG", width: 8, align: "right", text: (r) => fmtPct(r[4]), color: (r) => dirColor(r[4]) },

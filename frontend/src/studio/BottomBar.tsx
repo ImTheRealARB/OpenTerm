@@ -1,3 +1,4 @@
+import { endOffer, offerTour, startLesson } from "./tour";
 import { useEffect, useRef } from "react";
 import { DISCLAIMER } from "../config";
 import { AlertFlash } from "../components/AlertFlash";
@@ -45,6 +46,12 @@ function Waiting() {
   return <><AlertFlash quiet />{n > 0 && <button type="button" className="st-rng" title="Your alerts" onClick={() => openSide("alerts")}>{n} alert{n > 1 ? "s" : ""}</button>}</>;
 }
 
+/** The first tour, offered where it covers nothing. It goes away for good once it is taken or refused. */
+function Offer() {
+  if (!useStore(offerTour, (o) => o)) return null;
+  return <span className="st-offer"><button type="button" className="st-rng on" onClick={() => startLesson("tour")}>New here? Take the tour</button><button type="button" className="st-rng" aria-label="No tour, thanks" onClick={endOffer}><Icon name="close" size={14} /></button></span>;
+}
+
 export function BottomBar() {
   const id = useMainId();
   const v = useStore(workspace, (s) => currentView(s.panels[id]));
@@ -60,6 +67,7 @@ export function BottomBar() {
       {chart && <span className="st-sep" />}
       {DOCK_TABS.map(([fn, name]) => <button key={fn} type="button" className={"st-rng st-dkb" + (docked === fn ? " on" : "")} aria-pressed={docked === fn} data-testid={`dock-${fn}`} title={docked === fn ? `Close the ${name.toLowerCase()}` : `${name}, below the chart`} aria-label={name} onClick={() => (docked === fn ? closeDock() : openDock(fn))}><Icon name={fn === "BT" ? "flask" : "ticket"} size={18} /><span>{name}</span></button>)}
       <span className="st-fill" />
+      <Offer />
       <Waiting />
       <span className="st-note">{sentence(DISCLAIMER)}</span>
       <Health />

@@ -8,6 +8,7 @@ import csv
 import io
 import time
 import zlib
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 TTL_S = 86400.0
@@ -35,8 +36,12 @@ class Dump:
 
 
 def parse(text: str, fetched_at: float) -> Dump:
+    return build(csv.DictReader(io.StringIO(text)), fetched_at)
+
+
+def build(rows: Iterable[dict], fetched_at: float) -> Dump:
     d = Dump(fetched_at)
-    for row in csv.DictReader(io.StringIO(text)):
+    for row in rows:
         try:
             r = {
                 "instrument_token": int(row["instrument_token"]), "exchange_token": int(row["exchange_token"] or 0),

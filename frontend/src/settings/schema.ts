@@ -64,6 +64,8 @@ export interface Settings {
   vim: boolean;
   /** Read NSE's website pages (announcements, holders, results dates, option chains). Off until the user turns it on. */
   nse: boolean;
+  /** Indian prices through Zerodha's command-line program `kite` (backend kite/cli.py). Off until the user turns it on. */
+  kiteCli: boolean;
   numberFormat: { thousands: (typeof THOUSANDS)[number]; decimal: (typeof DECIMALS)[number] };
   /** "LOCAL", "UTC" or an IANA zone such as "America/New_York". */
   clocks: string[];
@@ -95,6 +97,7 @@ export const DEFAULTS: Settings = Object.freeze({
   font: "",
   vim: false,
   nse: false,
+  kiteCli: false,
   numberFormat: { thousands: ",", decimal: "." },
   clocks: ["LOCAL", "UTC"],
   chart: { range: "1Y", type: "CANDLE" },
@@ -272,6 +275,7 @@ export function normalize(raw: unknown): { settings: Settings; errors: string[] 
       font: pick("font", isFontName(r.font), r.font as string, d.font),
       vim: pick("vim", typeof r.vim === "boolean", r.vim as boolean, d.vim),
       nse: pick("nse", typeof r.nse === "boolean", r.nse as boolean, d.nse),
+      kiteCli: pick("kiteCli", typeof r.kiteCli === "boolean", r.kiteCli as boolean, d.kiteCli),
       numberFormat,
       clocks: pick("clocks", clocksOk, (r.clocks as string[])?.slice(), [...d.clocks]),
       chart,

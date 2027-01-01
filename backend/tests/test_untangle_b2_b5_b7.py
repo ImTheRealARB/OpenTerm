@@ -22,9 +22,9 @@ from openterm.world import tickbuf
 
 # --- B7: one tick-source table, three derived maps equal to the old literals ---------------------------------------------
 def test_tick_source_maps_equal_the_old_literals():
-    assert service.DataService.TICK_SOURCES == {"y": "yahoo:stream", "a": "alpaca:iex", "k": "kite:ticker", "s": "synthetic"}
-    assert alerts_engine.SOURCE_NAMES == {"y": "yahoo stream", "p": "yahoo poll", "a": "alpaca iex", "k": "kite", "s": "synthetic"}
-    assert tickbuf.SOURCE_LABEL == {"y": "YAHOO STREAM", "p": "YAHOO POLL", "s": "SYNTHETIC", "a": "RT IEX", "k": "RT KITE"}
+    assert service.DataService.TICK_SOURCES == {"y": "yahoo:stream", "a": "alpaca:iex", "k": "kite:ticker", "c": "kite_cli", "s": "synthetic"}
+    assert alerts_engine.SOURCE_NAMES == {"y": "yahoo stream", "p": "yahoo poll", "a": "alpaca iex", "k": "kite", "c": "kite cli", "s": "synthetic"}
+    assert tickbuf.SOURCE_LABEL == {"y": "YAHOO STREAM", "p": "YAHOO POLL", "s": "SYNTHETIC", "a": "RT IEX", "k": "RT KITE", "c": "RT KITE CLI"}
 
 
 def test_every_tick_source_code_has_one_row():

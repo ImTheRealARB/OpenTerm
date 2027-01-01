@@ -9,6 +9,7 @@ import { Grid, type CellColor, type Column, type GridHandle } from "../component
 import { fmtAge } from "../format";
 import { registerPanelKeys } from "../keys/panelKeys";
 import { usePanelRefresh } from "./panelRefresh";
+import { useGuiView } from "../chart/guiParts";
 import type { ApiError } from "../net/core";
 import { keysApi } from "../net/keysApi";
 import type { KeyRow, KeysPayload } from "../net/types";
@@ -72,7 +73,13 @@ interface Msg {
   cls: "dim" | "warn" | "err" | "up";
 }
 
-export default function APIKEYS({ panelId, args }: FunctionProps) {
+/** GUI mode shows its settings page here, at the keys (studio/prefs). */
+export default function APIKEYS(props: FunctionProps) {
+  const Page = useGuiView("keys");
+  return Page ? <Page {...props} /> : <KeysPanel {...props} />;
+}
+
+function KeysPanel({ panelId, args }: FunctionProps) {
   const [data, setData] = useState<KeysPayload | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [edit, setEdit] = useState<Edit | null>(null);

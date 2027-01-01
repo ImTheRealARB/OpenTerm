@@ -86,6 +86,9 @@ export function settingsArgs(args: string[], cur: Settings): SettingsCommand | n
     case "NSE":
       if (word !== "ON" && word !== "OFF") return fail("SETTINGS NSE ON|OFF");
       return { ok: true, next: { ...cur, nse: word === "ON" }, message: `NSE WEBSITE DATA ${word}` };
+    case "KITECLI":
+      if (word !== "ON" && word !== "OFF") return fail("SETTINGS KITECLI ON|OFF");
+      return { ok: true, next: { ...cur, kiteCli: word === "ON" }, message: word === "ON" ? "KITE CLI ON: SIGN IN FROM THE KITE SCREEN" : "KITE CLI OFF" };
     case "CLOCK":
     case "CLOCKS": {
       if (!rest.length || rest.length > MAX_CLOCKS) return fail(`SETTINGS CLOCKS: 1-${MAX_CLOCKS} ZONES (LOCAL, UTC, AREA/CITY)`);
@@ -183,6 +186,6 @@ export function settingsArgs(args: string[], cur: Settings): SettingsCommand | n
       // The shell is kept: RESET restores preferences, it must not switch the interface mode.
       return { ok: true, next: { ...DEFAULTS, shell: cur.shell, keys: {} }, message: "SETTINGS RESET TO DEFAULTS" };
     default:
-      return fail("SETTINGS STARTUP|TAPE|MODE|THEME|FONT|VIM|NSE|CLOCKS|CHART|THOUSANDS|DECIMAL|POLL|SOURCE|AI|KEYS|RESET ...");
+      return fail("SETTINGS STARTUP|TAPE|MODE|THEME|FONT|VIM|NSE|KITECLI|CLOCKS|CHART|THOUSANDS|DECIMAL|POLL|SOURCE|AI|KEYS|RESET ...");
   }
 }

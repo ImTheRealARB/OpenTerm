@@ -529,7 +529,7 @@ class TreasuryProvider(Provider):
         return build_curve(rows, self.source, self.now(), note=note)
 
     async def probe(self) -> None:
-        await self._year(ny_today().year)
+        await self.yield_curve()  # both years: the new year's file does not exist until its first trading day closes
 
 
 class NasdaqEarningsProvider(Provider):

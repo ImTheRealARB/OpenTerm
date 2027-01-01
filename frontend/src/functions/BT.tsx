@@ -90,7 +90,7 @@ const WF_COLS: Column<BtWfWindow>[] = [
 ];
 
 const TRADE_COLS: Column<BtTrade>[] = [
-  { title: "SYMBOL", width: 10, text: (t) => t.symbol, color: () => "acc" },
+  { title: "SYMBOL", width: 10, link: (t) => t.symbol, text: (t) => t.symbol, color: () => "acc" },
   { title: "SIDE", width: 6, text: (t) => (t.direction > 0 ? "LONG" : "SHORT"), color: (t) => (t.direction > 0 ? "up" : "down") },
   { title: "ENTRY", width: 11, text: (t) => t.entry_time },
   { title: "EXIT", width: 11, text: (t) => t.exit_time },

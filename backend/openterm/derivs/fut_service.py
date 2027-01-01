@@ -55,8 +55,9 @@ class FuturesMixin:
         r = (root or symbol or "").strip().upper()
         if derivative_root(r) is not None:  # Phase 15: <UNDERLYING>.NFO / .MCX futures with open interest come from Kite Connect
             from ..kite import chain as kc
+            from ..providers.kite_cli import kite_for
 
-            kite = self.svc.router.providers["kite"]
+            kite = await kite_for(self.svc.router)
             data = await kc.futures(kite.session, kite.client, kite.instruments, r, self.now(), self.fixtures)  # type: ignore[attr-defined]
             return envelope({"data": data, "source": data["source"]}, time.time(), stale=False)
         if not r or r not in fp.ROOTS:

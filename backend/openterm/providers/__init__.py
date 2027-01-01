@@ -39,6 +39,7 @@ from .geo import EonetProvider, UsgsProvider
 from .kalshi import KalshiMarketsProvider
 from .kenfrench import KenFrenchProvider
 from .kite import KiteProvider
+from .kite_cli import KiteCliProvider
 from .kraken import KrakenProvider
 from .macro import (
     AgencyCalendarProvider,
@@ -131,6 +132,8 @@ ADAPTERS: dict[str, type[Provider]] = {
     "yahoo_futures": YahooFuturesProvider, "cftc": CftcProvider, "fomc": FomcProvider, "kenfrench": KenFrenchProvider,
     # Zerodha Kite Connect bars (read-only; inert until a key is set and a login is made)
     "kite": KiteProvider,
+    # The same through Zerodha's own command-line program (read-only; inert until SETTINGS KITECLI ON)
+    "kite_cli": KiteCliProvider,
     # SECF identifier mapping, holidays, world statistics, policy rates, weather
     "openfigi": OpenFigiProvider, "nager": NagerProvider, "worldbank": WorldBankProvider, "dbnomics": DbnomicsProvider,
     "policy_rates": PolicyRatesProvider, "openmeteo": OpenMeteoProvider, "nws": NwsProvider,

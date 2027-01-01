@@ -34,8 +34,8 @@ const MARKETS = [["US", "US"], ["IN", "INDIA"]] as const;
 const TABS_IN = TABS.filter(([k]) => k !== "NDX100").map(([k, label]) => [k, k === "DOLLAR" ? "VALUE TRADED" : label] as const);
 
 const COLUMNS: Column<Mover>[] = [
-  { title: "SECURITY", width: 8, text: (r) => r.symbol, color: () => "acc" },
-  { title: "NAME", width: 34, text: (r) => r.name ?? "", color: () => "dim" },
+  { title: "SECURITY", width: 8, link: (r) => r.symbol, text: (r) => r.symbol, color: () => "acc" },
+  { title: "NAME", width: 34, link: (r) => r.symbol, text: (r) => r.name ?? "", color: () => "dim" },
   { title: "LAST", width: 11, align: "right", text: (r) => fmtPrice(r.price) },
   { title: "CHG", width: 10, align: "right", text: (r) => fmtChg(r.change, r.price), color: (r) => dirColor(r.change) },
   { title: "%CHG", width: 9, align: "right", text: (r) => fmtPct(r.change_pct), color: (r) => dirColor(r.change_pct) },

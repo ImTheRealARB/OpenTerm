@@ -10,9 +10,9 @@ describe("a place for every screen", () => {
   const apps = APP_GROUPS.flatMap((g) => g.apps);
   it("holds each function of the registry once (a new one fails here until it gets a tab)", () => {
     const placed = [...apps.flatMap((a) => [...new Set(a.tabs.map(fnOf))]), ...COMMANDS.map(fnOf)];
-    // Company news and events are a part of the symbol page and of the News tabs: the only two with two places.
+    // Company news, events and options are a part of the symbol page and of an app of their own: the only ones with two places.
     const twice = placed.filter((fn, i) => placed.indexOf(fn) !== i);
-    expect(twice.sort()).toEqual(["CN", "EVTS"]);
+    expect(twice.sort()).toEqual(["CN", "EMOV", "EVTS", "HIVG", "OMON", "OSA", "OV", "OVDV", "PCR", "SKEW"]);
     expect([...new Set(placed)].sort()).toEqual(FUNCTION_LIST.map((f) => f.code).filter((c) => !TWINS[c]).sort());
   });
   it("opens where its app says: tabs in the drawer, the company's on its page", () => {

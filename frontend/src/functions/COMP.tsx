@@ -136,8 +136,8 @@ function Peers({ panelId, security }: FunctionProps) {
   const columns = useMemo<Column<CompRow>[]>(
     () => [
       { title: "ROLE", width: 6, text: (r) => r.role, color: (r) => (r.role === "SELF" ? "warn" : "dim") },
-      { title: "SYMBOL", width: 9, text: (r) => r.symbol, color: (r) => (r.role === "MEDIAN" ? "dim" : "acc") },
-      { title: "NAME", width: 24, text: (r) => r.name ?? "", color: () => "dim" },
+      { title: "SYMBOL", width: 9, link: (r) => (r.role === "MEDIAN" ? undefined : r.symbol), text: (r) => r.symbol, color: (r) => (r.role === "MEDIAN" ? "dim" : "acc") },
+      { title: "NAME", width: 24, link: (r) => (r.role === "MEDIAN" ? undefined : r.symbol), text: (r) => r.name ?? "", color: () => "dim" },
       { title: "PRICE", width: 11, align: "right", text: (r) => (r.role === "MEDIAN" ? "" : fmtPrice(r.price)) },
       { title: "%CHG", width: 8, align: "right", text: (r) => fmtPct(r.pct), color: (r) => dirColor(r.pct) },
       { title: "MKT CAP", width: 8, align: "right", text: (r) => fmtBig(r.cap) },

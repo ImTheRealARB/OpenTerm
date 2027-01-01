@@ -24,8 +24,8 @@ const POLL_MS = 120_000;
 const eps = (v: number | null) => (v == null ? "-" : fmtNum(v, 2));
 
 const COLUMNS: Column<Earning>[] = [
-  { title: "SECURITY", width: 8, text: (r) => r.symbol, color: () => "acc" },
-  { title: "COMPANY", width: 30, text: (r) => r.name ?? "", color: () => "dim" },
+  { title: "SECURITY", width: 8, link: (r) => r.symbol, text: (r) => r.symbol, color: () => "acc" },
+  { title: "COMPANY", width: 30, link: (r) => r.symbol, text: (r) => r.name ?? "", color: () => "dim" },
   { title: "WHEN", width: 5, text: (r) => r.time ?? "-", color: (r) => (r.time ? "fg" : "dim") },
   { title: "QTR END", width: 8, text: (r) => r.fiscal_quarter ?? "-", color: () => "dim" },
   { title: "EPS EST", width: 8, align: "right", text: (r) => eps(r.eps_forecast) },

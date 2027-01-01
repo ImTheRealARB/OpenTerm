@@ -5,7 +5,7 @@ import { chg, high, low, pct, price, vol, type QRow } from "../functions/quoteRo
 import { showsSecurity } from "../functions/registry";
 import { useEnvelope } from "../functions/useEnvelope";
 import { errMessage } from "../net/errText";
-import type { Bars, NewsPayload, Watchlist } from "../net/types";
+import type { Bars, Envelope, NewsPayload, Watchlist } from "../net/types";
 import { marketApi } from "../net/marketApi";
 import { FLAG_COLORS, FLAG_HEX, type FlagColor } from "../functions/wlFlags";
 import { safeHttpUrl } from "../safeUrl";
@@ -14,12 +14,14 @@ import { pollMs } from "../settings/runtime";
 import { loadJSON, saveJSON, useStore } from "../state/store";
 import { currentView, workspace } from "../state/workspace";
 import { openSearch, run, showSymbol } from "./actions";
+import { openPart, symbolMenu } from "./company";
 import { Icon } from "./icons";
 import { Menu, MenuButton, type MenuSection } from "./Menu";
 import { Alerts } from "./Alerts";
 import { Objects } from "./Objects";
 import { setSideWidth, SIDE_WIDTH, studio, useMainId, type Side } from "./state";
 import { sortSymbols, type WlSort } from "./labels";
+import { partsFor } from "./pages";
 import { dir } from "./Tabs";
 import { marketStatus, performance } from "./stats";
 import { Ticket } from "./Ticket";
@@ -38,7 +40,7 @@ export function Source({ row }: { row: QRow }) {
 function rowMenu(list: Watchlist, symbol: string): MenuSection[] {
   const flag = list.meta?.flags[symbol];
   return [
-    { items: [{ label: `Show ${symbol} on the chart`, icon: "candles", run: () => showSymbol(symbol) }, { label: "Company page", icon: "portfolio", run: () => run(`${symbol} DES`) }, { label: "News", icon: "news", run: () => run(`${symbol} CN`) }] },
+    ...symbolMenu(symbol).map((s, i) => (i === 1 ? { ...s, items: s.items.slice(1) } : s)), // it is on a list already
     { title: "Flag", items: [...FLAG_COLORS.map((c) => ({ label: c[0] + c.slice(1).toLowerCase(), swatch: FLAG_HEX[c], on: flag === c, run: () => void editWatchlistMeta(list.name, { kind: "flag", symbol, color: c }) })), ...(flag ? [{ label: "No flag", run: () => void editWatchlistMeta(list.name, { kind: "flag", symbol }) }] : [])] },
     { items: [{ label: "Add a section above…", icon: "plus", run: () => openSearch(`WL ${list.name} SECTION ${symbol} `) }, { label: `Remove ${symbol} from ${list.name}`, icon: "trash", run: () => void editWatchlist(list.name, [], [symbol]) }] },
   ];
@@ -119,20 +121,23 @@ function WatchRows({ list, current }: { list: Watchlist; current?: string }) {
   );
 }
 
-/** The newest headlines of one security. Asked for only once the symbol has stayed for a moment: walking down a list asks for none. */
-function Headlines({ symbol }: { symbol: string }) {
-  const [settled, setSettled] = useState("");
-  useEffect(() => {
-    const t = setTimeout(() => setSettled(symbol), 500);
-    return () => clearTimeout(t);
-  }, [symbol]);
+/** What the company does, in three lines, with its size and price-earnings ratio. */
+function About({ symbol }: { symbol: string }) {
+  const { env, error } = useEnvelope<AboutData>(symbol, () => marketApi.profile(symbol) as Promise<Envelope<AboutData>>);
+  if (!env) return error ? <><h3>About</h3><div className="st-src err">{errMessage(error)}</div></> : null;
+  const d = env.data;
+  const rows: [string, string | null][] = [["Market value", d.market_cap == null ? null : fmtBig(d.market_cap)], ["Price / earnings", d.pe == null ? null : d.pe.toFixed(1)], ["Sector", d.sector], ["Industry", d.industry]];
   return (
-    <div className="st-news" data-testid="studio-headlines">
-      <h3>News</h3>
-      {settled === symbol ? <HeadlineList symbol={symbol} /> : "Loading…"}
+    <div className="st-about" data-testid="studio-about">
+      <h3>About</h3>
+      {d.description && <p>{d.description}</p>}
+      <button type="button" className="st-link" onClick={() => openPart(symbol, "DES")}>Read more</button>
+      <div className="st-stats">{rows.map(([k, v]) => v && <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
+      <div className="st-src">{env.source}{env.stale && <span className="warn"> · old data, {fmtAge(env.age_s).toLowerCase()}</span>}</div>
     </div>
   );
 }
+type AboutData = { description: string | null; sector: string | null; industry: string | null; market_cap: number | null; pe: number | null };
 
 /** Uses the panels' loader, so an old copy is replaced a moment later and the list refreshes while it is on screen. */
 function HeadlineList({ symbol }: { symbol: string }) {
@@ -221,6 +226,12 @@ function Performance({ symbol, now }: { symbol: string; now: number | null }) {
 }
 
 function Details({ symbol }: { symbol: string }) {
+  // The news and the description are asked for only once the symbol has stayed for a moment: walking down a list asks for none. (A new symbol is a new Details.)
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(true), 500);
+    return () => clearTimeout(t);
+  }, []);
   const row = useLive([symbol]).get(symbol);
   const q = row?.q;
   const px = priceOf(symbol);
@@ -229,7 +240,7 @@ function Details({ symbol }: { symbol: string }) {
   const num = (v: number | null | undefined) => (v == null ? null : px(v));
   return (
     <section className="st-det" aria-label={`Details of ${symbol}`} data-testid="studio-details">
-      <div className="st-det-h"><b>{symbol}</b>{q?.exchange && <span className="st-chip">{q.exchange}</span>}</div>
+      <div className="st-det-h"><button type="button" className="st-det-s" title={`About ${q?.name ?? symbol}`} onClick={() => openPart(symbol, "DES")}>{symbol}</button>{q?.exchange && <span className="st-chip">{q.exchange}</span>}</div>
       <div className="st-det-n">{q?.name}</div>
       {row && !row.error && q && (
         <div className="st-det-p">
@@ -240,9 +251,7 @@ function Details({ symbol }: { symbol: string }) {
       {status && <div className="st-mkt" data-testid="studio-market"><i className={status.open ? "up" : "dim"} />{status.text}</div>}
       <div className="st-src">{row ? <Source row={row} /> : "Loading…"}</div>
       <div className="st-acts">
-        <button type="button" className="st-pill" onClick={() => run(`${symbol} DES`)}>Company</button>
-        <button type="button" className="st-pill" onClick={() => run(`${symbol} CN`)}>News</button>
-        <button type="button" className="st-pill" onClick={() => run(`${symbol} FA`)}>Financials</button>
+        {partsFor(symbol).slice(0, 3).map((g) => <button key={g.name} type="button" className="st-pill" onClick={() => openPart(symbol, g.tabs[0].fn)}>{g.name}</button>)}
       </div>
       {row && !row.error && q && (
         <>
@@ -259,7 +268,11 @@ function Details({ symbol }: { symbol: string }) {
           <Performance symbol={symbol} now={price(row)} />
         </>
       )}
-      <Headlines symbol={symbol} />
+      {settled && partsFor(symbol).some((g) => g.name === "Overview") && <About symbol={symbol} />}
+      <div className="st-news" data-testid="studio-headlines">
+        <h3>News</h3>
+        {settled ? <HeadlineList symbol={symbol} /> : "Loading…"}
+      </div>
     </section>
   );
 }

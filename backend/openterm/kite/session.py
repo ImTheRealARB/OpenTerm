@@ -39,6 +39,8 @@ def expired(login_dt: datetime, now_dt: datetime) -> bool:
 
 
 class KiteSession:
+    label = "KITE CONNECT (ZERODHA)"  # the source named on an option chain
+
     def __init__(self, store, clock=None):
         self.store = store  # keys.KeyStore
         self.clock = clock or (lambda: datetime.now(IST))

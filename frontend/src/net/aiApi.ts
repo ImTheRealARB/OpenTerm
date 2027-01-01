@@ -53,7 +53,21 @@ export async function streamPost<E>(url: string, body: unknown, signal: AbortSig
 /** True for the error `fetch` throws when its AbortController was aborted (a user pressing Esc, a panel closing). */
 export const isAbort = (e: unknown) => (e as Error).name === "AbortError";
 
+/** How a service is paid: each call, a flat fee, or nothing because it runs here. */
+export type AiPlan = "key" | "subscription" | "local";
+export interface AiModel {
+  id: string;
+  name: string;
+  free: boolean;
+  /** US$ per million tokens, null = not known. */
+  input: number | null;
+  output: number | null;
+  /** Reads pictures; null = the service does not say. */
+  sees: boolean | null;
+}
 export const aiApi = {
+  /** What a service offers right now, from the service itself. */
+  models: (provider: string) => send<{ models: AiModel[]; plan: AiPlan }>("GET", `/api/llm/models?provider=${encodeURIComponent(provider)}`),
   /** Spend today and the cap; the AI header reads `json.spend`. */
   health: <T>() => sendRaw<T>("GET", "/api/llm/health"),
   /** Fetches a filing from SEC and keeps its text as the AI document. */

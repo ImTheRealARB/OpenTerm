@@ -69,6 +69,7 @@ class KiteProvider(Provider):
         self.session: KiteSession | None = None
         self.client: KiteClient | None = None
         self.instruments: Instruments | None = None
+        self.stand_in: KiteProvider | None = None  # the command-line source (kite_cli.py); while it is on it speaks for a Kite that is logged out
         self.source = "kite (doc-shaped fixture, NOT A RECORDING)" if self.fixture else "kite"
 
     def attach(self, session: KiteSession, db=None) -> None:
@@ -84,6 +85,8 @@ class KiteProvider(Provider):
     def supports(self, capability: str, symbol: str | None = None) -> bool:
         # A valid OR expired login counts: an expired one must be tried and fail visibly (fallback_from), not vanish.
         if capability not in self.capabilities or self.session is None or self.session.state not in ("OK", "KITE LOGIN EXPIRED"):
+            return False
+        if self.session.state != "OK" and self.stand_in is not None and self.stand_in.enabled:
             return False
         # symbol=None is the router asking "is this capability on at all" (Router.quotes does).
         return symbol is None or to_kite(symbol) is not None

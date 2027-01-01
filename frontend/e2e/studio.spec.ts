@@ -190,6 +190,7 @@ test("a screen opens at its top, not where the one before it was scrolled to", a
   /** The furthest any part of the screen is scrolled. */
   const scrolled = () => main(page).evaluate((el) => Math.max(0, ...[...el.querySelectorAll(".pb, .pb *")].map((x) => x.scrollTop)));
   await open("SETTINGS");
+  await main(page).getByRole("button", { name: "Charts", exact: true }).click(); // a part that is longer than the window
   await main(page).evaluate((el) => el.querySelectorAll(".pb, .pb *").forEach((x) => { x.scrollTop = 300; }));
   expect(await scrolled()).toBeGreaterThan(0);
   await open("HELP");
@@ -626,10 +627,16 @@ test("Settings are plain controls that apply at once, and the shortcut editor is
   await page.getByTestId("studio-main-menu").click();
   await page.getByRole("menuitem", { name: "App settings" }).click();
   const settings = page.getByTestId("studio-settings");
-  await settings.getByLabel("Theme").selectOption({ label: "Light" });
+  await settings.getByRole("button", { name: "Look", exact: true }).click();
+  await settings.getByRole("radio", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await settings.getByLabel("Number style").selectOption("1.234.567,89");
   await expect(settings.getByLabel("Number style")).toHaveValue("1.234.567,89");
+  // A search finds a setting of any part, by a word that is not on it.
+  await settings.getByLabel("Search the settings").fill("candle up");
+  await expect(settings.getByText("Colour when the price rises")).toBeVisible();
+  await expect(settings.getByText("Number style")).toBeHidden();
+  await settings.getByRole("button", { name: "Keyboard", exact: true }).click();
   await settings.getByRole("button", { name: "Change shortcuts" }).click();
   await expect(drawer(page).locator("tr[data-row='maximize']")).toBeVisible();
   await expect(drawer(page).getByRole("button", { name: "Back to Settings" })).toBeInViewport();
@@ -637,12 +644,57 @@ test("Settings are plain controls that apply at once, and the shortcut editor is
   await expect(settings).toBeVisible();
 });
 
-test("Help starts with things to do, and each button does its thing", async ({ page }) => {
+test("Help: every function can be found, and one opens from its line", async ({ page }) => {
   await setup(page);
   await page.getByTestId("rail-HELP").click();
-  await page.getByTestId("studio-help").getByRole("button", { name: "New alert" }).click();
-  await expect(page.getByRole("dialog", { name: /alert/i })).toBeVisible();
+  const help = page.getByTestId("studio-help");
+  await help.getByLabel("Search the help").fill("dividend");
+  await expect(help.locator("[data-help]").first()).toBeVisible();
+  await help.getByRole("button", { name: "All functions" }).click();
+  await help.locator("[data-help=EQS]").getByRole("button", { name: /^Open/ }).click();
+  await expect(drawer(page).locator("[data-fn=EQS]")).toBeVisible();
+  // HELP GP is about that function alone.
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("HELP GP");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-help]")).toHaveCount(1);
+});
+
+test("the tour is offered once, and every step of every lesson points at something on the screen", async ({ page }) => {
+  test.setTimeout(120_000);
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 860 });
+  const card = page.getByTestId("tour-card");
+  const steps = async (lesson: string) => {
+    for (let last = false; !last; ) {
+      const title = await card.locator("b").textContent();
+      await expect(page.getByTestId("tour-ring"), `${lesson}: ${title}`).toBeVisible();
+      await expect(card, `${lesson}: ${title}`).toBeInViewport({ ratio: 1 });
+      const next = card.getByRole("button", { name: /^(Next|Done)$/ });
+      last = (await next.textContent()) === "Done";
+      await next.click();
+    }
+    await expect(card).toBeHidden();
+  };
+  await page.getByRole("button", { name: "New here? Take the tour" }).click();
+  await steps("tour");
+  await expect(page.getByRole("button", { name: "New here? Take the tour" })).toBeHidden();
+  const open = async () => {
+    await page.getByTestId("rail-HELP").click();
+    await page.getByTestId("studio-help").getByRole("button", { name: "Lessons", exact: true }).click();
+  };
+  await open();
+  const ids = await page.locator("[data-lesson]").evaluateAll((l) => l.map((x) => (x as HTMLElement).dataset.lesson!));
+  expect(ids.length).toBeGreaterThan(10);
+  for (const id of ids.slice(1)) {
+    if (!(await page.locator(`[data-lesson=${id}]`).isVisible())) await open();
+    await page.locator(`[data-lesson=${id}]`).getByRole("button", { name: "Show me" }).click();
+    await steps(id);
+  }
+  // Esc stops a lesson.
+  await open();
+  await page.locator("[data-lesson=draw]").getByRole("button", { name: "Show me" }).click();
+  await expect(card).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByTestId("studio-help").getByRole("button", { name: "Watchlist" }).click();
-  await expect(page.getByTestId("studio-side")).toBeVisible();
+  await expect(card).toBeHidden();
 });

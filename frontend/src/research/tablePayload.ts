@@ -4,6 +4,7 @@
  */
 import { grouped } from "../format";
 import type { CellColor, Column } from "../components/Grid";
+import { isSymbolToken } from "../command/markets";
 import type { ChartPayload, HeatPayload } from "./chartMath";
 
 export type Kind = "text" | "int" | "num" | "num4" | "pct" | "bp" | "money" | "crore" | "price" | "date";
@@ -105,6 +106,13 @@ export function cellColor(col: TableColumn, v: unknown): CellColor {
   return "val"; // data is white; amber is for labels and codes (DESIGN.md)
 }
 
+/** Columns that name a company. The row says which one in `symbol` (or `peer`), spelled the way the command line takes it; without it the name stays plain text. */
+const COMPANY_KEY = new Set(["symbol", "ticker", "name", "company", "peer"]);
+const company = (r: TableRow): string | undefined => {
+  const s = r.symbol ?? r.peer;
+  return typeof s === "string" && isSymbolToken(s) ? s : undefined;
+};
+
 const MIN_W = 4;
 const MAX_W = 44;
 
@@ -121,6 +129,7 @@ export function gridColumns(s: TableSection): Column<TableRow>[] {
       width: Math.min(w, MAX_W),
       align: c.align,
       text: print,
+      link: COMPANY_KEY.has(c.key) ? (r: TableRow) => company(r) : undefined,
       color: (r: TableRow) => (i === 0 && c.kind === "text" ? "acc" : cellColor(c, r[c.key])),
     };
   });

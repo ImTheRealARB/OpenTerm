@@ -131,9 +131,13 @@ export interface GuiViews {
   tester: ComponentType<TesterProps>;
   screener: ComponentType<ScreenerBarProps>;
   symbolChart: ComponentType<SymbolChartProps>;
-  help: ComponentType<FunctionProps>;
+  /** `part` opens the help at its list of functions (FUNC) or its shortcuts (SHORTCUTS). */
+  help: ComponentType<FunctionProps & { part?: "functions" | "keys" }>;
   /** `onKeys` shows the SETTINGS panel itself, which has the shortcut editor. */
   settings: ComponentType<{ onKeys: () => void }>;
+  /** The same page, opened at its keys (`APIKEYS FINNHUB`) or its logins (`KITE LOGIN`). */
+  keys: ComponentType<FunctionProps>;
+  logins: ComponentType<FunctionProps>;
 }
 export const guiViews = createStore<Partial<GuiViews>>({});
 

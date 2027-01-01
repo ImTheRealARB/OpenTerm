@@ -16,6 +16,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from .errors import DataError
 from .http_util import error, loopback
 from .kite import KITE_LOGIN
+from .kite.cli import MISSING_MESSAGE, OFF_MESSAGE, open_sign_in
 from .kite.client import KiteLoginFailed
 from .kite.session import KEY_REQUIRED_MESSAGE
 from .kite.symbols import to_kite
@@ -43,6 +44,41 @@ def no_key() -> Response:
 @router.get("/status")
 async def status(request: Request):
     return provider(request).session.status()
+
+
+@router.get("/cli")
+async def cli_status(request: Request, check: bool = False):
+    """Zerodha's command-line program: switched on, found, signed in. `check=1` looks for the program again and asks it for one quote."""
+    if not loopback(request):  # it can start a program on this computer
+        return Orjson({"error": "THE KITE PROGRAM CAN ONLY BE CHECKED FROM THIS MACHINE", "kind": "forbidden"}, status_code=403)
+    cli = request.app.state.service.router.providers["kite_cli"]
+    problem = None
+    if check and cli.enabled:
+        cli.session.look_again()
+        try:
+            await cli.client.check()
+        except DataError as e:
+            problem = str(e)
+    out = cli.session.status()
+    return {**out, "message": out["message"] or problem}
+
+
+@router.post("/cli/login")
+async def cli_login(request: Request):
+    """Opens a terminal window with Zerodha's own sign-in. The user types there; nothing of it passes through OpenTerm."""
+    if not loopback(request):
+        return Orjson({"error": "KITE LOGIN CAN ONLY BE STARTED FROM THIS MACHINE", "kind": "forbidden"}, status_code=403)
+    cli = request.app.state.service.router.providers["kite_cli"]
+    if not cli.enabled:
+        return Orjson({"error": OFF_MESSAGE, "kind": "bad_request"}, status_code=400)
+    cli.session.look_again()
+    if cli.session.program is None:
+        return Orjson({"error": MISSING_MESSAGE, "kind": "not_found"}, status_code=404)
+    try:
+        open_sign_in(cli.session.program)
+    except DataError as e:
+        return error(e)
+    return cli.session.status()
 
 
 @router.get("/login")

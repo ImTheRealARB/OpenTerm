@@ -1163,3 +1163,30 @@ Third run the same day, after the walk through GUI mode (whole headlines, screen
 - Empty browser, recorded data, both modes in turns (16 rounds, median): the Home page is readable after 148 ms in GUI mode (179 before) and 183 ms in Terminal mode.
 - Script time of 300 mouse moves over a chart: 275 ms before, 168 to 193 after. Terminal mode: 143 to 212.
 - The startup file grew because files below 4 KB are joined now. That cut the files from 341 to 165.
+
+### GUI mode: company tabs over the chart, clickable names (2027-01-01, Windows)
+**50/50** on the first run, with `BENCH_PORT=8019` beside an OpenTerm that was open. One chart reads 10 ms slower and four charts 20 ms faster. This is one run, so neither is shown to be a real change.
+
+| Metric (budget) | This step | Step before |
+|---|---|---|
+| Cold start to GUI mode's frame p95 (1,500 ms) | 135.2 | 136.5 |
+| GUI mode, 1 chart, open to drawn p95 (500 ms) | 134.4 | 124.0 |
+| GUI mode, 4 charts, open to drawn p95 (700 ms) | 163.9 | 184.0 |
+| GUI mode, Enter to the screen on view p95 (150 ms) | 52.9 | 53.9 |
+| GUI mode, table scroll, frame p95 (20 ms) | 16.7 | 16.7 |
+| Startup bundle (400 KB) | 145.8 KB | 145.0 KB |
+
+## Settings, help and the Kite program, 2027-01-01
+Bench 49/50 in the first run. The settings and the help load when they are first opened, so the start carries little of them.
+
+| Metric | Now | Budget |
+|---|---|---|
+| Initial bundle (gzip) | 144.5 KB | 400 KB |
+| Cold start to GUI mode's frame, p95 | 219.1 ms | 1500 ms |
+| GUI mode: Enter to the screen on view, p95 (FUNC is the list of functions in the help now) | 60.5 ms | 150 ms |
+| GUI mode: table scroll, p95 (`EQS`; it was `FUNC`, which is no table in GUI mode any more) | 16.8 ms | 20 ms |
+| AI first SSE event, p95 of 12 | 63.7 ms (missed) | 60 ms |
+
+The AI miss was tested with both servers up and 40 questions each in turns, timed at the client: old 86.9 ms median and 117.0 ms p95, new 87.3 ms and
+106.9 ms. So it is not slower. A second bench of the same build passed 44 and missed 6 (layout load, 50k-bar pan, job frame, backtest, AI, script)
+while Google Drive used a full processor core.

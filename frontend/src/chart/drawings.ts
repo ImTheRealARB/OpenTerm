@@ -21,7 +21,7 @@ export const DRAW_KINDS = [
   "LONG", "SHORT",
   "XABCD", "ELLIOTT5", "ELLIOTTABC",
   "BRUSH", "ICON",
-  "SEG",
+  "SEG", "INFO",
 ] as const;
 export type DrawKind = (typeof DRAW_KINDS)[number];
 
@@ -92,6 +92,7 @@ export const TOOLS: Record<DrawKind, ToolSpec> = {
   BRUSH: { name: "BRUSH", min: 2, max: 200 },
   ICON: { name: "ICON", min: 1, max: 1, ask: "TEXT" },
   SEG: { name: "LINE", min: 2, max: 2 }, // ends at its two points; TREND and RAY run on to the edge
+  INFO: { name: "INFO LINE", min: 2, max: 2 }, // a LINE that says what the price did between its ends
 };
 /** Tools that end when the user says so (Shift+Enter), not at a fixed number of anchors. */
 export const isOpenEnded = (kind: DrawKind): boolean => TOOLS[kind].max > TOOLS[kind].min;
@@ -515,6 +516,7 @@ export function prims(d: Drawing, g: Geo, bars?: BarsCtx): Prim[] {
       return [{ k: "poly", xs: [a.x, b.x, c.x], ys: [a.y, b.y, c.y], closed: true }];
     case "PATH":
       return [{ k: "poly", xs: ps.map((q) => q.x), ys: ps.map((q) => q.y), closed: false }];
+    case "INFO":
     case "PRANGE":
     case "DRANGE":
     case "MEASURE": {
@@ -529,6 +531,11 @@ export function prims(d: Drawing, g: Geo, bars?: BarsCtx): Prim[] {
       const midX = (a.x + b.x) / 2;
       const midY = (a.y + b.y) / 2;
       const top = Math.min(a.y, b.y);
+      if (d.kind === "INFO") {
+        // Beside the middle of the line, on the side it leaves free: under a rising line, over a falling one.
+        const y = midY + ((b.x - a.x) * (b.y - a.y) < 0 ? 18 : -22);
+        return [seg(a, b), text(midX + 10, y, priceTxt, { tone, box: true }), text(midX + 10, y + 14, timeTxt, { box: true })];
+      }
       if (d.kind === "PRANGE") {
         return [seg({ x: a.x, y: a.y }, { x: b.x, y: a.y }), seg({ x: a.x, y: b.y }, { x: b.x, y: b.y }), seg({ x: midX, y: a.y }, { x: midX, y: b.y }), text(midX, top - 4, priceTxt, { tone, align: "center" })];
       }

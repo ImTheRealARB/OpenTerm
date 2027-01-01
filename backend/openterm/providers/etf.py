@@ -16,6 +16,8 @@ does. `etf_screen.py` only limits how many calls are in flight; the bucket sets 
 
 from __future__ import annotations
 
+import asyncio
+import urllib.request
 from typing import ClassVar
 
 from ..macrod import parse as mp
@@ -28,7 +30,10 @@ from .ownership import YahooOwnProvider
 ETF_UNIVERSE = "etf_universe"
 FUND_PROFILE = "fund_profile"
 
-SYMBOL_FILE_URL = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt"
+SYMBOL_FILE_URL = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt"  # the recorded copy answers to this name
+# The same file on Nasdaq Trader's public FTP server, the place its symbol directory page names for programs. The web copy
+# began to answer with a bot check (2027-01-01), which OpenTerm does not go around.
+SYMBOL_FILE_FTP = "ftp://ftp.nasdaqtrader.com/SymbolDirectory/nasdaqtraded.txt"
 # The two quoteSummary modules FSRC reads. Kept in one place because the fixture router matches on this exact string.
 FUND_MODULES = "fundProfile,summaryDetail"
 # WPE (Phase 30): the fund's own P/E and yield plus its holdings' P/E, P/B, P/S
@@ -46,8 +51,16 @@ class NasdaqTraderProvider(Provider):
     timeout = 30.0  # about 1 MB
     headers: ClassVar[dict[str, str]] = {"User-Agent": UA, "Accept": "text/plain, */*"}
 
+    def _ftp(self) -> bytes:
+        try:
+            with urllib.request.urlopen(SYMBOL_FILE_FTP, timeout=self.timeout) as r:  # a fixed address, never user input
+                return r.read()
+        except OSError as e:  # URLError and socket timeouts are both OSError
+            raise ProviderError("unavailable", f"symbol file: {type(e).__name__}") from e
+
     async def etf_universe(self) -> dict:
-        raw = await self.get_bytes(SYMBOL_FILE_URL)
+        # httpx speaks no FTP, so the standard library reads it, off the event loop. Recorded answers still come through httpx.
+        raw = await self.get_bytes(SYMBOL_FILE_URL) if self.fixture else await asyncio.to_thread(self._ftp)
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError as e:

@@ -48,6 +48,7 @@ const SETTING_ROWS: SettingRow[] = [
   { kind: "setting", id: "theme", label: "THEME", value: (s) => THEME_LABELS[s.theme], change: (s, d) => ({ ...s, theme: cycle(THEMES, s.theme, d) }) },
   { kind: "setting", id: "vim", label: "VIM MODE", value: (s) => (s.vim ? "ON" : "OFF"), change: (s) => ({ ...s, vim: !s.vim }) },
   { kind: "setting", id: "nse", label: "INDIAN COMPANY DATA FROM THE NSE WEBSITE", value: (s) => (s.nse ? "ON" : "OFF") + "   (FILINGS, HOLDERS, RESULTS DATES, OPTIONS)", change: (s) => ({ ...s, nse: !s.nse }) },
+  { kind: "setting", id: "kitecli", label: "INDIAN PRICES THROUGH ZERODHA'S KITE PROGRAM", value: (s) => (s.kiteCli ? "ON" : "OFF") + "   (SIGN IN FROM THE KITE SCREEN)", change: (s) => ({ ...s, kiteCli: !s.kiteCli }) },
   {
     kind: "setting", id: "thousands", label: "THOUSANDS SEPARATOR",
     value: (s) => `${SEP_LABEL[s.numberFormat.thousands]}   ${fmtPrice(1234567.891)}`,
