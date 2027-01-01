@@ -35,21 +35,37 @@ export const FONT_PRESETS: readonly FontPreset[] = [
   { name: "Comic Sans MS", label: "Comic Sans", stack: NAMED("Comic Sans MS"), system: true, aliases: ["comicsans", "comic"] },
 ];
 
+/**
+ * The fonts of GUI mode, kept apart from the terminal modes' font (`Settings.guiFont`): words read best in a proportional
+ * face, a terminal needs a fixed one. "" is the default, Geist. San Francisco, Apple's font, may not be shipped with other
+ * software; "System" shows it on a Mac. The terminal fonts are on offer too.
+ */
+const GUI = (n: string) => `"${n}", var(--font-gui)`;
+export const GUI_FONTS: readonly FontPreset[] = [
+  { name: "", label: "Geist (standard)", stack: "var(--font-gui)", system: false, aliases: ["default", "geist", "standard"] },
+  { name: "Inter", label: "Inter", stack: GUI("Inter"), system: false },
+  { name: "DM Sans", label: "DM Sans", stack: GUI("DM Sans"), system: false, aliases: ["dm"] },
+  { name: "System", label: "This computer's own font", system: true, aliases: ["apple", "sanfrancisco", "segoe"],
+    stack: 'system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif' },
+  { ...FONT_PRESETS[0], name: "JetBrains Mono", label: "JetBrains Mono" },
+  ...FONT_PRESETS.slice(1),
+];
+
 /** Lower-case letters and digits only, so "Geist Mono", "geist-mono" and "GEISTMONO" all match. */
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** The preset a typed name or stored setting refers to, if any. */
-export function findPreset(input: string): FontPreset | undefined {
+export function findPreset(input: string, list = FONT_PRESETS): FontPreset | undefined {
   const k = key(input);
   if (!k) return undefined;
-  return FONT_PRESETS.find((p) => key(p.name) === k || (p.aliases ?? []).some((a) => key(a) === k));
+  return list.find((p) => key(p.name) === k || (p.aliases ?? []).some((a) => key(a) === k));
 }
 
 /** Next or previous preset (wrapping). A custom, non-preset font starts the cycle from the default. */
-export function cyclePreset(current: string, dir: 1 | -1): FontPreset {
-  const found = current === "" ? FONT_PRESETS[0] : findPreset(current);
-  const from = found ? FONT_PRESETS.indexOf(found) : 0;
-  return FONT_PRESETS[(from + dir + FONT_PRESETS.length) % FONT_PRESETS.length];
+export function cyclePreset(current: string, dir: 1 | -1, list = FONT_PRESETS): FontPreset {
+  const found = current === "" ? list[0] : findPreset(current, list);
+  const from = found ? list.indexOf(found) : 0;
+  return list[(from + dir + list.length) % list.length];
 }
 
 /** Menu text for a stored font: a preset's label, or the custom name itself. */

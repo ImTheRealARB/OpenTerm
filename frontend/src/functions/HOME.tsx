@@ -24,6 +24,7 @@ import { usePanelRefresh, useStaleFollowUp } from "./panelRefresh";
 import { marketApi } from "../net/marketApi";
 import type { NewsItem } from "../net/types";
 import { plainName } from "../components/plainCell";
+import { plainSource } from "../components/plainSource";
 import { pollMs, settingsStore, useStudio } from "../settings/runtime";
 import { useStore } from "../state/store";
 import { openExternal } from "../safeUrl";
@@ -130,6 +131,7 @@ function NewsRows({ s, bi, pos, pick }: { s: NewsState; bi: number; pos: Pos; pi
 export default function HOME({ panelId }: FunctionProps) {
   const tapeSymbols = useStore(settingsStore, (s) => s.tapeSymbols);
   const globalTape = useStore(settingsStore, (s) => s.tape);
+  const words = useStudio();
   const symbols = useMemo(() => homeSymbols(tapeSymbols), [tapeSymbols]);
   const quotes = useQuoteMap(symbols);
 
@@ -223,7 +225,7 @@ export default function HOME({ panelId }: FunctionProps) {
               meta={
                 n && !n.loading && !n.error ? (
                   <span className="hb-meta dim">
-                    <span className="hb-src">{n.source}</span> {fmtAge(n.ageS)}
+                    <span className="hb-src">{words ? plainSource(n.source) : n.source}</span> {fmtAge(n.ageS)}
                     {n.stale && <span className="warn"> STALE</span>}
                     {n.failed.length > 0 && <span className="err"> ERR {n.failed.join(",").toUpperCase()}</span>}
                   </span>

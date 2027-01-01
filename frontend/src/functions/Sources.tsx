@@ -3,15 +3,27 @@ import { ApiError } from "../net/core";
 import { systemApi } from "../net/systemApi";
 import type { SourcesPayload } from "../net/types";
 import { sources } from "../net/sources";
+import { sourceOf } from "../components/plainSource";
+import { useStudio } from "../settings/runtime";
 import type { FunctionProps } from "./registry";
 import { useCsvExport } from "./tableExport";
 
 const ms = (v: number | null) => (v == null ? "—" : v.toFixed(0));
 const ago = (s: number | null) => (s == null ? "—" : s < 60 ? `${s.toFixed(0)}S` : `${(s / 60).toFixed(0)}M`);
+/** "4 min", "35 s": how long a source has been down (GUI mode). */
+const down = (s: number) => (s < 60 ? `${s.toFixed(0)} s` : `${Math.round(s / 60)} min`);
+/** GUI mode: the real name first, then the id the logs and the settings use (several services can belong to one provider). */
+const Name = ({ id }: { id: string }) => {
+  const name = sourceOf(id);
+  return name ? <>{name} <small className="dim" data-raw>{id}</small></> : <span data-raw>{id}</span>;
+};
 const cls = (status: string) =>
   status === "OK" ? "up" : status === "DOWN" ? "err" : status === "DEGRADED" ? "warn" : "dim";
 
 export default function Sources({ panelId }: FunctionProps) {
+  const studio = useStudio();
+  const since = (v: number | null) => (studio ? ago(v).toLowerCase() : ago(v)); // "5m", not "5M": that is five months in a table
+  const wait = (v: number | null) => (studio && v != null ? `${v.toFixed(0)} ms` : ms(v));
   const [s, setS] = useState<SourcesPayload | null>(null);
   useCsvExport(panelId, () =>
     s
@@ -53,12 +65,12 @@ export default function Sources({ panelId }: FunctionProps) {
       <table className="t sources">
         <colgroup>
           {/* `ch` = one character, so the columns fit their text in both type sizes. */}
-          <col style={{ width: "20ch" }} />
+          <col style={{ width: studio ? "30ch" : "20ch" }} />
           <col style={{ width: "13ch" }} />
-          <col style={{ width: "8ch" }} />
-          <col style={{ width: "8ch" }} />
+          <col style={{ width: studio ? "10ch" : "8ch" }} />
+          <col style={{ width: studio ? "10ch" : "8ch" }} />
           <col style={{ width: "13ch" }} />
-          <col style={{ width: "13ch" }} />
+          <col style={{ width: studio ? "18ch" : "13ch" }} />
           <col style={{ width: "9ch" }} />
           <col />
         </colgroup>
@@ -66,10 +78,10 @@ export default function Sources({ panelId }: FunctionProps) {
           <tr>
             <th>PROVIDER</th>
             <th>STATUS</th>
-            <th className="n">P50 MS</th>
-            <th className="n">P95 MS</th>
-            <th className="n">CALLS/ERR</th>
-            <th className="n">TOKENS</th>
+            <th className="n" title="Half of the answers came faster than this, in milliseconds">{studio ? "Usual" : "P50 MS"}</th>
+            <th className="n" title="95 of 100 answers came faster than this, in milliseconds">{studio ? "Slowest" : "P95 MS"}</th>
+            <th className="n">{studio ? "Calls / failed" : "CALLS/ERR"}</th>
+            <th className="n" title="How many calls may go out now, and how fast that number grows again">{studio ? "Calls left" : "TOKENS"}</th>
             <th className="n">LAST OK</th>
             <th>LAST ERROR</th>
           </tr>
@@ -77,26 +89,27 @@ export default function Sources({ panelId }: FunctionProps) {
         <tbody>
           {s.providers.map((p) => (
             <tr key={p.name}>
-              <td className="acc">{p.name.toUpperCase()}</td>
+              <td className="acc">{studio ? <Name id={p.name} /> : p.name.toUpperCase()}</td>
               <td className={cls(p.status)}>
-                {p.status}
-                {p.status === "DOWN" && ` ${p.down_for_s.toFixed(0)}S`}
+                {studio ? (p.status === "OK" ? "OK" : p.status[0] + p.status.slice(1).toLowerCase()) : p.status}
+                {p.status === "DOWN" && (studio ? ` ${down(p.down_for_s)}` : ` ${p.down_for_s.toFixed(0)}S`)}
               </td>
-              <td className="n">{ms(p.latency_p50_ms)}</td>
-              <td className="n">{ms(p.latency_p95_ms)}</td>
+              <td className="n">{wait(p.latency_p50_ms)}</td>
+              <td className="n">{wait(p.latency_p95_ms)}</td>
               <td className="n">
-                {p.calls}/{p.errors}
+                {studio ? `${p.calls} / ${p.errors}` : `${p.calls}/${p.errors}`}
               </td>
               <td className="n">
-                {p.tokens_remaining.toFixed(0)} @{p.rate_per_s}/S
+                {p.tokens_remaining.toFixed(0)} {studio ? <small className="dim" data-raw>+{+p.rate_per_s.toFixed(2)} a second</small> : `@${+p.rate_per_s.toFixed(2)}/S`}
               </td>
-              <td className="n">{ago(p.last_ok_age_s)}</td>
-              <td className="dim">{p.last_error ? `${p.last_error} (${ago(p.last_error_age_s)} AGO)` : ""}</td>
+              <td className="n" data-raw={studio || undefined}>{since(p.last_ok_age_s)}</td>
+              {/* GUI mode: a long error goes on over a second line, it is never cut. */}
+              <td className="dim" style={studio ? { whiteSpace: "normal" } : undefined}>{p.last_error ? `${p.last_error} (${studio ? `${since(p.last_error_age_s)} ago` : `${ago(p.last_error_age_s)} AGO`})` : ""}</td>
             </tr>
           ))}
           {s.keyed.map((k) => (
             <tr key={k.name}>
-              <td className="dim">{k.name.toUpperCase()}</td>
+              <td className="dim">{studio ? <Name id={k.name} /> : k.name.toUpperCase()}</td>
               <td className={k.status === "RETIRED" ? "err" : "warn"} colSpan={2}>
                 {k.status}
               </td>
@@ -110,7 +123,7 @@ export default function Sources({ panelId }: FunctionProps) {
       <h2>FALLBACK ORDER</h2>
       {Object.entries(s.order).map(([cap, names]) => (
         <div key={cap}>
-          <span className="dim">{cap.toUpperCase().padEnd(8)}</span> {names.join(" → ").toUpperCase()}
+          <span className="dim">{cap.toUpperCase().padEnd(8)}</span> {studio ? names.map((n) => sourceOf(n) ?? n).filter((n, i, a) => n !== a[i - 1]).join(", then ") : names.join(" → ").toUpperCase()}
         </div>
       ))}
       <h2>CACHE</h2>

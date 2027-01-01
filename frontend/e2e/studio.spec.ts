@@ -215,7 +215,7 @@ const drawRay = async (page: Page) => {
 test("the legend names the security and its source, follows the pointer, and hides or removes an indicator", async ({ page }) => {
   const { errors } = await setup(page);
   const lg = legend(page);
-  await expect(lg).toContainText("YAHOO".toLowerCase());
+  await expect(lg).toContainText("Yahoo");
   await expect(lg).toContainText(/O[\d.,]+ {2}H[\d.,]+ {2}L[\d.,]+ {2}C[\d.,]+/);
   await expect(lg.locator('[data-study="SMA20"] .st-lg-n')).toContainText(/\d/);
   const newest = await lg.locator(".st-lg-v").textContent();

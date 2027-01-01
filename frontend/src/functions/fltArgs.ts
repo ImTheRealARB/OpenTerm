@@ -1,4 +1,5 @@
 /** FLT: pure argument and text helpers (no DOM, no network; vitest runs them). The panel is FLT.tsx. */
+import { ageCase } from "../format";
 
 /** The city presets the backend knows (`world/flights.py` PRESETS); a pytest reads this file to keep the two lists equal. */
 export const FLT_AREAS = ["LONDON", "NYC", "DUBAI", "SINGAPORE", "MUMBAI", "BENGALURU", "FRANKFURT"] as const;
@@ -48,9 +49,9 @@ export function fmtLatLon(lat: number, lon: number): string {
 export function fmtAge(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds)) return "";
   const s = Math.max(0, seconds);
-  if (s < 90) return `${Math.round(s)}S`;
-  if (s < 5400) return `${Math.round(s / 60)}M`;
-  return `${Math.round(s / 3600)}H`;
+  if (s < 90) return ageCase(`${Math.round(s)}S`);
+  if (s < 5400) return ageCase(`${Math.round(s / 60)}M`);
+  return ageCase(`${Math.round(s / 3600)}H`);
 }
 
 /** The credits line: what this call cost and what OpenSky says is left. A missing header is said, not guessed. */

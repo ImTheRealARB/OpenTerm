@@ -15,6 +15,8 @@ import type { FunctionProps } from "./registry";
 import RatesView from "./RatesView";
 import { gridCsv, useCsvExport } from "./tableExport";
 import { startVisibleInterval } from "./visibleInterval";
+import { useStudio } from "../settings/runtime";
+import { CurveChart } from "../studio/CurveChart";
 
 const POLL_MS = 120_000;
 const HORIZONS = ["1D", "1W", "1M", "1Y"] as const;
@@ -43,6 +45,9 @@ const COLUMNS: Column<Row>[] = [
   { title: "CURVE", width: BAR_W, text: (r) => yieldBar(r.y, r.max, BAR_W), color: () => "dim" },
 ];
 
+/** GUI mode draws the curve itself, so its table does without the column of bars. */
+const PLAIN_COLUMNS = COLUMNS.slice(0, -1);
+
 function buildRows(c: YieldCurve): Row[] {
   const max = Math.max(0, ...c.yields.map((y) => y ?? 0));
   return c.tenors.map((tenor, i) => ({
@@ -64,6 +69,7 @@ function RatesUS({ panelId }: FunctionProps) {
   const [loading, setLoading] = useState(true);
   const [hint, setHint] = useState<string | null>(null);
   const grid = useRef<GridHandle>(null);
+  const studio = useStudio();
 
   const load = useCallback((fresh: boolean) => {
     setLoading(true);
@@ -124,6 +130,13 @@ function RatesUS({ panelId }: FunctionProps) {
       </div>
       {curve && (
         <>
+          {studio && (
+            <CurveChart
+              tenors={curve.tenors}
+              now={{ label: curve.date, y: curve.yields }}
+              before={curve.compare["1M"] && { label: "A month earlier", y: curve.compare["1M"].yields }}
+            />
+          )}
           {SPREADS.map(([a, b]) => {
             const now = spreadBp(curve.tenors, curve.yields, a, b);
             if (now == null) return null;
@@ -149,7 +162,7 @@ function RatesUS({ panelId }: FunctionProps) {
       )}
       {hint && <div className="warn">{hint}</div>}
       <ErrorLine error={error} hasData={!!env} />
-      <Grid ref={grid} columns={COLUMNS} rows={rows} />
+      <Grid ref={grid} columns={studio ? PLAIN_COLUMNS : COLUMNS} rows={rows} />
     </div>
   );
 }

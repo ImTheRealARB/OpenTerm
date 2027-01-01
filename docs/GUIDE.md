@@ -503,7 +503,7 @@ In GUI mode, type `SETTINGS` or choose **Settings** in the menu at the top left.
 | Part | What you do there |
 |---|---|
 | **Set up** | See the first steps, and which ones are done |
-| **Look** | Choose the theme, the font, the number style and the interface mode |
+| **Look** | Choose the theme, the font, the number style and the interface mode. To use a font from your computer, choose **Another font** and type its name. |
 | **Charts** | Choose the candle colours, the background and the grid |
 | **Logins** | Connect Zerodha, sync your holdings, or use an Alpaca paper account |
 | **AI** | Choose the AI model and a spending limit. The list puts each model under its service, with the key it uses, the plan (pay per use, subscription or free) and the price. |
@@ -517,7 +517,7 @@ You can also type a setting. This works in every mode:
 |---|---|
 | `SETTINGS` | Opens all settings: vim keys, clocks, number format, refresh rates and key bindings |
 | `THEME GREEN` | Changes the colours. Choose `AMBER`, `GREEN`, `WHITE` or `LIGHT`. |
-| `SETTINGS FONT Fira Code` | Changes the font. `SETTINGS FONT NEXT` steps through the presets. |
+| `SETTINGS FONT Fira Code` | Changes the font of the mode you are in. GUI mode has a font of its own. `SETTINGS FONT NEXT` steps through the list. Any installed font works: `SETTINGS FONT Calibri`. |
 | `SETTINGS KEYS` | Changes a keyboard shortcut |
 | `GUI`, `TERMINAL`, `KEYBOARD` | Switches the mode. `MODE GUI` and `SETTINGS MODE GUI` do the same. `Alt+G` or `Alt+T` goes to the next one. |
 | `SOURCES` | Shows the health and speed of each data source |

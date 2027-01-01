@@ -253,6 +253,7 @@ FIELDS = {
     "shell": lambda v: _choice(v, SHELLS, "shell"),
     "theme": lambda v: _choice(v, THEMES, "theme"),
     "font": _font,
+    "guiFont": _font,  # GUI mode has a font of its own
     "vim": _vim,
     "nse": _nse,  # read NSE's website pages (off by default: see providers/nse_site.py)
     "kiteCli": _kite_cli,  # Indian prices through Zerodha's command-line program (off by default: see kite/cli.py)

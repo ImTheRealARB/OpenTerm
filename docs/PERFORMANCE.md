@@ -1190,3 +1190,17 @@ Bench 49/50 in the first run. The settings and the help load when they are first
 The AI miss was tested with both servers up and 40 questions each in turns, timed at the client: old 86.9 ms median and 117.0 ms p95, new 87.3 ms and
 106.9 ms. So it is not slower. A second bench of the same build passed 44 and missed 6 (layout load, 50k-bar pan, job frame, backtest, AI, script)
 while Google Drive used a full processor core.
+
+## Design pass over the three modes, 2027-01-01
+Bench 43/50 while Google Drive used a full processor core. Missed: crosshair over 4 charts, tick to pixel (50.7 ms of 50), 50k-bar pan, both backtest
+budgets, SEAS maths, IMAP paint. The bundle is 144.7 KB (144.5 KB before). The busy laptop makes these numbers weak, so the build before (`935ec1c`)
+and the new one were timed in turns, 4 rounds each, with both servers up:
+
+| Metric | Before | Now |
+|---|---|---|
+| 4 charts, open to drawn, mean of 8 | 203.5 ms | 213.3 ms |
+| 4 charts, crosshair, mean frame | 17.2 ms | 17.8 ms |
+| 4 charts, crosshair, p95 per round | 16.8, 33.3, 16.8, 16.8 ms | 33.4, 16.7, 33.3, 16.8 ms |
+| 50k-bar pan, p95 per round | 16.7 ms in all | 16.7 ms in all |
+
+The differences are smaller than the spread between rounds.

@@ -59,8 +59,10 @@ export interface Settings {
    */
   shell: Shell;
   theme: ThemeName;
-  /** Name of an installed font for the whole app ("" = the built-in font). See settings/font.ts. */
+  /** Font of the Terminal and Keyboard only modes, and of code in GUI mode: a preset or any installed font ("" = JetBrains Mono). See settings/font.ts. */
   font: string;
+  /** Font of GUI mode: one of GUI_FONTS or any installed font ("" = Geist). */
+  guiFont: string;
   vim: boolean;
   /** Read NSE's website pages (announcements, holders, results dates, option chains). Off until the user turns it on. */
   nse: boolean;
@@ -95,6 +97,7 @@ export const DEFAULTS: Settings = Object.freeze({
   shell: "gui",
   theme: "amber",
   font: "",
+  guiFont: "",
   vim: false,
   nse: false,
   kiteCli: false,
@@ -273,6 +276,7 @@ export function normalize(raw: unknown): { settings: Settings; errors: string[] 
       shell,
       theme: pick("theme", isTheme(r.theme), r.theme as ThemeName, d.theme),
       font: pick("font", isFontName(r.font), r.font as string, d.font),
+      guiFont: pick("guiFont", isFontName(r.guiFont), r.guiFont as string, d.guiFont),
       vim: pick("vim", typeof r.vim === "boolean", r.vim as boolean, d.vim),
       nse: pick("nse", typeof r.nse === "boolean", r.nse as boolean, d.nse),
       kiteCli: pick("kiteCli", typeof r.kiteCli === "boolean", r.kiteCli as boolean, d.kiteCli),

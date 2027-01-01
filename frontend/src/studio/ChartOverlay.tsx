@@ -4,6 +4,7 @@ import { typedLength, type BarRead, type ChartOverlayProps } from "../chart/guiP
 import { chartLook, setLook } from "../chart/look";
 import { KIND_NAME, newId, type Drawing } from "../chart/drawings";
 import { info } from "../command/status";
+import { plainSource } from "../components/plainSource";
 import { fmtAge, fmtBig, fmtChg, fmtPct, priceOf } from "../format";
 import { intervalToken } from "../functions/gpArgs";
 import { dispatchPanelKey } from "../keys/panelKeys";
@@ -94,8 +95,8 @@ function Legend(props: ChartOverlayProps) {
           </>
         )}
         {props.source && props.asOf !== undefined && (
-          <span className={"st-chip" + (props.stale ? " warn" : props.live ? " up" : "")} title={`Prices from ${props.source}, ${fmtAge(Math.max(0, Date.now() / 1000 - props.asOf))} old when loaded`}>
-            {props.stale ? "Old data" : props.live ? "Live" : props.source === "local" ? "Your own data" : props.source}
+          <span className={"st-chip" + (props.stale ? " warn" : props.live ? " up" : "")} title={`Prices from ${plainSource(props.source)}, ${fmtAge(Math.max(0, Date.now() / 1000 - props.asOf))} old when loaded`}>
+            {props.stale ? "Old data" : props.live ? "Live" : props.source === "local" ? "Your own data" : plainSource(props.source)}
           </span>
         )}
         {p.replay && <span className="st-chip warn">Replay</span>}
@@ -110,7 +111,7 @@ function Legend(props: ChartOverlayProps) {
           <span>paper money</span>
         </div>
       )}
-      {open && look.volume && look.volumeValue && !p.compare.length && <div className="st-lg-r"><span>Vol</span> <span ref={vol} /></div>}
+      {open && look.volume && look.volumeValue && props.asOf !== undefined && !p.compare.length && <div className="st-lg-r"><span>Vol</span> <span ref={vol} /></div>}
       {open && look.studies && studies.map((s) => (
         <div key={s.key} className={"st-lg-r" + (s.hidden ? " off" : "")} data-study={s.key}>
           <span>{s.label}</span>

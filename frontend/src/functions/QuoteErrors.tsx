@@ -25,7 +25,7 @@ export function QuoteErrors({ rows, onRetry }: { rows: Pick<QRow, "symbol" | "er
   const sum = gui ? quoteErrorSummary(rows) : null;
   if (!sum) return null;
   return (
-    <PanelNote kind="error" plain={sum.plain} onRetry={onRetry}>
+    <PanelNote kind="error" compact={rows.some((r) => !r.error)} plain={sum.plain} onRetry={onRetry}>
       {sum.text}
     </PanelNote>
   );

@@ -9,6 +9,7 @@ import { usePanelRefresh } from "./panelRefresh";
 import { ApiError } from "../net/core";
 import { marketApi } from "../net/marketApi";
 import type { BarsAdj, Envelope } from "../net/types";
+import { useStudio } from "../settings/runtime";
 import { replaceView } from "../state/workspace";
 import { useLatest } from "../state/useLatest";
 import type { FunctionProps } from "./registry";
@@ -25,6 +26,7 @@ function bar(v: number, scale: number): string {
 }
 
 export default function SEAS({ panelId, security, args }: FunctionProps) {
+  const studio = useStudio(); // GUI mode writes "Jan", the terminal modes "JAN"
   const symbol = security!.symbol;
   const { kind } = useMemo(() => parseSeasArgs(args), [args]);
   const [env, setEnv] = useState<Envelope<BarsAdj> | null>(null);
@@ -146,7 +148,7 @@ export default function SEAS({ panelId, security, args }: FunctionProps) {
             <tbody>
               {rows.map((r, i) => (
                 <tr key={r.label} className={i === sel ? "on" : ""}>
-                  <td className="acc">{r.label}</td>
+                  <td className="acc">{studio ? r.label[0] + r.label.slice(1).toLowerCase() : r.label}</td>
                   <td className="n">{r.n}</td>
                   <td className={`n ${r.avg >= 0 ? "up" : "down"}`}>{pct(r.avg)}</td>
                   <td className="n">{pct(r.median)}</td>

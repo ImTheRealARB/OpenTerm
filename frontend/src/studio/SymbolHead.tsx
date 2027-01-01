@@ -47,12 +47,10 @@ export function SymbolHead({ id }: { id: number }) {
         {canPaperTrade(symbol, q?.currency) && <button type="button" className="st-pill" onClick={() => openTicket({ symbol })}>Paper trade</button>}
         <button type="button" className="st-pill" onClick={() => openDialog.set(() => ({ kind: "alert", symbol }))}>Set alert</button>
       </div>
-      {row && q && (
-        <div className="st-page-p">
-          <b>{priceOf(symbol)(price(row))}</b> <small>{q.currency}</small> <span className={dir(chg(row))}>{fmtChg(chg(row), price(row), symbol)} {fmtPct(pct(row))}</span>
-        </div>
-      )}
-      <div className="st-src">{row ? <Source row={row} /> : "Loading…"}</div>
+      <div className="st-page-p">
+        {row && q && <><b>{priceOf(symbol)(price(row))}</b> <small>{q.currency}</small> <span className={dir(chg(row))}>{fmtChg(chg(row), price(row), symbol)} ({fmtPct(pct(row))})</span></>}
+        <span className="st-src">{row ? <Source row={row} /> : "Loading…"}</span>
+      </div>
       <CompanyTabs symbol={symbol} now={now} open={open} />
       {now && now.tabs.length > 1 && (
         <div className="st-sub" role="group" aria-label={now.name}>

@@ -6,11 +6,32 @@
 import { useEffect, useRef, useState } from "react";
 import { isReplaceable, TEMPLATES, templateById, templateWorkspace, type Template } from "../gui/templates";
 import { registerPanelKeys } from "../keys/panelKeys";
+import { useStudio } from "../settings/runtime";
 import { applyLayout, workspace } from "../state/workspace";
 import type { FunctionProps } from "./registry";
 import { listNav } from "./listNav";
 
+/** What stands in a panel of the small picture, in one word. */
+const SCREEN: Record<string, string> = {
+  DES: "Company", FA: "Financials", GP: "Chart", N: "News", Q: "Quotes", MOV: "Movers", ECO: "Calendar", MACRO: "Economy", WEI: "Indices", FX: "Currencies", CMDTY: "Commodities", KITE: "Kite",
+};
+
+/** GUI mode: one layout as a button, with a small picture of its panels. Same two columns as templateWorkspace builds. */
+function Card({ t, on, pick }: { t: Template; on: boolean; pick: () => void }) {
+  const half = Math.ceil(t.views.length / 2);
+  return (
+    <button type="button" className={"st-tpl" + (on ? " on" : "")} aria-pressed={on} onClick={pick}>
+      <span className="st-tpl-p" aria-hidden="true">
+        {[t.views.slice(0, half), t.views.slice(half)].map((col, k) => <span key={k}>{col.map((v, n) => <i key={n}>{SCREEN[v.fn ?? ""] ?? v.fn}</i>)}</span>)}
+      </span>
+      <b>{t.label}</b>
+      <span className="dim">{t.about}</span>
+    </button>
+  );
+}
+
 export default function TMPL({ panelId, args }: FunctionProps) {
+  const studio = useStudio();
   const [sel, setSel] = useState(0);
   const [confirm, setConfirm] = useState<Template | null>(null);
   const [unknown, setUnknown] = useState<string | null>(null);
@@ -63,16 +84,19 @@ export default function TMPL({ panelId, args }: FunctionProps) {
 
   return (
     <div className="fn" data-testid="tmpl">
-      <h2>WORKSPACE TEMPLATES</h2>
+      {!studio && <h2>WORKSPACE TEMPLATES</h2>}
       {unknown && <div className="err">NO TEMPLATE {unknown} · CHOOSE ONE BELOW</div>}
       {confirm && (
         <div className="warn" role="alertdialog" aria-label="Replace current panels?" data-testid="tmpl-confirm">
-          REPLACE CURRENT PANELS WITH {confirm.label.toUpperCase()}? ENTER OR Y = REPLACE · ESC OR N = KEEP{" "}
+          {studio ? `Replace what is open now with "${confirm.label}"?` : `REPLACE CURRENT PANELS WITH ${confirm.label.toUpperCase()}? ENTER OR Y = REPLACE · ESC OR N = KEEP`}{" "}
           <button type="button" onClick={() => applyLayout(templateWorkspace(confirm))}>Replace</button>{" "}
           <button type="button" onClick={() => setConfirm(null)}>Keep</button>
         </div>
       )}
-      <table className="t">
+      {studio && <div className="st-tpls">{TEMPLATES.map((t, k) => <Card key={t.id} t={t} on={k === sel} pick={() => { setSel(k); request(t); }} />)}</div>}
+      {!studio && <table className="t">
+        {/* `ch` = one character: marker, name and title take what they need, the last column the rest. */}
+        <colgroup>{["3ch", "12ch", "24ch", "34ch", undefined].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
         <tbody>
           {TEMPLATES.map((t, k) => (
             <tr key={t.id} className={k === sel ? "on" : ""} aria-selected={k === sel} onClick={() => { setSel(k); request(t); }}>
@@ -84,7 +108,7 @@ export default function TMPL({ panelId, args }: FunctionProps) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
       <div className="dim legend">J/K MOVE · ENTER APPLIES · TMPL NAME APPLIES DIRECTLY</div>
     </div>
   );

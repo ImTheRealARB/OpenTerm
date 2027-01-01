@@ -3,11 +3,11 @@
  * render, so the theme never flashes); `settings/sync.ts` reconciles with the backend after the first paint,
  * the same way the live workspace works. No `net/core` (request layer) import here: Grid and charts read `displayVersion`.
  */
-import { setNumberFormat } from "../format";
+import { setNumberFormat, setSmallAges } from "../format";
 import { setKeyOverrides } from "../keys/keys";
 import { createStore, loadJSON, saveJSON, useStore } from "../state/store";
 import { DEFAULTS, diffFromDefaults, effectiveTimes, normalize, reconcile, SHELLS, cycle, stampChanges, upgradeStored, type FieldTimes, type PollKey, type Settings, type Shell } from "./schema";
-import { applyFont } from "./font";
+import { applyFont, applyGuiFont } from "./font";
 import { parseFieldTimes, parseMirror, sameMirror, type Mirror } from "./mirror";
 import { applyTheme } from "./themes";
 import { rowNumbersEffective } from "../keys/rowJump";
@@ -47,12 +47,17 @@ function apply(next: Settings): void {
     if (typeof document !== "undefined") applyFont(next.font, document.documentElement);
     display = true; // grids and charts cache the font string
   }
+  if (!prev || prev.guiFont !== next.guiFont) {
+    if (typeof document !== "undefined") applyGuiFont(next.guiFont, document.documentElement);
+    display = true;
+  }
   if (!prev || prev.numberFormat.thousands !== next.numberFormat.thousands || prev.numberFormat.decimal !== next.numberFormat.decimal) {
     setNumberFormat(next.numberFormat.thousands, next.numberFormat.decimal);
     display = true;
   }
   // The row-number gutter is drawn on the canvas, so grids must repaint when its effective state flips (setting or shell changed).
   if (prev && rowNumbersEffective(prev.rowNumbers, prev.shell) !== rowNumbersEffective(next.rowNumbers, next.shell)) display = true;
+  setSmallAges(next.shell === "gui");
   // CSS scopes everything the keyboard only shell must not get with :root:not([data-shell="keyboard"]), so the attribute must always be present.
   if ((!prev || prev.shell !== next.shell) && typeof document !== "undefined") document.documentElement.dataset.shell = next.shell;
   if (!prev || JSON.stringify(prev.keys) !== JSON.stringify(next.keys)) setKeyOverrides(next.keys);

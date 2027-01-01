@@ -90,7 +90,21 @@ export function fmtTime(epochMs: number | null | undefined): string {
   return Date.now() - epochMs < 18 * 3600_000 ? timeFmt.format(d) : dateFmt.format(d);
 }
 
+/** GUI mode writes "8m", so eight minutes never look like eight months ("8M"). The terminal modes keep their capitals. */
+let SMALL_AGES = false;
+export const setSmallAges = (on: boolean): void => void (SMALL_AGES = on);
+
+/** An age in the letters of the mode: "5M" is "5m" in GUI mode, where 5M would be five million. */
+export const ageCase = (age: string): string => (SMALL_AGES ? age.toLowerCase() : age);
+
+/** The same for a date: "01 JAN 2027" is "01 Jan 2027" in GUI mode. */
+export const dateCase = (date: string): string => (SMALL_AGES ? date : date.toUpperCase());
+
 export function fmtAge(seconds: number): string {
+  return ageCase(ageText(seconds));
+}
+
+function ageText(seconds: number): string {
   if (seconds < 60) return `${Math.round(seconds)}S`;
   if (seconds < 3600) return `${Math.round(seconds / 60)}M`;
   if (seconds < 86400) return `${Math.round(seconds / 3600)}H`;

@@ -201,7 +201,7 @@ export default function ALRT({ panelId }: FunctionProps) {
   return (
     <div className="fn">
       <div className="line">
-        <span className="acc">ALERTS</span> {active} ACTIVE · {all.length - active} TRIGGERED ·{" "}
+        <span className="acc">ALERTS</span> {active} ACTIVE · {all.length - active} TRIGGERED{!gui && " · "}
         <span className={gui ? "legend" : ncls} data-testid="notify-state">{ntext}</span>
         {list === null && !err && <span className="dim"> · LOADING…</span>}
         {err && <span className="err"> · STALE: {err}</span>}
@@ -222,6 +222,7 @@ export default function ALRT({ panelId }: FunctionProps) {
         // GUI: the browser-permission state is one plain note (not a caption in the header). Only "default" can be asked again.
         <PanelNote
           kind="stale"
+          compact
           plain={notify === "default" ? "Allow notifications to get a pop-up when an alert fires. Without them it still flashes in the status bar." : "Desktop pop-ups are off, so alerts only flash in the status bar. You can allow them in your browser's site settings."}
           actions={notify === "default" ? [{ label: "Allow notifications", onClick: () => { void Notification.requestPermission().then((p) => notifyState.set(() => p as NotifyState), () => {}); } }] : []}
         >

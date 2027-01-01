@@ -1,6 +1,8 @@
 import { fmtAge } from "../format";
 import type { NewsItem } from "../net/types";
 import { safeHttpUrl } from "../safeUrl";
+import { useStudio } from "../settings/runtime";
+import { plainPublisher } from "./plainSource";
 import "./headline.css";
 
 /**
@@ -9,9 +11,11 @@ import "./headline.css";
  * A link that is not http(s) is shown as plain text, never as a link (audit C-05).
  */
 export function Headline({ item, on, onPick }: { item: NewsItem; /** the row under the keyboard cursor */ on: boolean; onPick: () => void }) {
+  const gui = useStudio(); // normal letters there, capitals in the terminal modes
+  const from = item.publisher ?? item.source ?? "";
   const cells = (
     <>
-      <span className="hn-s">{(item.publisher ?? item.source ?? "").toUpperCase()}</span>
+      <span className="hn-s">{gui ? plainPublisher(from) : from.toUpperCase()}</span>
       <span className="hn-a">{item.published ? fmtAge(Math.max(0, Date.now() / 1000 - item.published)) : "–"}</span>
       <span className="hn-t">{item.title}</span>
     </>

@@ -1,5 +1,4 @@
 /** Everything about one company, one click away: the tabs over the chart, and what a click on its name does anywhere in this shell. */
-import { useEffect, useRef, useState } from "react";
 import { execute } from "../command/execute";
 import { editWatchlist, watchlistList } from "../command/watchlists";
 import { symbolLinks } from "../components/symbolLinks";
@@ -8,10 +7,11 @@ import { openExternal } from "../safeUrl";
 import { createStore, useStore } from "../state/store";
 import { currentView, focusPanel, navigate, workspace } from "../state/workspace";
 import { openDialog } from "./Dialog";
-import { Menu, MenuButton, type MenuSection } from "./Menu";
+import { Menu, type MenuSection } from "./Menu";
 import { partsFor, onPage, PAGE, pageGroup, screenerIn, type PageGroup } from "./pages";
 import { isChart } from "./route";
 import { mainPanels, pageTab, useMainId } from "./state";
+import { TabLine } from "./TabLine";
 
 /** Shows the symbol on a chart: the chart tab that is open keeps its range, type and indicators; without one a new chart opens. */
 function openChart(symbol: string): void {
@@ -47,42 +47,15 @@ export const rememberPart = (fn: string | undefined): void => {
 
 /** The row of tabs: the chart first, then every group of the company page. The same row stands over the chart and on the page. */
 export function CompanyTabs({ symbol, now, open }: { symbol: string; now: PageGroup | "chart" | undefined; open: (fn: string) => void }) {
-  const row = useRef<HTMLDivElement>(null);
-  const [over, setOver] = useState(false); // some tabs do not fit: a button at the end lists them all
   const parts = partsFor(symbol, now === "chart" ? undefined : now);
-  const count = parts.length;
-  useEffect(() => {
-    const el = row.current!;
-    const seen = new ResizeObserver(() => setOver(el.scrollWidth > el.clientWidth + 1));
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [count]);
-  // The open tab is never the one that is cut off (only the row moves, never the page).
-  useEffect(() => {
-    const el = row.current!;
-    const tab = el.querySelector<HTMLElement>("[aria-selected=true]");
-    if (!tab) return;
-    const left = tab.offsetLeft - el.offsetLeft;
-    if (left < el.scrollLeft) el.scrollLeft = left;
-    else if (left + tab.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = left + tab.offsetWidth - el.clientWidth;
-  }, [now, over]);
-  const show = (g: PageGroup) => open(lastOf.get(g.name) ?? g.tabs[0].fn);
   return (
-    <div className="st-page-w">
-      <div
-        ref={row} className="st-page-t" role="tablist" aria-label={`About ${symbol}`} data-testid="company-tabs"
-        // The row can be wider than its place: a plain mouse wheel moves it sideways.
-        onWheel={(e) => void (e.currentTarget.scrollLeft += e.deltaY)}
-      >
-        <button type="button" role="tab" aria-selected={now === "chart"} onClick={() => now !== "chart" && open("GP")}>Chart</button>
-        {parts.map((g) => <button key={g.name} type="button" role="tab" aria-selected={g === now} onClick={() => show(g)}>{g.name}</button>)}
-      </div>
-      {over && (
-        <MenuButton label={`Everything about ${symbol}`} className="st-page-m" dense caret testid="company-more" sections={() => [{ items: parts.map((g) => ({ label: g.name, on: g === now, run: () => show(g) })) }]}>
-          More
-        </MenuButton>
-      )}
-    </div>
+    <TabLine
+      label={`About ${symbol}`} testid="company-tabs" moreTestid="company-more"
+      tabs={[
+        { label: "Chart", on: now === "chart", run: () => void (now !== "chart" && open("GP")) },
+        ...parts.map((g) => ({ label: g.name, on: g === now, run: () => open(lastOf.get(g.name) ?? g.tabs[0].fn) })),
+      ]}
+    />
   );
 }
 
@@ -93,7 +66,7 @@ export function ChartTabs() {
     const v = currentView(s.panels[id]);
     return isChart(v.fn) && showsSecurity(v) ? v.security?.symbol : undefined;
   });
-  return symbol ? <div className="st-ctabs"><CompanyTabs symbol={symbol} now="chart" open={(fn) => openPart(symbol, fn)} /></div> : null;
+  return symbol ? <div className="st-fam"><CompanyTabs symbol={symbol} now="chart" open={(fn) => openPart(symbol, fn)} /></div> : null;
 }
 
 /** What one can do with a symbol, wherever its name stands. */

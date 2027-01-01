@@ -5,8 +5,10 @@
  *    or an id is never touched. The rule for sentences lives with the GUI shell (studio/plainText.ts), which puts itself here when it loads,
  *    so the terminal modes do not download it.
  */
+import { plainPublisher, sourceOf } from "./plainSource";
+
 const WORDY = new Set(
-  "ACTION AGENCY BASIS DETAIL FREQ GROUP KIND MESSAGE NOTE PROVIDER PURPOSE ROLE SECTOR SIDE SOURCE SRC STATE STATUS STORED STYLE TYPE UPDATES WHAT YOU".split(" ").concat("DATE IS", "STORED IN", "GUI MENU", "WHAT IT UNLOCKS", "Note", "Source", "Type", "Kind", "Status"),
+  "PERIOD AREA CITY COUNTRY CTRY DATE ENGINE EVENT EXPIRY IMPACT JOB REGION TIME UPDATED WHEN ACTION AGENCY BASIS DETAIL FREQ GROUP KIND MESSAGE NOTE PROVIDER PURPOSE ROLE SECTOR SIDE SOURCE SRC STATE STATUS STORED STYLE TYPE UPDATES WHAT YOU".split(" ").concat("AS OF", "IL RISK", "EXIT REASON", "TIME ET", "DATE IS", "STORED IN", "GUI MENU", "WHAT IT UNLOCKS", "Note", "Source", "Type", "Kind", "Status"),
 );
 
 let sentence: ((text: string) => string) | null = null;
@@ -16,13 +18,31 @@ export function setCellWords(fn: (text: string) => string): void {
   seen.clear();
 }
 
+/** Columns that name where a row comes from: an id of the server, or a publisher in capitals. */
+const FROM = new Set(["SOURCE", "SRC", "FEED", "VENUE", "PROVIDER", "PUBLISHER", "Source", "IV SRC"]);
+
+/** The terms of a bond as its calculator names them (YAS: `CPN=4.5 MAT=...`), in words. */
+const INPUTS: Record<string, string> = {
+  CPN: "Coupon %", MAT: "Matures", FREQ: "Payments a year", SETTLE: "Settlement", DAYS: "Day count", FACE: "Face value", "PX (CLEAN)": "Price (clean)", YLD: "Yield %",
+};
+
+/** The label of a figure above a table: "CPN 4.500%" is "Coupon 4.500%" in GUI mode. */
+const LABELS: Record<string, string> = { CPN: "Coupon", MAT: "Matures", CLEAN: "Clean price", SETTLE: "Settlement", "T (YEARS)": "Years left", "EXP MOVE (STRADDLE)": "Expected move (straddle)", "EXP MOVE (IV, 1 SD)": "Expected move (IV, 1 SD)", "DIV YIELD": "Dividend yield" };
+export const labelWords = (label: string): string => (sentence && LABELS[label]) || label;
+
+/** The title across a section band ("MAJOR HOLDERS"). */
+export const bandWords = (text: string): string => (sentence && !/[a-z]/.test(text) ? sentence(text) : text);
+
 /** The text of one cell. `title` is the column's real (capital) title. */
 export function cellWords(title: string, text: string): string {
-  if (!sentence || text.length < 2 || !WORDY.has(title)) return text;
-  let out = seen.get(text);
+  if (sentence && title === "INPUT") return INPUTS[text] ?? sentence(text);
+  if (!sentence || text.length < 2 || (!WORDY.has(title) && !FROM.has(title))) return text;
+  const key = FROM.has(title) ? "\n" + text : text; // the same word can be a source in one column and a plain word in another
+  let out = seen.get(key);
   if (out === undefined) {
     if (seen.size > 2000) seen.clear();
-    seen.set(text, (out = sentence(text)));
+    const from = FROM.has(title) ? (sourceOf(text) ?? (/^[A-Z][A-Z .&-]+$/.test(text) ? plainPublisher(text) : null)) : null;
+    seen.set(key, (out = from ?? sentence(text)));
   }
   return out;
 }

@@ -201,11 +201,14 @@
 :root:not([data-shell="keyboard"]) .port > .summary { order: -1; }
 
 /* 5: BT summary. One plain sentence, then the numbers; run settings are tucked under "Details". */
-:root:not([data-shell="keyboard"]) .bt-sentence { white-space: normal; padding: 3px 6px; font-size: 14px; color: var(--val); }
+:root:not([data-shell="keyboard"]) .bt-sentence { white-space: normal; padding: 3px 0; font-size: 14px; color: var(--val); }
 :root:not([data-shell="keyboard"]) .bt-sim-gui { color: var(--warn); font-weight: bold; }
-:root:not([data-shell="keyboard"]) .bt-details { padding: 0 6px; }
+:root:not([data-shell="keyboard"]) .bt-details { padding: 0; }
 :root:not([data-shell="keyboard"]) .bt-details summary { cursor: pointer; color: var(--accent); }
 :root:not([data-shell="keyboard"]) .bt-details summary:focus-visible { outline: 1px solid var(--fg); }
+
+/* SYNC: one broker, one block. */
+:root[data-shell="terminal"] .sync-block { padding: 2px 6px 10px; }
 
 /* 13: FA. The numbered tab strip duplicates the toolbar buttons; the line below names the statement and its unit. */
 :root:not([data-shell="keyboard"]) .fa .tabs { display: none; }

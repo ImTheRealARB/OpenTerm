@@ -341,3 +341,26 @@ test("a company opens in a tab of its own; its tabs move inside it, and the char
   await expect(head).toContainText("MSFT");
   expect(errors).toEqual([]);
 });
+
+test("GUI mode has a font of its own: a list, any installed font, and a missing one is refused", async ({ page }) => {
+  await setup(page);
+  const font = () => page.evaluate(() => getComputedStyle(document.querySelector(".st")!).fontFamily);
+  expect(await font()).toMatch(/^"?Geist/);
+  await cmd(page, "SETTINGS");
+  const prefs = page.getByTestId("studio-settings");
+  await prefs.getByRole("button", { name: "Look", exact: true }).click();
+  const row = (name: string) => prefs.locator(".st-row").filter({ has: page.getByText(name, { exact: true }) });
+  const list = row("Font").locator("select");
+  await list.selectOption("Inter");
+  await expect.poll(font).toMatch(/^"?Inter/);
+  // A name that is not on this computer changes nothing and says so.
+  await list.selectOption("*");
+  await page.getByTestId("own-font").fill("No Such Font");
+  await page.getByTestId("own-font").press("Enter");
+  await expect(row("Name of the font").getByRole("alert")).toContainText("No Such Font");
+  expect(await font()).toMatch(/^"?Inter/);
+  // The terminal modes keep their own font.
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-user"))).toBe("");
+  await list.selectOption("");
+  await expect.poll(font).toMatch(/^"?Geist/);
+});

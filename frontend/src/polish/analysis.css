@@ -42,6 +42,7 @@
   line-height: 1.4;
 }
 :root:not([data-shell="keyboard"]) .fn.bt .bt-sim { border-left: 2px solid var(--warn); }
+:root:not([data-shell="keyboard"]) .fn.bt :is(.bt-data, .bt-head) { padding-left: 0; } /* all lines of a run begin at one left edge */
 
 /* Empty / loading / error notes inside these panels become a small bordered card. */
 :root:not([data-shell="keyboard"]) .fn.gp .pnote,

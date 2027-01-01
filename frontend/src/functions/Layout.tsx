@@ -1,3 +1,4 @@
+import { useStudio } from "../settings/runtime";
 import { PanelNote } from "../components/PanelNote";
 import { useEffect, useRef, useState } from "react";
 import { deleteLayout, layoutList, loadLayout, refreshLayouts } from "../command/layouts";
@@ -19,6 +20,7 @@ const when = (t: number) => {
 
 /** LAYOUT / MONITOR with no arguments: saved layouts, keyboard driven. */
 export default function Layout({ panelId }: FunctionProps) {
+  const studio = useStudio();
   const list = useStore(layoutList, (l) => l);
   const current = useStore(workspace, (s) => s.name);
   const [sel, setSel] = useState(0);
@@ -87,10 +89,10 @@ export default function Layout({ panelId }: FunctionProps) {
   return (
     <div>
       <h2>
-        LAYOUTS {err && <span className="err">STALE: {err}</span>}
+        {!studio && "LAYOUTS "}{err && <span className="err">STALE: {err}</span>}
       </h2>
       {list.length === 0 ? (
-        <PanelNote kind="empty" hint="LAYOUT SAVE NAME (OR CTRL+S) SAVES THIS WORKSPACE.">NO SAVED LAYOUTS.</PanelNote>
+        <PanelNote kind="empty" actions={[{ label: "Save this layout", onClick: () => prefillCommand("LAYOUT SAVE ") }]} hint={studio ? "Keep the charts and screens that are open now, and come back to them later." : "LAYOUT SAVE NAME (OR CTRL+S) SAVES THIS WORKSPACE."}>NO SAVED LAYOUTS.</PanelNote>
       ) : (
         <table className="t">
           <colgroup>

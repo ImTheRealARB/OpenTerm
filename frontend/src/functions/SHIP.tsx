@@ -24,7 +24,7 @@ const COLUMNS: Column<ShipRow>[] = [
   { title: "7D AVG", width: 7, align: "right", text: (r) => fmtShips(r.avg7) },
   { title: "VS 21D", width: 8, align: "right", text: (r) => fmtPct(r.chg_pct), color: (r) => chgColor(r.chg_pct) },
   { title: "TANKER", width: 7, align: "right", text: (r) => fmtShips(r.tanker) },
-  { title: "CONT.", width: 7, align: "right", text: (r) => fmtShips(r.container) },
+  { title: "CONTAINER", width: 9, align: "right", text: (r) => fmtShips(r.container) },
   { title: "DRY BULK", width: 8, align: "right", text: (r) => fmtShips(r.dry_bulk) },
   { title: "28 DAYS", width: 28, text: (r) => spark(r.series), color: () => "dim" },
   { title: "LAST DAY", width: 14, text: (r) => r.date + (r.stale ? " STALE" : ""), color: (r) => (r.stale ? "warn" : "dim") },

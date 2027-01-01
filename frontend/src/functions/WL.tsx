@@ -14,7 +14,7 @@ import type { ApiError } from "../net/core";
 import { workspaceApi } from "../net/workspaceApi";
 import { LAYOUT_NAME_RE } from "../state/layoutState";
 import { useStore } from "../state/store";
-import { useGuiShell } from "../settings/runtime";
+import { useGuiShell, useStudio } from "../settings/runtime";
 import { navigate } from "../state/workspace";
 import { requestAsk } from "../gui/askBus";
 import { liveSymbol, QUOTE_COLUMNS, QUOTE_COLUMNS_GUI, SORT_PLAIN, SORTS, sortRows, useLiveRows, useQuotes, type Sort } from "./quoteRows";
@@ -199,6 +199,7 @@ function WatchlistView({ panelId, name, cols }: { panelId: number; name: string;
 
 /** `WL` with no name: saved lists, keyboard driven (same keys as the LAYOUT list). */
 function WatchlistIndex({ panelId }: { panelId: number }) {
+  const studio = useStudio();
   const list = useStore(watchlistList, (l) => l);
   const [sel, setSel] = useState(0);
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -278,7 +279,7 @@ function WatchlistIndex({ panelId }: { panelId: number }) {
       </h2>
       {list.length === 0 ? (
         <PanelNote kind="empty" actions={[{ label: "Start my watchlist", onClick: () => navigate(panelId, { fn: "WL", args: ["MY-STOCKS"] }) }]} hint="Create one: WL TECH ADD AAPL MSFT NVDA (any name), or press N to start the command.">
-          NO WATCHLISTS. WL NAME ADD AAPL MSFT CREATES ONE.
+          {studio ? "You have no watchlist yet." : "NO WATCHLISTS. WL NAME ADD AAPL MSFT CREATES ONE."}
         </PanelNote>
       ) : (
         <table className="t wl-index">
