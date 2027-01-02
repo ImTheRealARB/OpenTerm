@@ -63,7 +63,7 @@ const defs: FunctionDef[] = [
   { code: "WL", title: "Watchlists", needsSecurity: false, argsSchema: "[NAME] [ADD|RM SYM...] | DEL NAME", load: () => import("./WL"), rowNumbers: true },
   { code: "WEI", title: "World share indices, and futures (WEI FUT)", needsSecurity: false, argsSchema: "[FUT]", related: { market: 1 }, load: () => import("./WEI"), rowNumbers: true },
   // P1
-  { code: "FA", title: "Financial analysis", needsSecurity: true, argsSchema: "[A|Q] [IS|BS|CF]", related: { security: 4 }, load: () => import("./FA") },
+  { code: "FA", title: "Financial analysis: statements, ratios, growth, peers, owners, 20 years of history", needsSecurity: true, argsSchema: "[A|Q] [IS|BS|CF|RATIOS|LIST|GROWTH|PEERS|OWNERS|HISTORY]", related: { security: 4 }, load: () => import("./FA") },
   { code: "FIL", title: "Company filings: SEC, or NSE announcements for Indian companies", needsSecurity: true, argsSchema: "[FORM | WORDS]", load: () => import("./FIL") },
   // SEC and MONITOR are twins (TWINS in functions/aliases.ts): own code and title, same panel module as the original.
   { code: "SEC", title: "SEC filings (alias of FIL)", needsSecurity: true, argsSchema: "[FORM]", load: () => import("./FIL") },

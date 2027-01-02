@@ -211,7 +211,7 @@ def in_rupees(d: dict, rate: float | None) -> dict:
 class YahooStatementsProvider(YahooProvider):
     name = "yahoo_fa"
     label = "Yahoo company accounts (unofficial)"
-    capabilities = frozenset({FUNDAMENTALS})
+    capabilities = frozenset({FUNDAMENTALS, "deep_accounts"})
     markets = "NSE (.NS) and BSE (.BO) companies: income statement, balance sheet, cash flow; about 4 years and 5 quarters"
     rate = (2.0, 4)
 
@@ -221,6 +221,10 @@ class YahooStatementsProvider(YahooProvider):
     async def fundamentals(self, symbol: str) -> dict:
         # One call carries every line of both views.
         return statements_from_body(symbol, await self.get_json(URL.format(symbol=symbol), query(self.now())), self.source, self.now())
+
+    async def series(self, symbol: str, types: str) -> dict:
+        """FA's deeper views: the same endpoint with a longer list of lines, for a company in any country (deep/records.py reads it)."""
+        return await self.get_json(URL.format(symbol=symbol), {**query(self.now()), "type": types})
 
     async def warm(self) -> None:
         """Nothing to log in to: this endpoint needs no crumb."""

@@ -278,7 +278,14 @@ In a chart, `1` to `8` change the date range (in GUI mode a number starts a cand
    Press `J` and `K` to move through the headlines and `Enter` to open one. The link at the top right of each part, such as
    `FA >`, opens the full screen.
 2. Type `FA` to see the income statement. Add `BS` for the balance sheet or `CF` for the cash flow. Add `Q` for
-   quarterly numbers.
+   quarterly numbers. The same screen has nine views. Press `1` to `9`, or name one: `AAPL FA PEERS`.
+   - `1` to `3`: income statement, balance sheet, cash flow.
+   - `4` ratios by year (`RATIOS`), `5` every ratio at once (`LIST`), `6` growth over 1 to 15 years (`GROWTH`).
+   - `7` companies in the same industry (`PEERS`). Press `Enter` on one to open it.
+   - `8` owners (`OWNERS`), `9` up to 20 years of history (`HISTORY`).
+   These views work for a listed company in any country, for example `7203.T` or `SHEL.L`. For an Indian company, type
+   `SETTINGS NSE ON` first. `FA` then shows the results as the company filed them since 2018, and the owners for each quarter.
+   `C` shows the whole group and `S` the company alone. The first visit takes up to a minute, because NSE gives one filing a second.
 3. Type `FIL` to list the company's SEC filings. Press `Enter` on a filing to read it.
 4. Type `HDS` to see the largest holders, or `OWN` to see insider trades.
 5. Type `ANR` for analyst ratings and price targets, or `COMP` to compare the company with its peers.
@@ -731,7 +738,7 @@ the example need one. [FUNCTIONS.md](FUNCTIONS.md) lists every argument of every
 | Code | What it does | Try |
 |---|---|---|
 | `DES` | Shows one company on one page: price, chart, key figures, accounts, news, holders, warnings and a description. `P` saves it as a PDF. | `AAPL DES` |
-| `FA` | Shows a company's income statement, balance sheet and cash flow, yearly or quarterly. Covers US companies, and Indian companies on the NSE and BSE. | `AAPL FA Q IS` |
+| `FA` | Shows a company's statements, yearly or quarterly, ratios, growth, peers, owners and up to 20 years of history. Covers listed companies in any country. | `AAPL FA Q IS`, `TCS.NS FA PEERS` |
 | `COMP` | Compares a company with its peers. Add other companies to see two to four of them side by side, with a short explanation of each figure. | `COMP TCS.NS INFY.NS` |
 | `MGMT` | Lists a company's officers, governance scores and proxy statements (documents for shareholder votes). | `AAPL MGMT` |
 | `DVD` | Shows a company's dividend history with declaration, record and pay dates. | `AAPL DVD` |

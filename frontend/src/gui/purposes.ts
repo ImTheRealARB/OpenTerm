@@ -9,7 +9,7 @@ const PURPOSES: Readonly<Record<string, string>> = {
   WL: "Your saved lists of stocks, with live prices.",
   N: "Recent news headlines, top stories or about one stock.",
   WEI: "How the major stock indices around the world are doing right now.",
-  FA: "A company's income statement, balance sheet and cash flow, year by year or quarter by quarter.",
+  FA: "A company's statements by year or quarter, over 100 ratios, growth, peers, owners and 20 years of history.",
   PORT: "Your positions with their current value and profit or loss.",
   ALRT: "Alerts that tell you when a price or percent move happens.",
   BT: "Tests a trading rule on past prices. A historical simulation, not a forecast.",

@@ -291,6 +291,12 @@ def _file(name: str, ext: str, mime: str, data: bytes) -> Response:
     return Response(data, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{safe}.{ext}"'})
 
 
+@router.get("/company/accounts")
+@data_errors
+async def company_accounts(request: Request, symbol: str = Query(..., max_length=24), basis: str = Query("C", max_length=1)):
+    return await svc(request).deep.accounts(symbol, basis)
+
+
 @router.get("/company/compare")
 @data_errors
 async def company_compare(request: Request, symbols: str = Query(..., max_length=120)):

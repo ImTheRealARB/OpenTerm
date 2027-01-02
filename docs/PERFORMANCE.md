@@ -1204,3 +1204,14 @@ and the new one were timed in turns, 4 rounds each, with both servers up:
 | 50k-bar pan, p95 per round | 16.7 ms in all | 16.7 ms in all |
 
 The differences are smaller than the spread between rounds.
+
+## FA's deeper views, 2027-01-02
+49 of 50 budgets pass. The miss is the 40-line script over 10,000 bars, 34.2 ms against 30 (44 ms on the same laptop before this work, which does not touch that code).
+`GET /api/company/accounts`, live, measured with NSE data on:
+
+| Case | Time |
+|---|---|
+| First answer for a company nobody opened before | 0.1 to 1.3 s |
+| ABS Marine, all NSE filings read the first time (one file a second) | 13 s |
+| Reliance, 58 filings, the first time | 30 to 60 s, with Yahoo's figures on screen meanwhile |
+| Reliance, every later time | 0.2 s |

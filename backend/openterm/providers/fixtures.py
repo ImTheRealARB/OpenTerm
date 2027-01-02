@@ -1187,6 +1187,9 @@ _NSE_COMPANY = {"corporate-announcements": "announcements_INFY", "corporate-shar
                 "corporate-pledgedata": "pledge_ADANIENT"}
 
 
+_NSE_DEEP = {"integrated-filing-results": "new", "corporates-financial-results": "old", "corporate-share-holdings-master": "held"}
+
+
 def _route_nse_site(request: httpx.Request) -> httpx.Response | None:
     """NSE reports, recorded on 24 Dec 2026 by scripts/record_nse.py (trimmed; private people's names replaced). A company without a
     recording gets NSE's own answer for "nothing on file": an empty list."""
@@ -1195,9 +1198,15 @@ def _route_nse_site(request: httpx.Request) -> httpx.Response | None:
     def raw(name: str) -> httpx.Response:
         return httpx.Response(200, text=(FIXTURES / name).read_text(encoding="utf-8"))
 
+    # ABS Marine, for FA's deeper views: its three lists and every filing in them, cut to their numbers (scripts/record_deep.py, 2 Jan 2027)
+    def deep() -> dict:
+        return json.loads((FIXTURES / "nse_deep_ABSMARINE.json").read_text(encoding="utf-8"))
+
     if host == "nsearchives.nseindia.in":
         if p in _NSE_FILES:
             return raw(_NSE_FILES[p])
+        if p in (files := deep()["files"]):
+            return httpx.Response(200, text=files[p])
         if p.startswith("/corporate/xbrl/"):
             rows = json.loads((FIXTURES / "nse_shareholding_INFY.json").read_text(encoding="utf-8"))
             n = next((i for i, r in enumerate(rows[:2]) if r["xbrl"].endswith(p)), None)
@@ -1206,6 +1215,8 @@ def _route_nse_site(request: httpx.Request) -> httpx.Response | None:
     if host != "www.nseindia.in":
         return None
     page, sym = p.removeprefix("/api/"), q.get("symbol", "")
+    if (name := _NSE_DEEP.get(page)) and sym == "ABSMARINE":
+        return httpx.Response(200, json=deep()[name] if q.get("index") == "sme" else {"data": []} if name == "new" else [])
     if page in _NSE_PAGES:
         return raw(f"nse_{_NSE_PAGES[page]}.json")
     if page in _NSE_COMPANY:

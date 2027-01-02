@@ -147,6 +147,17 @@ Probed 2026-10-17. All of it works with zero keys except FRED search and series 
 - **The newest daily bar:** for some hours after the close Yahoo sends it without a closing price. OpenTerm then uses the session price of the same
   answer, only if it is from the same day and inside the day's range. Otherwise the bar stays empty.
 
+## FA's deeper views (2027-01-02)
+- **One column has one source.** India: results filed with NSE since 2018 (needs `SETTINGS NSE ON`), before that Yahoo's years, marked `*`. US: SEC, 12 years and
+  16 quarters. Other countries: Yahoo, about 4 years and 5 quarters. 20 years, 32 quarters, peers and the single ratios come from TradingView, 15 minutes late.
+- **First visit to an Indian company:** NSE gives one file a second, so 15 to 60 files take up to a minute. Yahoo's figures show until all are read. Read files are kept for good.
+- **Some filings are not at NSE** (Reliance, whole group, March 2022). The view names the missing year, and growth is not worked out across it.
+- **Full balance sheets are filed only from about 2021.** Older years have profit and loss alone.
+- **Operating profit is before depreciation.** ROCE is profit before interest and tax over the average of equity and debt. A US company that no longer gives its interest
+  (Apple) uses its reported operating income for every year, and the view says so.
+- **Peers** are companies in the same TradingView industry on the same exchange. A company listed elsewhere is not among them.
+- **Small companies have gaps:** TradingView has no quarters for some of them, and Yahoo's holders are missing outside large markets. A missing figure is a dash.
+
 ## India: NSE website data (2026-12-25)
 - `FLOWS`, `ERN IN`, the Indian side of `FIL`, `HDS`, `OWN` and `OMON`, the warnings on `DES`, and `AI CALL` read pages of the NSE website. This is **off by default**. NSE's terms of use do not allow automated collection, so you decide: `SETTINGS NSE ON`.
 - OpenTerm asks for a page only when you open a screen, at most once a second, and keeps the answer. If NSE refuses, the screen says so. OpenTerm does not try to get past a refusal.
