@@ -4,7 +4,7 @@ How the screen should look and behave. Read this before changing anything visibl
 user, the developer and the agent that edits it next; a change has to serve all three.
 
 ## Principles
-- **Speed over looks.** No shadows, gradients, transitions or web fonts (bundled font presets excepted, loaded only when chosen). Corners are 3 px at most, and only in Terminal and GUI mode.
+- **Speed over looks.** No shadows, gradients, transitions or web fonts (bundled font presets excepted, loaded only when chosen). Corners are 3 px at most, and only in Terminal mode. GUI mode has its own limits (see its section).
 - **Colour carries meaning, never decoration.** See the roles below; do not reuse a colour for another job.
 - **Never fake data.** A failure says `STALE`, `ERR` or `PROVIDER DOWN` with the source and its age. Test data is labelled.
 - **Simple first (Terminal mode).** Every panel says what it is in plain words, every button says what it does, and a code always sits next to a plain description. Remove any text or button that only explains the layout or repeats another control.
@@ -15,11 +15,19 @@ user, the developer and the agent that edits it next; a change has to serve all 
 - **Keyboard only mode:** command line, tiled panels, dense 12 px text and 16 px rows, red menu band on each panel.
 - **Terminal mode**: the same app with a menu bar, sidebar, panel toolbars and plain labels. Every GUI rule is scoped to `:root:not([data-shell="keyboard"])` in `frontend/src/gui/gui.css`, so Keyboard only mode never changes by accident.
 - **GUI mode** (`frontend/src/studio/`, default for new users): one chart with toolbars, and a drawer beside it for every other screen. The drawer never covers the chart. It is arranged like a
-  charting app and looks like Terminal mode: the same colour tokens and themes, amber for codes and for what is chosen, square corners, a line around
-  a menu or dialog and no shadow, blur or gradient. `studio.css` adds only the `--st-*` tokens of the frame. Two rules of its own: words on buttons and
-  menus use the system's proportional font, while data, codes and keys stay fixed width, and every tab, screen header, search row and app row shows its
+  charting app but has a look of its own, see "GUI mode look" below. Every tab, screen header, search row and app row shows its
   function code (`.st-code`). A button in the right rail has its word under its icon. A button with only an icon needs a `title`, which `studio/Tips.tsx` shows as
   the tooltip (`"Undo (Ctrl+Z)"` becomes a name and a key). Section titles are in sentence case. An empty panel says what it is for and has a button that fills it. Icons are our own drawings (`studio/icons.tsx`). The frame has speed budgets in `scripts/bench.mjs`.
+
+## GUI mode look
+All of it is in `frontend/src/studio/studio.css` (and `prefs/prefs.css` for Settings and Help). The tokens are at the top of the file.
+- **A frame and wells.** The tabs, the toolbars, the right rail and the bottom bar are one grey ground (`--st-frame`) without lines between them. The chart, the lists and the screens are darker wells (`--bg`) in it, 6 px apart, with four round corners. The figures are the brightest thing on the screen.
+- **Chosen = raised, not coloured.** Bright text on a lighter grey: `--st-raise` on the frame, `--st-pill` in a well. A second level of tabs (`.st-sub`) is words only, so two rows of pills never stand on each other.
+- **Amber has three jobs:** function codes, the icon of the open item in the rail and in the settings list, and the ONE main button of a place (`--st-inv`). A button that every row of a list repeats is grey.
+- **A button is a ground without a line (`--st-fill`). A line (`--st-edge`) means a field you type in (`--st-field`).** A card is a lighter ground (`--st-card`), also without a line.
+- **Size says what matters:** the price is 32 px, the name of a screen 20 to 22 px, text 13 px, notes 11 to 12 px. Large text has tighter letters (-0.02em to -0.03em). Titles are 600, not bolder.
+- **Left edges line up.** The room inside a tab or a button hangs out to the left, so its first letter stands under the title.
+- Corners are 6, 8 or 10 px. One soft shadow (`--st-shadow`) under what floats. No gradient, blur, transition or animation: a button answers in the frame in which it is pressed. `css.test.ts` checks these and the contrast of the text.
 
 ## Colour roles (Terminal mode, default amber theme)
 | Token | Value | Use it for |
