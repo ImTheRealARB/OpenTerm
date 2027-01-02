@@ -37,12 +37,12 @@ describe("syntax hint", () => {
   it("moves on once a slot is used", () => {
     expect(activeText("AAPL GP 5Y ")).toBe("[D|W|MO|5MIN|1H|4H|2D|2W|Q|YEARLY|1S]"); // Phase 21 candle lengths
     expect(activeText("AAPL FA ")).toBe("[A|Q]");
-    expect(activeText("AAPL FA Q ")).toBe("[IS|BS|CF]");
+    expect(activeText("AAPL FA Q ")).toBe("[IS|BS|CF|RATIOS|LIST|GROWTH|PEERS|OWNERS|HISTORY]");
   });
   it("follows the partial word", () => {
     const h = syntaxHint("AAPL GP 5", env)!;
     expect(h.values).toEqual(["5D", "5Y"]);
-    expect(activeText("AAPL FA Q I")).toBe("[IS|BS|CF]");
+    expect(activeText("AAPL FA Q I")).toBe("[IS|BS|CF|RATIOS|LIST|GROWTH|PEERS|OWNERS|HISTORY]");
     expect(syntaxHint("GP RS", env)!.values).toEqual(["RSI"]);
   });
   it("works for a function first, a panel target and no arguments", () => {

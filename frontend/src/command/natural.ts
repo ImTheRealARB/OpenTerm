@@ -117,6 +117,7 @@ const INTENTS: [RegExp, string[], string[]?][] = [
   [/\b(?:eps |revenue |earnings |analyst )?estimates?\b|\bconsensus\b|\bforecasts?\b|\bexpected (?:eps|earnings|revenue)\b|\bguidance\b/, ["EE"]],
   [/\boption chains?\b|\boptions?\b|\bcalls and puts\b|\bimplied vol(?:atility)?\b/, ["OMON"]],
   [/\bp\/e\b|\bpe ratios?\b|\bpe\b|\bprice[- ]to[- ]earnings\b|\bprice earnings\b|\bvaluations?\b|\bmarket cap(?:italization|italisation)?\b|\bmarket value\b|\bmcap\b|\bworth\b|\bhow big\b/, ["DES"]],
+  [/\b(?:financial|all|key) ratios\b/, ["FA"], ["RATIOS"]],
   [/\bincome statements?\b|\bprofit and loss\b|\bp&l\b|\bp and l\b/, ["FA"], ["IS"]],
   [/\bbalance sheets?\b/, ["FA"], ["BS"]],
   [/\bcash ?flows?\b/, ["FA"], ["CF"]],

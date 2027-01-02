@@ -133,6 +133,11 @@ async def lifespan(app: FastAPI):
 
     service.india = India(service, db)
 
+    # --- FA's deeper views: everything about a company's accounts ---
+    from .deep.service import Deep
+
+    service.deep = Deep(service, db)
+
     # --- Phase 14: options, rates, futures ---
     from .derivs.service import Derivs
 

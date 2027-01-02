@@ -72,6 +72,7 @@ class DataService:
         self.local: LocalData | None = None  # IMPORT: set by the lifespan (bars the user imported)
         self.research = None  # Phase 13 research functions: set by the lifespan (research/service.py)
         self.company = None  # compare, forecast model and PDF report: set by the lifespan (company/service.py)
+        self.deep = None  # FIN, the long accounts page: set by the lifespan (deep/service.py)
         self.india = None  # Indian market screens: set by the lifespan (india/service.py)
         self.fixed_today: date | None = None  # fixture mode only: set by the lifespan, see today()
         self.derivs = None  # Phase 14 options, rates and futures: set by the lifespan (derivs/service.py)

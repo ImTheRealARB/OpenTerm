@@ -141,6 +141,7 @@ DEFAULT_ORDER: dict[str, list[str]] = {
     "screener": ["nasdaq_screener", "tradingview", "yahoo_screener"],
     "movers_in": ["tradingview"], "sectors": ["tradingview"], "boards": ["tradingview"],
     "nse_files": ["nse_site"], "nse_pages": ["nse_site"],  # NSE's own reports: no other source has them
+    "deep_scan": ["tradingview"], "deep_accounts": ["yahoo_fa"],  # FA's deeper views: 20 years and 100 ratios; about 4 years of every line
     "screener_in": ["tradingview"],  # EQS MARKET=IN: the NSE list, with ratios
     "peers": ["yahoo_peers"],
     "figi": ["openfigi"],  # SECF identifier mapping

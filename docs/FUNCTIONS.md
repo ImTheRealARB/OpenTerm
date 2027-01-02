@@ -222,7 +222,7 @@ Arguments in `[brackets]` are optional; `A|B` means one of them.
 | Code | What it does | Security | Arguments | Example |
 |---|---|---|---|---|
 | `DES` | Company overview: price, chart, figures, accounts, news, holders | yes |  | `AAPL DES` |
-| `FA` | Financial analysis | yes | `[A\|Q] [IS\|BS\|CF]` | `AAPL FA` |
+| `FA` | Financial analysis: statements, ratios, growth, peers, owners, 20 years of history | yes | `[A\|Q] [IS\|BS\|CF\|RATIOS\|LIST\|GROWTH\|PEERS\|OWNERS\|HISTORY]` | `AAPL FA` |
 | `COMP` | Compare companies side by side | yes | `[SYM] [SYM] [SYM]` | `AAPL COMP` |
 | `MGMT` | Officers, governance scores and proxy statements | yes |  | `AAPL MGMT` |
 | `DVD` | Dividend history with declaration, record and pay dates | yes |  | `AAPL DVD` |

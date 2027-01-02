@@ -271,7 +271,7 @@ def movers_from_scans(bodies: dict[str, Any], source: str, as_of: float) -> Move
 class TradingViewProvider(Provider):
     name = "tradingview"
     label = "TradingView stock scanner"
-    capabilities = frozenset({SCREENER, SCREENER_IN, MOVERS, "movers_in", "sectors", "boards"})
+    capabilities = frozenset({SCREENER, SCREENER_IN, MOVERS, "movers_in", "sectors", "boards", "deep_scan"})
     markets = "US-listed and NSE stocks: screener, movers, sector returns; world index and bond futures; India: rates, yields, inflation"
     terms = "Unofficial endpoint of TradingView's public screener; personal use. Delayed 15 min. May change without notice."
     # MOV sends its five scans at once; the burst of 6 lets them all go without waiting.
@@ -305,6 +305,10 @@ class TradingViewProvider(Provider):
 
     async def board(self, name: str) -> list[dict]:
         return board_from_scan(name, await self.post_json(_ALL.format(list=BOARDS[name][0]), _board_scan(name)))
+
+    async def world_scan(self, body: dict) -> dict:
+        """FA's deeper views: any request to the scan that covers every country (deep/scan.py writes it and reads the answer)."""
+        return await self.post_json(_ALL.format(list="global"), body)
 
     async def sectors(self, market: str) -> list[dict]:
         return sectors_from_scan(await self.post_json(URL_IN if market == "IN" else URL, _sector_scan(market)))

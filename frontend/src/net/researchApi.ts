@@ -3,6 +3,7 @@ import type { TablePayload } from "../research/tablePayload";
 import { get, TTL } from "./core";
 import { filingsApi } from "./filingsApi";
 import type { ConePoint } from "../chart/cone";
+import type { AccountsPayload } from "../functions/faDeep";
 import type { Envelope, EqsFundPayload } from "./types";
 
 type Params = Record<string, string | undefined>;
@@ -29,6 +30,8 @@ export const researchApi = {
   india: (fn: string, params: Params, fresh = false) => get<Envelope<TablePayload>>(`/api/india/${fn}`, params, TTL.m1, fresh),
   /** Warnings about an Indian company for the company page. */
   risk: (symbol: string, fresh = false) => get<Envelope<unknown>>("/api/india/risk", { symbol }, TTL.m2, fresh),
+  /** FA's deeper views: every table of a company's accounts in one answer. Short client cache: FA asks again while the server reads filings. */
+  accounts: (symbol: string, basis: string, fresh = false) => get<Envelope<AccountsPayload>>("/api/company/accounts", { symbol, basis }, TTL.m1, fresh),
   /** Company tools: `compare` (COMP A B) and `model` (MODEL). */
   company: (fn: string, params: Params, fresh = false) => get<Envelope<TablePayload>>(`/api/company/${fn}`, params, TTL.m1, fresh),
   /** Tables that belong to no family: `calendar` (CAL), `news/trends` (N TRENDS), `world/mfrank` (MF RANK). `fn` is the path under /api. */
