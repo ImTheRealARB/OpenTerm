@@ -289,7 +289,10 @@ test("chart settings: a change shows at once, Cancel takes it back, Ok keeps it 
   await open();
   await expect(dlg.getByLabel("Rising colour")).toHaveValue("#123456");
   await dlg.getByRole("button", { name: "Theme colour" }).click();
-  await expect(dlg.getByLabel("Rising colour")).toHaveValue("#22b78a");
+  // Whatever the theme's green is: read it from the page, so a new colour in studio.css does not break this.
+  const themeUp = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--chart-up").trim());
+  expect(themeUp).toMatch(/^#[0-9a-f]{6}$/);
+  await expect(dlg.getByLabel("Rising colour")).toHaveValue(themeUp);
   expect(errors).toEqual([]);
 });
 

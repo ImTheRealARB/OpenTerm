@@ -4,7 +4,7 @@
 .st-prefs > nav input { min-width: 0; height: 32px; margin-bottom: 8px; padding: 0 10px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: 13px var(--st-ui); }
 .st .st-prefs > nav button { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border: 0; border-radius: var(--st-r); background: none; color: var(--fg); font: 500 14px var(--st-ui); text-align: left; }
 .st .st-prefs > nav button:hover { background: var(--st-hover); color: var(--st-hi); }
-.st .st-prefs > nav button[aria-current] { background: var(--st-pill); color: var(--st-key); }
+.st .st-prefs > nav button[aria-current] { background: var(--st-pill); color: var(--st-hi); } .st .st-prefs > nav button[aria-current] svg { color: var(--st-key); } /* as in the right rail */
 .st-prefs > .st-doc { width: 100%; box-sizing: border-box; }
 .st-hits { display: contents; }
 .st-doc section:not(.st-keys-top):not(:has(.st-row, .st-themes, .st-intro, p, li)) { display: none; }
@@ -13,7 +13,10 @@
 .st-doc:has(.st-hits .st-row, .st-hits .st-themes) > .st-none { display: none; }
 .st-row { flex-wrap: wrap; } .st-row > div:first-child { flex: 1 1 220px; }
 .st-doc p { color: var(--fg-dim); font-size: 13px; } .st-doc section > p { margin: 2px 0 10px; }
-.st-pill.main { border-color: var(--st-inv); background: var(--st-inv); color: var(--st-inv-fg); } .st-pill.main:hover { background: var(--st-inv); color: var(--st-inv-fg); } .st-pill:disabled { opacity: 0.55; }
+.st-pill.main { border-color: var(--st-inv); background: var(--st-inv); color: var(--st-inv-fg); } .st-pill.main:hover { background: var(--st-inv); color: var(--st-inv-fg); }
+/* In a list every row has the same button, so none of them is THE main one: amber stays for the one at the top of a page. */
+.st-row .st-pill.main, .st-row .st-pill.main:hover { background: var(--st-fill); color: var(--st-hi); } .st-row .st-pill.main:hover { background: var(--st-pill); }
+.st-row:has(.st-pill.main) .st-pill:not(.main) { background: none; color: var(--fg-dim); } .st-row:has(.st-pill.main) .st-pill:not(.main):hover { background: var(--st-hover); color: var(--st-hi); } .st-pill:disabled { opacity: 0.55; }
 .st-state { flex: none; color: var(--fg-dim); font-size: 13px; } .st-state.ok { color: var(--up); } .st-state.bad { color: var(--err); } .st-state.wait { color: var(--warn); }
 .st-row b > i { margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: var(--bar-hi); color: var(--fg-dim); font: 500 11px var(--st-ui); }
 .st-row :is(input[type="text"], input[type="number"]) { flex: none; width: 240px; max-width: 50%; box-sizing: border-box; height: 32px; padding: 0 8px; border: 1px solid var(--st-edge); border-radius: var(--st-r); background: var(--st-field); color: var(--st-hi); font: 13px var(--st-ui); }
@@ -54,7 +57,7 @@
 .st-doc :is(ol, ul) { display: grid; gap: 8px; margin: 8px 0 14px; padding-left: 22px; color: var(--fg); font-size: 14px; } .st-doc li > b { color: var(--st-hi); font-weight: 500; }
 .st-doc code { padding: 1px 5px; border-radius: 4px; background: var(--bar-hi); color: var(--st-hi); font: 12px var(--st-mono); overflow-wrap: anywhere; }
 [data-lesson] > .st-row { flex-wrap: nowrap; }
-.st-hello { padding: 18px 20px 20px; border: 1px solid var(--st-gap); border-radius: var(--st-rl); background: var(--bar); } .st-hello h2 { font-size: 20px; } .st-doc .st-hello p { margin: 0 0 14px; font-size: 14px; }
+.st-hello { padding: 18px 20px 20px; border-radius: var(--st-rl); background: var(--st-card); } .st-hello h2 { font-size: 20px; } .st-doc .st-hello p { margin: 0 0 14px; font-size: 14px; }
 .st-row b > i.st-code { background: none; color: var(--st-key); padding: 0; font-weight: 600; }
 .st-doc .st-k { min-height: 40px; padding: 4px 0; } .st-k > div > span { color: var(--fg); font-size: 14px; }
 /* The tour: a frame round one thing and a card beside it */
