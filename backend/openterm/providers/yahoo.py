@@ -2,6 +2,7 @@
 v7/quote needs a session crumb (401 without), so quotes are built from spark/chart metadata."""
 
 import asyncio
+import logging
 import time
 from typing import Any, ClassVar
 
@@ -14,6 +15,12 @@ from .http import BASE, SEARCH_BASE, UA
 
 SPARK_CHUNK = 20  # symbols per spark request (never above 100: Yahoo refuses long URLs / flags big batches)
 SPARK_PARALLEL = 4  # at most this many spark requests in flight at once; the token bucket (`rate`) does the pacing
+log = logging.getLogger(__name__)
+REPAIR_TTL = 60.0  # seconds a repaired quote is kept: it costs a request of its own, so not one every 5 s
+YEAR_TTL = 6 * 3600.0  # the 52-week range of a moved share
+FINE_TTL = 3600.0  # the same for the finding that a share only did not trade (its quote still comes from every new answer)
+OLD_PRICE_S = 5 * 86400.0  # a price this much older than the trading day (longer than a long weekend) is looked at closely
+PRICE_FIGURES = ("market_cap", "enterprise_value", "pe", "forward_pe", "price_to_book", "dividend_yield")  # everything worked out from the price
 SPARK_POINTS = 64  # at most this many closes per symbol in a sparkline (a cell is ~60 px wide; more points are never visible)
 
 
@@ -74,6 +81,67 @@ def quote_from_meta(meta: dict[str, Any], source: str, as_of: float, day_open: f
         source=source,
         as_of=as_of,
     )
+
+
+def bars_of(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """The bars of one chart or spark answer that have a close: [{t, close, open, high, low, volume}]. Spark sends closes only."""
+    t = result.get("timestamp") or []
+    q = ((result.get("indicators") or {}).get("quote") or [{}])[0] or {}
+    cols = {k: q.get(k) if len(q.get(k) or []) == len(t) else [None] * len(t) for k in ("close", "open", "high", "low", "volume")}
+    return [b for i, at in enumerate(t) if (b := {"t": at, **{k: v[i] for k, v in cols.items()}})["close"] is not None]
+
+
+def newer_bars(meta: dict[str, Any], bars: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The bars of trading days after the day of the answer's own price (`regularMarketPrice`), in the exchange's time zone."""
+    offset, at = meta.get("gmtoffset") or 0, meta.get("regularMarketTime")
+    return [] if at is None else [b for b in bars if (b["t"] + offset) // 86400 > (at + offset) // 86400]
+
+
+def looks_frozen(meta: dict[str, Any], bars: list[dict[str, Any]]) -> bool:
+    """The answer's own price may be an old one: worth a closer look. Either a later day has another price, or the price is days older than the
+    trading day the same answer talks about (before the open there is no bar yet to compare with). Most shares found this way only did not trade."""
+    later, price, period = newer_bars(meta, bars), meta.get("regularMarketPrice"), session_of(meta)
+    if later and price is not None and abs(later[-1]["close"] - price) > 1e-4 * abs(price):
+        return True
+    return period is not None and period[0] - (meta.get("regularMarketTime") or 0) > OLD_PRICE_S
+
+
+def successor(symbol: str) -> str | None:
+    """The symbol Yahoo moved a share to, or None when there is no known move for its exchange (the caller then looks at the daily bars).
+
+    NSE's board for small companies got `-SM` (ABSMARINE.NS is now ABSMARINE-SM.NS) and Korea's KOSDAQ shares `.KQ`. Checked 2027-01-02: of 276 NSE
+    shares with an old price 274 have the `-SM` one, with the same price as TradingView in all 274. The other two are trusts."""
+    base, dot, suffix = symbol.rpartition(".")
+    if suffix == "NS" and dot and not base.endswith("-SM"):
+        return f"{base}-SM.NS"
+    return f"{base}.KQ" if suffix == "KS" and dot else None
+
+
+def year_range(bars: list[dict[str, Any]]) -> tuple[float | None, float | None]:
+    """The highest high and the lowest low of the bars."""
+    return max((b["high"] for b in bars if b["high"] is not None), default=None), min((b["low"] for b in bars if b["low"] is not None), default=None)
+
+
+def meta_from_bars(result: dict[str, Any], now: float) -> dict[str, Any] | None:
+    """A frozen quote, put right from a year of daily bars. None = the quote is not frozen, leave it alone.
+
+    Why: when Yahoo moves a share to a new symbol it stops updating the price of the old one (about 1 in 11 NSE shares, stuck in July 2024), while
+    the old one's daily bars mostly go on. Used only when `successor` finds nothing, because those bars can miss a trade.
+    Only a later day on which shares CHANGED HANDS proves it. On days without a trade Yahoo fills in a bar of its own, and for some London shares that
+    filler is in pounds while the price is in pence."""
+    meta, bars = result["meta"], bars_of(result)
+    traded = [b for b in newer_bars(meta, bars) if b["volume"]]
+    if not traded:
+        return None
+    last = traded[-1]
+    before = [b["close"] for b in bars if b["t"] < last["t"]]
+    period, offset = session_of(meta), meta.get("gmtoffset") or 0
+    same_day = period is not None and (period[0] + offset) // 86400 == (last["t"] + offset) // 86400
+    high, low = year_range(bars)
+    return {**meta, "regularMarketPrice": last["close"], "previousClose": before[-1] if before else None, "regularMarketVolume": last["volume"],
+            "regularMarketTime": int(min(period[1], now)) if period and same_day else last["t"],  # the day's close, or now while the exchange is open
+            "regularMarketDayHigh": last["high"], "regularMarketDayLow": last["low"],
+            "fiftyTwoWeekHigh": high, "fiftyTwoWeekLow": low, "dayOpen": last["open"]}
 
 
 def raw_value(module: dict[str, Any] | None, key: str) -> Any:
@@ -207,6 +275,9 @@ class YahooProvider(Provider):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.session = CrumbSession()  # providers.build() replaces it with ONE session shared by every Yahoo adapter
+        self._repaired: dict[str, tuple[float, Quote | None]] = {}  # symbol -> (valid until, the right quote, or None: Yahoo's own was fine)
+        self._year: dict[str, tuple[float, float | None, float | None]] = {}  # symbol -> (valid until, 52-week high, low), see `_with_year`
+        self._repair_gate = asyncio.Semaphore(SPARK_PARALLEL)  # a board full of frozen shares must not start one request per share at once
 
     async def _get_crumb(self, refresh: bool = False) -> str:
         """quoteSummary needs the session crumb a browser gets: a cookie from fc.yahoo.com, then getcrumb."""
@@ -248,7 +319,18 @@ class YahooProvider(Provider):
         result = (body.get("quoteSummary") or {}).get("result")
         if not result:
             raise ProviderError("not_found", "no summary")
-        return profile_from_summary(symbol, result[0], self.source, self.now())
+        profile = profile_from_summary(symbol, result[0], self.source, self.now())
+        at = raw_value(result[0].get("price"), "regularMarketTime")
+        if at is not None and self.now() - at > OLD_PRICE_S:
+            try:
+                year = meta_from_bars(await self._chart(symbol, "1y", "1d"), self.now())
+            except ProviderError as e:
+                if e.kind != "not_found":
+                    raise  # not known whether its figures are right: say so, do not show them for a day (the profile is kept that long)
+                year = None  # no bars at all, as for a delisted share: nothing says the price is wrong
+            if year is not None:  # its market value is the frozen price times the shares of that day: no figure is better than that one
+                profile = profile.model_copy(update={**dict.fromkeys(PRICE_FIGURES), "high_52w": year["fiftyTwoWeekHigh"], "low_52w": year["fiftyTwoWeekLow"]})
+        return profile
 
     async def _chart(self, symbol: str, range_: str, interval: str) -> dict[str, Any]:
         body = await self.get_json(
@@ -282,8 +364,77 @@ class YahooProvider(Provider):
         for item in (body.get("spark") or {}).get("result") or []:
             resp = item.get("response") or []
             if resp and resp[0].get("meta", {}).get("regularMarketPrice") is not None:
-                out.append(quote_from_meta(resp[0]["meta"], self.source, as_of))
-        return out
+                out.append((resp[0], quote_from_meta(resp[0]["meta"], self.source, as_of)))
+        return await self._trusted(out)
+
+    async def _trusted(self, found: list[tuple[dict[str, Any], Quote]]) -> list[Quote]:
+        """The quotes, with Yahoo's frozen ones replaced by the right price (see `successor` and `meta_from_bars`). One that cannot be checked now is
+        left out: a price known to be doubtful is not shown, and the service then keeps its last good one, marked stale."""
+        now = time.monotonic()
+        good, doubtful = [], []
+        for result, quote in found:
+            if not looks_frozen(result["meta"], bars_of(result)):
+                good.append(quote)
+            elif (kept := self._repaired.get(quote.symbol)) is not None and now < kept[0]:
+                good.append(kept[1] or quote)
+            else:
+                doubtful.append(quote)
+        if not doubtful:
+            return good
+        moved = await self._moved(doubtful)
+        for quote in doubtful:
+            if quote.symbol in moved:
+                self._repaired[quote.symbol] = (now + REPAIR_TTL, moved[quote.symbol])
+        rest = await asyncio.gather(*(self._from_bars(q) for q in doubtful if q.symbol not in moved))
+        return [*good, *moved.values(), *(q for q in rest if q is not None)]
+
+    async def _moved(self, quotes: list[Quote]) -> dict[str, Quote]:
+        """Old symbol -> the quote of its new symbol, under the name that was asked for. One request for all of them."""
+        new = {to: q for q in quotes if (to := successor(q.symbol))}
+        if not new:
+            return {}
+        try:
+            body = await self.get_json(f"{BASE}/v7/finance/spark", {"symbols": ",".join(new), "range": "1d", "interval": "1d"})
+        except ProviderError as e:
+            if e.kind != "not_found":  # not_found: none of them moved
+                log.warning("yahoo: the new symbols of %d shares with an old price did not load: %s", len(new), e)
+            return {}
+        out = {}
+        for item in (body.get("spark") or {}).get("result") or []:
+            old, meta = new.get(item.get("symbol")), ((item.get("response") or [{}])[0]).get("meta") or {}
+            if old is not None and meta.get("regularMarketPrice") is not None and (meta.get("regularMarketTime") or 0) > (old.market_time or 0):
+                out[old.symbol] = quote_from_meta({**meta, "symbol": old.symbol}, self.source, self.now())
+        return dict(zip(out, await asyncio.gather(*(self._with_year(q) for q in out.values()))))
+
+    async def _with_year(self, quote: Quote) -> Quote:
+        """For an `-SM` symbol Yahoo sends the DAY's range as the 52-week range. The real one comes from a year of daily bars, blank if they do not load."""
+        if (quote.high_52w, quote.low_52w) != (quote.high, quote.low):
+            return quote
+        kept = self._year.get(quote.symbol)
+        if kept is None or time.monotonic() >= kept[0]:
+            try:
+                async with self._repair_gate:
+                    bars = bars_of(await self._chart(quote.symbol, "1y", "1d"))
+            except ProviderError as e:
+                log.warning("yahoo: no 52-week range for %s: %s", quote.symbol, e)
+                return quote.model_copy(update={"high_52w": None, "low_52w": None})
+            kept = self._year[quote.symbol] = (time.monotonic() + YEAR_TTL, *year_range(bars))
+        highs, lows = ([x for x in pair if x is not None] for pair in ((kept[1], quote.high), (kept[2], quote.low)))  # today may have set a new one
+        return quote.model_copy(update={"high_52w": max(highs, default=None), "low_52w": min(lows, default=None)})
+
+    async def _from_bars(self, quote: Quote) -> Quote | None:
+        """The quote worked out from daily bars, the quote itself when they do not say it is old, or None when they did not load."""
+        try:
+            async with self._repair_gate:
+                meta = meta_from_bars(await self._chart(quote.symbol, "1y", "1d"), self.now())
+        except ProviderError as e:
+            if e.kind != "not_found":
+                log.warning("yahoo: %s may have an old price and its bars did not load: %s", quote.symbol, e)
+                return None
+            meta = None  # no bars at all: nothing says the price is wrong
+        fixed = None if meta is None else quote_from_meta(meta, self.source, self.now(), meta["dayOpen"])
+        self._repaired[quote.symbol] = (time.monotonic() + (FINE_TTL if fixed is None else REPAIR_TTL), fixed)
+        return fixed or quote
 
     async def sparks(self, symbols: list[str]) -> dict[str, list[float]]:
         """Closes of the last two sessions (30 minute candles) per symbol, for the 2DAY sparkline on the boards.
@@ -320,7 +471,8 @@ class YahooProvider(Provider):
                 return None
             raise
         opens = ((result.get("indicators", {}).get("quote") or [{}])[0].get("open")) or [None]
-        return quote_from_meta(result["meta"], self.source, self.now(), opens[0])
+        good = await self._trusted([(result, quote_from_meta(result["meta"], self.source, self.now(), opens[0]))])
+        return good[0] if good else None
 
     async def quotes(self, symbols: list[str]) -> list[Quote]:
         chunks = [symbols[i : i + SPARK_CHUNK] for i in range(0, len(symbols), SPARK_CHUNK)]
