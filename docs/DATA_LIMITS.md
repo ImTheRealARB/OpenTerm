@@ -28,7 +28,7 @@ Sample-data mode (`OPENTERM_FIXTURES=1`) is not affected: it replays recorded Na
 
 | Provider | Key | Coverage | Limits and caveats |
 |---|---|---|---|
-| Yahoo Finance | none | Global equities/ETFs (`.NS` `.BO` `.L` `.T` `.HK` ...), indices `^`, FX `=X`, crypto `-USD` | Unofficial and undocumented; can break or block without notice. Exchange-delayed. `v7/quote` now needs a session crumb (401), so quotes come from `v7/spark` and `v8/chart` metadata, and the day **open** is blank on batch quotes. Intraday lookback: 1m = 7 days, 2-30m = 60 days, 60m = 730 days. |
+| Yahoo Finance | none | Global equities/ETFs (`.NS` `.BO` `.L` `.T` `.HK` ...), indices `^`, FX `=X`, crypto `-USD` | Unofficial and undocumented; can break or block without notice. Exchange-delayed. `v7/quote` now needs a session crumb (401), so quotes come from `v7/spark` and `v8/chart` metadata, and the day **open** is blank on batch quotes. Intraday lookback: 1m = 7 days, 2-30m = 60 days, 60m = 730 days. **Frozen prices:** when Yahoo moves a share to a new symbol, the old one keeps its last price for ever (276 of 2,952 NSE shares on 2027-01-02, stuck in July 2024, and many Korean ones). OpenTerm finds these and shows the price of the new symbol (`-SM.NS`, `.KQ`), or of the last daily bar with trades. Their Yahoo market value and P/E are blank, because Yahoo works them out from the old price. |
 | Nasdaq.com API | none | Plain US tickers (stocks, ETFs) | Fallback only. **Daily history only.** Delayed. The `lastTradeTimestamp` label can lag the data by a session. ETF responses have no 52-week range. |
 | Stooq | none | — | **Retired.** CSV downloads now serve a JavaScript bot check. OpenTerm does not bypass bot protection. |
 
